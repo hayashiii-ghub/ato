@@ -106,7 +106,7 @@ See [AGENTS.md](AGENTS.md#development) for build, installation, website, and rel
 
 The existing `site/` build targets `ato-site-preview` by default and `ato-site` with `--mode production`. Only the production configuration declares `ato.shigoto.dev`; previews have no custom domain. Validate the actual DNS and HTTPS cutover separately from configuration and build success. The app and update feeds are unchanged.
 
-Use Node.js 26.13.1 (`site/.node-version`), Bun 1.4.5 (`site/.bun-version`, `packageManager`), and the Docker Compose `dev` service ([`compose.yaml`](compose.yaml), image `dev-environment:0.3.0`, built from `dev-environment/` in `hayashiii-ghub/dotfiles`). `site/package.json` and `bun.lock` pin cf `1.0.0-rc.1` and Wrangler `4.164.0`. cf runs on Node. Start Docker Desktop and run from this repository's root:
+Use Node.js 26.13.1 (`site/.node-version`), Bun 1.4.5 (`site/.bun-version`, `packageManager`), and the Docker Compose `dev` service ([`compose.yaml`](compose.yaml), image `dev-environment:0.3.0`, built from `dev-environment/` in `hayashiii-ghub/dotfiles`). `site/package.json` and `bun.lock` pin cf `1.0.0-rc.5` and Wrangler `4.168.0`. cf runs on Node. Start Docker Desktop and run from this repository's root:
 
 ```sh
 docker compose run --rm dev bun install --frozen-lockfile
@@ -116,7 +116,7 @@ docker compose run --rm dev bun run cf:check
 docker compose run --rm --service-ports dev bun run cf:dev
 ```
 
-Preview at `http://localhost:8796`. The website builds into `site/dist/`, Cloudflare Build Output into `site/.cloudflare/output/v0/`, and dependencies/cache stay in the named volumes (`node_modules`, `home`). Ctrl+C stops the dev server and removes the container.
+Preview at `http://localhost:8796`. The website builds into `site/dist/`, Cloudflare Build Output into `site/.cloudflare/output/v1/`, and dependencies/cache stay in the named volumes (`node_modules`, `home`). Ctrl+C stops the dev server and removes the container.
 
 Manual deploys also run the cf inside Docker (the version pinned in `site/`). The first time, run `docker compose run --rm dev node node_modules/cf/bin/cf auth login --no-browser` and approve the shown code in a browser; the login stays only in this project's `home` volume. To publish a default build to the preview Worker, run `docker compose run --rm dev bun run cf:build`, then `docker compose run --rm dev node node_modules/cf/bin/cf deploy --prebuilt --worker ato-site-preview`.
 
@@ -126,6 +126,4 @@ After readiness checks and review, update code and domains with `docker compose 
 
 After those readiness checks, enable Cloudflare Builds production publishing for `main` only. Set the root directory to `site/`; Node.js and Bun come from `site/.node-version` and `packageManager` (26.13.1, 1.4.5). Set the build command to `bun run check && bun run test && bun run cf:build:production`, and the deploy command to `node node_modules/cf/bin/cf deploy --prebuilt --mode production --worker ato-site`. Once enabled, main pushes run checks and publish; other branches do not publish production. The manual Mac commands above remain available.
 
-Build Output is shared across modes and replaced by the last build. In cf beta.28, omitting `--mode` uses the mode recorded in that output; it does not select the preview target. Before a prebuilt command, inspect `buildContext.mode` in `.cloudflare/output/v0/config.json` and `name`/`domains` in `.cloudflare/output/v0/workers/default/worker.config.json`, then pass `--mode production --worker ato-site` for production output. Rebuild with `cf:check` before publishing to the preview Worker again.
-
-The old Vercel project, deployments, and domain assignments were deleted on 2026-11-09 after backup and migration verification. `ato.shigoto.dev` remains on Cloudflare. To restore Vercel serving in the future, recreate the Vercel project, redeploy the site, and verify the deployment before detaching the Cloudflare Custom Domain or changing DNS. Restoring the saved Vercel DNS records alone is insufficient. After switching, verify HTTPS and public pages. Do not revert the whole zone or email DNS for a website recovery.
+Build Output is shared across modes and replaced by the last build. In cf rc.5, omitting `--mode` uses the mode recorded in that output; it does not select the preview target. Before a prebuilt command, inspect `buildContext.mode` in `.cloudflare/output/v1/config.json` and `name`/`domains` in `.cloudflare/output/v1/workers/default/worker.config.json`, then pass `--mode production --worker ato-site` for production output. Rebuild with `cf:check` before publishing to the preview Worker again.
