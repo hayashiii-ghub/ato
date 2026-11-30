@@ -43,18 +43,17 @@
     </section>
 
     <section class="showcase-section desktop-showcase" aria-label="ウィジェットの表示プレビュー" data-i18n-aria="previewLabel">
-      <div class="showcase-frame" id="widget-preview" data-size="medium">
+      <div class="showcase-frame" id="widget-preview" data-size="both">
         <div class="desktop-frame"><div class="desktop-screen">
           <img class="desktop-scene-image" src="../public/assets/mac-desktop-scene.jpg" width="1643" height="957" alt="" aria-hidden="true" fetchpriority="high">
           <div class="widget-pair">
-            <div class="widget-example small-example" hidden><div class="widget small-widget" data-widget="small"></div></div>
+            <div class="widget-example small-example"><div class="widget small-widget" data-widget="small"></div></div>
             <div class="widget-example medium-example"><div class="widget medium-widget" data-widget="medium"></div></div>
           </div>
         </div></div>
         <div class="showcase-bottom">
           <div class="showcase-controls">
-            <fieldset class="demo-states widget-sizes"><legend class="sr-only" data-i18n="sizeLegend">ウィジェットのサイズをプレビュー</legend><label><input type="radio" name="widget-size" value="both"><span data-i18n="sizeBoth">両方</span></label><label><input type="radio" name="widget-size" value="small"><span data-i18n="sizeSmall">小サイズ</span></label><label><input type="radio" name="widget-size" value="medium" checked><span data-i18n="sizeMedium">中サイズ</span></label></fieldset>
-            <fieldset class="demo-states"><legend class="sr-only" data-i18n="stateLegend">利用枠の状態をプレビュー</legend><label><input type="radio" name="demo-state" value="normal" checked><span data-i18n="stateNormal">余裕あり</span></label><label><input type="radio" name="demo-state" value="low"><span data-i18n="stateLow">残りわずか</span></label><label><input type="radio" name="demo-state" value="missing"><span data-i18n="stateMissing">取得できません</span></label></fieldset>
+            <fieldset class="demo-states widget-sizes"><legend class="sr-only" data-i18n="sizeLegend">ウィジェットのサイズをプレビュー</legend><label><input type="radio" name="widget-size" value="both" checked><span data-i18n="sizeBoth">両方</span></label><label><input type="radio" name="widget-size" value="small"><span data-i18n="sizeSmall">小サイズ</span></label><label><input type="radio" name="widget-size" value="medium"><span data-i18n="sizeMedium">中サイズ</span></label></fieldset>
             <button id="appearance" class="quiet-button" type="button" aria-pressed="false">ライト表示</button>
           </div>
           <p class="demo-note" data-i18n="demoNote">表示イメージ · サンプルの数値</p>
@@ -72,7 +71,6 @@
           <svg class="flow-arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12h58m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
           <div class="selection-result"><div class="widget selection-widget" data-widget="selection" role="group" aria-label="4つのサービスをウィジェットに表示" data-i18n-aria="selectionLabel"></div></div>
         </div>
-        <p class="story-caption" data-i18n="selectionNote">表示プレビュー · サンプルの数値</p>
       </section>
       <section class="states-section" aria-labelledby="states-title">
         <h2 id="states-title" data-i18n="statesTitle">残量が見える</h2>
@@ -91,25 +89,25 @@
           <svg class="flow-arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12h58m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
           <figure class="notice-example"><figcaption data-i18n="toolsNoticeLabel">作業中のAIへ</figcaption><div class="budget-notice"><img src="../public/assets/codex.svg" width="28" height="28" alt=""><strong data-i18n="toolsNoticeValue">Codexの残り 9%</strong><span data-i18n="toolsNoticeWhen">作業の区切りで共有</span></div></figure>
         </div>
-        <p class="tools-footnote" data-i18n="toolsFootnote">20%・10%未満の新しい段階をAIへ共有。20%未満では作業を続け、10%未満では必須の検証と引き継ぎ情報の整理を優先します。自動で停止・AIの切り替えはしません。</p><p class="data-note" data-i18n="toolsShareNote">AIに渡した残量・時刻は、そのAIサービスにも共有されます。</p>
-        <div class="story-links" id="ai-tools-setup"><span class="story-caption" data-i18n="toolsPreviewNote">設定と通知のイメージ</span><a href="https://github.com/hayashiii-ghub/ato#cli-and-ai-skill" class="text-link" data-i18n="toolsGuideShort">AI Toolsの設定手順</a></div>
+        <p class="tools-footnote" data-i18n="toolsFootnote">残り20%・10%を切ると、作業中のAIに伝えます。AIを自動で止めたり切り替えたりはしません。</p><p class="data-note" data-i18n="toolsShareNote">AIに渡した残量・時刻は、そのAIサービスにも共有されます。</p>
+        <div class="story-links" id="ai-tools-setup"><a href="https://github.com/hayashiii-ghub/ato#cli-and-ai-skill" class="text-link" data-i18n="toolsGuideShort">AI Toolsの設定手順</a></div>
       </section>
     </section>
     <section class="install-visual-section" id="install" aria-labelledby="install-title">
       <h2 id="install-title" data-i18n="installTitle">ato?を始める</h2>
       <div class="install-download"><div class="download-name"><img src="../public/assets/AppIcon-dark.png" width="42" height="42" alt=""><span data-i18n="downloadName">ato? · macOS版</span></div><a class="button button-primary" data-download="dmg" href="https://github.com/hayashiii-ghub/ato/releases/latest/download/usage-rings-macos.dmg" data-i18n="downloadDmg">DMGをダウンロード</a></div>
-      <p class="download-meta" data-i18n="downloadMeta">macOS 26+ · Apple Silicon · Xcode不要</p>
+      <p class="download-meta" data-i18n="downloadMeta">macOS 26+ · Apple Silicon</p>
       <div class="download-alternatives"><a class="text-link" data-download="zip" href="https://github.com/hayashiii-ghub/ato/releases/latest/download/usage-rings-macos.zip" data-i18n="downloadZip">ZIPでダウンロード</a><a class="text-link" data-release-notes href="https://github.com/hayashiii-ghub/ato/releases/latest" data-i18n="releaseDetails">リリース情報とチェックサム</a></div>
       <ol class="visual-install-steps">
         <li><div class="install-art install-move" aria-hidden="true"><img src="../public/assets/AppIcon-dark.png" width="58" height="58" alt=""><svg class="flow-arrow" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12h58m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><svg class="applications-folder" viewBox="0 0 64 52"><path d="M3 11V6a3 3 0 0 1 3-3h19l6 7h27a3 3 0 0 1 3 3v34H3Z" fill="#333d37"/><path d="M3 13h58v34H3Z" fill="#59695c"/><path d="m25 36 8-15 8 15m-13-5h11" fill="none" stroke="#c5d4c7" stroke-width="2.5" stroke-linecap="round"/></svg></div><h3><span>01</span><span data-i18n="installMove">Applicationsへ</span></h3></li>
-        <li><div class="install-art install-consent"><div class="consent-preview"><span>ato?</span><span class="enable-control">Enable</span></div></div><h3><span>02</span><span data-i18n="installEnable">「Enable」で取得を許可</span></h3><p data-i18n="enableConsent">同意してから取得開始</p></li>
+        <li><div class="install-art install-consent"><div class="consent-preview"><span>ato?</span><span class="enable-control">Enable</span></div></div><h3><span>02</span><span data-i18n="installEnable">「Enable」で取得を許可</span></h3></li>
         <li><div class="install-art install-add"><div class="widget install-widget" data-widget="install" aria-hidden="true"></div><span class="add-widget-mark" aria-hidden="true">+</span></div><h3><span>03</span><span data-i18n="installWidget">ウィジェットを追加</span></h3><p data-i18n="widgetMenu">ウィジェットを編集</p></li>
       </ol>
       <div class="installation-notes"><p class="install-caution" id="first-launch"><span data-i18n="installCaution">Apple未公証。初回起動時にmacOSの確認が出る場合があります。</span> <a href="https://github.com/hayashiii-ghub/ato#install-and-use"  data-i18n="firstLaunchGuide">導入・初回起動・更新の手順</a></p></div>
-      <div class="connection-requirements" id="codex-setup"><h3 data-i18n="installPrerequisitesTitle">接続に必要なもの</h3><dl><div><dt>Codex</dt><dd data-i18n="prerequisiteCodex">ログイン済みのCodex CLI</dd></div><div><dt>Grok</dt><dd data-i18n="prerequisiteGrok">grok loginでログインしたGrok Build</dd></div><div><dt>Claude</dt><dd data-i18n="prerequisiteClaude">Claude Codeのステータスライン設定</dd></div><div><dt>Gemini</dt><dd data-i18n="prerequisiteGemini">Antigravity CLI（agy）にログイン。ato?のGeminiの横に「Allow Access…」が出たら、macOSのキーチェーンで許可してください。</dd></div></dl><a href="https://github.com/hayashiii-ghub/ato#accounts" class="text-link" data-i18n="accountsGuide">対応プラン・接続手順</a></div>
+      <div class="connection-requirements" id="codex-setup"><h3 data-i18n="installPrerequisitesTitle">接続に必要なもの</h3><dl><div><dt>Codex</dt><dd data-i18n="prerequisiteCodex">ログイン済みのCodex CLI</dd></div><div><dt>Grok</dt><dd data-i18n="prerequisiteGrok">grok loginでログインしたGrok Build</dd></div><div><dt>Claude</dt><dd data-i18n="prerequisiteClaude">Claude Codeのステータスライン設定</dd></div><div><dt>Gemini</dt><dd data-i18n="prerequisiteGemini">Antigravity CLI（agy）にログイン</dd></div></dl><a href="https://github.com/hayashiii-ghub/ato#accounts" class="text-link" data-i18n="accountsGuide">対応プラン・接続手順</a></div>
       <div class="privacy-note"><p data-i18n="privacyShort">開発者への利用データ送信なし。ウィジェットに渡す表示データに認証情報は含みません。</p><a href="https://github.com/hayashiii-ghub/ato#security-and-data-faq" class="text-link" data-i18n="privacyGuideShort">接続とデータの扱い</a></div>
     </section>
-    <section class="section faq compact-faq" aria-labelledby="faq-title"><div class="section-narrow"><h2 id="faq-title" data-i18n="faqTitle">よくある質問</h2><div class="faq-list"><details><summary data-i18n="faqMissingQuestion">残量が表示されないのは？</summary><p data-i18n="faqMissingAnswer">未取得・取得失敗・期限切れ、または20分以上前の値は表示しません。Claudeは、ヘルパー設定後のClaude Code利用で更新されます。 <a href="https://github.com/hayashiii-ghub/ato#accounts">接続を確認</a></p></details><details><summary data-i18n="faqStopQuestion">取得を止めるには？</summary><p data-i18n="faqStopAnswer">ato?の「Quit」で取得を停止できます。ウィンドウを閉じるだけでは続きます。Claudeのステータスラインを外す場合は、<a href="https://github.com/hayashiii-ghub/ato#claude-helper">Claudeの設定手順</a>をご覧ください。</p></details><details><summary data-i18n="faqOfficialQuestion">各サービスの公式アプリですか？</summary><p data-i18n="faqOfficialAnswer">独立した非公式アプリです。対応するアカウントや利用条件は<a href="https://github.com/hayashiii-ghub/ato#accounts">接続要件</a>をご確認ください。</p></details></div></div></section>
+    <section class="section faq compact-faq" aria-labelledby="faq-title"><div class="section-narrow"><h2 id="faq-title" data-i18n="faqTitle">よくある質問</h2><div class="faq-list"><details><summary data-i18n="faqMissingQuestion">残量が表示されないのは？</summary><p data-i18n="faqMissingAnswer">未取得・取得失敗・期限切れ、または20分以上前の値は表示しません。Claudeは、ヘルパー設定後のClaude Code利用で更新されます。 <a href="https://github.com/hayashiii-ghub/ato#accounts">接続を確認</a></p></details><details><summary data-i18n="faqStopQuestion">取得を止めるには？</summary><p data-i18n="faqStopAnswer">ato?の「Quit」で取得を停止できます。ウィンドウを閉じるだけでは続きます。Claudeのステータスラインを外す場合は、<a href="https://github.com/hayashiii-ghub/ato#claude-helper">Claudeの設定手順</a>をご覧ください。</p></details></div></div></section>
   </main>
   <footer class="footer"><div class="footer-meta"><img src="../public/assets/AppIcon-dark.png" width="25" height="25" alt=""><img class="footer-wordmark" src="../public/assets/ato-mark.svg" width="43" height="24" alt="ato?"><span class="footer-dot">·</span><span data-i18n="footerOpenSource">オープンソース</span></div><div class="footer-links"><a href="https://github.com/hayashiii-ghub/ato">GitHub</a><a href="https://github.com/hayashiii-ghub/ato/issues" data-i18n="footerIssues">不具合の報告</a><a href="assets/THIRD_PARTY_NOTICES.md" data-i18n="footerNotices">権利表記</a></div><p class="footer-disclaimer" data-i18n="footerDisclaimer">独立したプロジェクトです。製品名とマークの権利は、それぞれの権利者に帰属します。</p></footer>
 </body>
