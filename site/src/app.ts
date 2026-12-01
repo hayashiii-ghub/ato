@@ -27,19 +27,34 @@ function initialLanguage(): Language {
     const saved = localStorage.getItem(languageStorageKey) ?? undefined;
     if (isLanguage(saved)) return saved;
   } catch {}
-  return (navigator.languages?.[0] || navigator.language || "").toLowerCase().startsWith("ja") ? "ja" : "en";
+  return (navigator.languages?.[0] || navigator.language || "").toLowerCase().startsWith("ja")
+    ? "ja"
+    : "en";
 }
 
 let currentLanguage = initialLanguage();
-function strings(): TranslationStrings { return translations[currentLanguage]; }
+function strings(): TranslationStrings {
+  return translations[currentLanguage];
+}
 
 function renderDemo(state: DemoState = currentState): void {
   currentState = state;
-  document.querySelectorAll<HTMLElement>('[data-widget="small"],[data-widget="medium"]').forEach(widget => {
-    widget.innerHTML = providers.map(provider => renderDemoRing(provider, state, currentLanguage, widget.dataset.widget === "medium")).join("");
-  });
-  element("#preview-status").textContent = state === "missing" ? strings().allUnavailable : strings().samplePrefix
-    + providers.map(provider => describeDemoRing(provider, state, currentLanguage)).join(currentLanguage === "ja" ? "。 " : ". ");
+  document
+    .querySelectorAll<HTMLElement>('[data-widget="small"],[data-widget="medium"]')
+    .forEach((widget) => {
+      widget.innerHTML = providers
+        .map((provider) =>
+          renderDemoRing(provider, state, currentLanguage, widget.dataset.widget === "medium"),
+        )
+        .join("");
+    });
+  element("#preview-status").textContent =
+    state === "missing"
+      ? strings().allUnavailable
+      : strings().samplePrefix +
+        providers
+          .map((provider) => describeDemoRing(provider, state, currentLanguage))
+          .join(currentLanguage === "ja" ? "。 " : ". ");
 }
 
 function updateControlLabels(): void {
@@ -50,17 +65,21 @@ function updateControlLabels(): void {
 function applyLanguage(language: string | undefined, persist = false): void {
   if (!isLanguage(language)) return;
   currentLanguage = language;
-  if (persist) { try { localStorage.setItem(languageStorageKey, language); } catch {} }
+  if (persist) {
+    try {
+      localStorage.setItem(languageStorageKey, language);
+    } catch {}
+  }
   document.documentElement.lang = language;
-  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => {
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((node) => {
     const key = node.dataset.i18n;
     if (isTranslationKey(key)) node.innerHTML = strings()[key];
   });
-  document.querySelectorAll<HTMLElement>("[data-i18n-aria]").forEach(node => {
+  document.querySelectorAll<HTMLElement>("[data-i18n-aria]").forEach((node) => {
     const key = node.dataset.i18nAria;
     if (isTranslationKey(key)) node.setAttribute("aria-label", strings()[key]);
   });
-  document.querySelectorAll<HTMLElement>("[data-language]").forEach(button => {
+  document.querySelectorAll<HTMLElement>("[data-language]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   });
   document.title = strings().title;
@@ -71,30 +90,39 @@ function applyLanguage(language: string | undefined, persist = false): void {
     'meta[property="og:image:alt"]': "ogImageAlt",
     'meta[name="twitter:title"]': "title",
     'meta[name="twitter:description"]': "ogDescription",
-    'meta[name="twitter:image:alt"]': "ogImageAlt"
+    'meta[name="twitter:image:alt"]': "ogImageAlt",
   };
-  for (const [selector, key] of Object.entries(metadata)) element(selector).setAttribute("content", strings()[key]);
+  for (const [selector, key] of Object.entries(metadata))
+    element(selector).setAttribute("content", strings()[key]);
   renderDemo();
   renderSelection();
   const first = demoProviders[0];
   if (first) {
     for (const state of demoStates) {
-      element(`[data-widget="state-${state}"]`).innerHTML = renderDemoRing(first, state, currentLanguage, true);
+      element(`[data-widget="state-${state}"]`).innerHTML = renderDemoRing(
+        first,
+        state,
+        currentLanguage,
+        true,
+      );
     }
   }
-  element('[data-widget="install"]').innerHTML = demoProviders.map(provider => renderDemoRing(provider, "normal", currentLanguage)).join("");
+  element('[data-widget="install"]').innerHTML = demoProviders
+    .map((provider) => renderDemoRing(provider, "normal", currentLanguage))
+    .join("");
   updateControlLabels();
 }
 
-document.querySelectorAll<HTMLButtonElement>("[data-language]").forEach(button => {
+document.querySelectorAll<HTMLButtonElement>("[data-language]").forEach((button) => {
   button.addEventListener("click", () => applyLanguage(button.dataset.language, true));
 });
-document.querySelectorAll<HTMLInputElement>('input[name="demo-state"]').forEach(input => {
+document.querySelectorAll<HTMLInputElement>('input[name="demo-state"]').forEach((input) => {
   input.addEventListener("change", () => {
-    if (input.value === "normal" || input.value === "low" || input.value === "missing") renderDemo(input.value);
+    if (input.value === "normal" || input.value === "low" || input.value === "missing")
+      renderDemo(input.value);
   });
 });
-document.querySelectorAll<HTMLInputElement>('input[name="widget-size"]').forEach(input => {
+document.querySelectorAll<HTMLInputElement>('input[name="widget-size"]').forEach((input) => {
   input.addEventListener("change", () => {
     if (input.value !== "both" && input.value !== "small" && input.value !== "medium") return;
     element<HTMLElement>("#widget-preview").dataset.size = input.value;
@@ -109,19 +137,21 @@ appearanceButton.addEventListener("click", () => {
   updateControlLabels();
 });
 function renderSelection(): void {
-  element('[data-widget="selection"]').innerHTML = providers.map(provider => renderDemoRing(provider, "normal", currentLanguage, true)).join("");
+  element('[data-widget="selection"]').innerHTML = providers
+    .map((provider) => renderDemoRing(provider, "normal", currentLanguage, true))
+    .join("");
   document.querySelectorAll<HTMLSelectElement>("[data-service-slot]").forEach((select, index) => {
     select.value = providers[index]?.name ?? "";
     select.setAttribute("aria-label", `${strings().slotLabel} ${index + 1}`);
   });
 }
-document.querySelectorAll<HTMLSelectElement>("[data-service-slot]").forEach(select => {
+document.querySelectorAll<HTMLSelectElement>("[data-service-slot]").forEach((select) => {
   select.addEventListener("change", () => {
     const index = Number(select.dataset.serviceSlot);
-    const next = demoProviders.find(provider => provider.name === select.value);
+    const next = demoProviders.find((provider) => provider.name === select.value);
     const previous = providers[index];
     if (!next || !previous) return;
-    const other = providers.findIndex(provider => provider.name === next.name);
+    const other = providers.findIndex((provider) => provider.name === next.name);
     if (other >= 0) providers[other] = previous;
     providers[index] = next;
     renderSelection();
