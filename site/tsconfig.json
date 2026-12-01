@@ -1,16 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": [
-      "bun"
-    ],
+    "types": ["bun"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
@@ -21,9 +15,8 @@
   "include": [
     "src/**/*.ts",
     "media/**/*.ts",
-    "scripts/**/*.ts",
     "tests/**/*.ts",
     "cloudflare.config.ts",
-    "wrangler.config.ts"
+    "vite.config.ts"
   ]
 }
