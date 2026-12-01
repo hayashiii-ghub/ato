@@ -198,6 +198,13 @@ struct IconAssets {
             set(name, value, on: background)
         }
         svg.insertChild(background, at: 0)
+        // At 16 px on a dark tab the black disc merges with the tab, so the track and mark need more contrast
+        // than the app icon's palette gives.
+        set("stroke-opacity", "0.32", on: track)
+        for shape in (svg.children ?? []).compactMap({ $0 as? XMLElement })
+            where ["question", "dot"].contains(shape.attribute(forName: "id")?.stringValue ?? "") {
+            set("fill-opacity", "1", on: shape)
+        }
         return document.xmlData(options: [.nodePrettyPrint])
     }
 
