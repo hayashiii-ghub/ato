@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
       name: mode === "production" ? "ato-site" : "ato-site-preview",
       ...(mode === "production" ? { domains: ["ato.shigoto.dev"] } : {}),
       compatibilityDate: "2026-11-09",
-      workersDev: true,
+      // 本番は独自ドメインだけで配信し、zone の bot 対策・WAF を迂回する入口を残さない。
+      workersDev: mode !== "production",
       observability: { enabled: true },
     },
   };
