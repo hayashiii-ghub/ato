@@ -30,7 +30,7 @@ struct IconAssets {
         let lightSVG = try svgData(svg, shapes: shapes, ids: ids, palette: light)
         let darkSVG = try svgData(svg, shapes: shapes, ids: ids, palette: dark)
         let faviconSVG = try faviconData(svgData(svg, shapes: shapes, ids: ids, palette: dark,
-                                                 scale: macArtworkScale))
+                                                 scale: macArtworkScale), light: light)
         let faviconPNG = try png(faviconSVG, size: 32)
         var outputs: [(String, Data)] = [
             ("Assets/AppIcon.icon/Assets/ring-light.svg", try svgData(svg, shapes: shapes, ids: ["track", "ring"],
@@ -179,7 +179,7 @@ struct IconAssets {
         element.addAttribute(XMLNode.attribute(withName: name, stringValue: value) as! XMLNode)
     }
 
-    private static func faviconData(_ darkSVG: Data) throws -> Data {
+    private static func faviconData(_ darkSVG: Data, light: Palette) throws -> Data {
         let document = try XMLDocument(data: darkSVG)
         guard let svg = document.rootElement() else { throw AssetError.invalidSVG }
         let box = (svg.attribute(forName: "viewBox")?.stringValue ?? "")
@@ -187,9 +187,18 @@ struct IconAssets {
         guard box.count == 4, box.allSatisfy(\.isFinite), box[2] > 0, box[2] == box[3] else {
             throw AssetError.invalidSVG
         }
-        // A tab's background can differ from its preferred color scheme, so one dark tile with a light edge
-        // keeps the white mark readable on any tab. The tile, edge, and inset match the app icon and the
-        // cc: favicon.
+        // The tile, edge, and inset match the app icon and the cc: and nee favicons. A tab's background can
+        // differ from its preferred color scheme; the edge keeps either tile visible on any tab. Renderers
+        // without media queries, such as the PNG and ICO export, keep the dark tile.
+        let style = XMLElement(name: "style", stringValue: """
+            @media (prefers-color-scheme: light) {
+              #tile { fill: #f2f3f1; }
+              #edge { stroke: #000; stroke-opacity: 0.14; }
+              #track { stroke: \(light.track.svgColor); }
+              #ring { stroke: \(light.ring.svgColor); }
+              #question, #dot { fill: \(light.mark.svgColor); }
+            }
+            """)
         let unit = box[2] / 32
         let tile = XMLElement(name: "rect")
         let edge = XMLElement(name: "rect")
@@ -200,11 +209,14 @@ struct IconAssets {
                               ("height", box[3] - unit), ("rx", 6.5 * unit), ("stroke-width", unit)] {
             set(name, String(value), on: edge)
         }
+        set("id", "tile", on: tile)
         set("fill", "#0b0b0d", on: tile)
+        set("id", "edge", on: edge)
         set("stroke", "#fff", on: edge)
         set("stroke-opacity", "0.22", on: edge)
-        svg.insertChild(tile, at: 0)
-        svg.insertChild(edge, at: 1)
+        svg.insertChild(style, at: 0)
+        svg.insertChild(tile, at: 1)
+        svg.insertChild(edge, at: 2)
         // At 16 px the track and mark need more contrast than the app icon's palette gives.
         for case let track as XMLElement in try svg.nodes(forXPath: ".//*[@id='track']") {
             set("stroke-opacity", "0.32", on: track)

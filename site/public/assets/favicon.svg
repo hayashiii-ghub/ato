@@ -1,7 +1,14 @@
 <?xml version="1.0"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="114 96 1024 1024" fill="none" width="1024" height="1024">
-    <rect x="114.0" y="96.0" width="1024.0" height="1024.0" rx="224.0" fill="#0b0b0d"></rect>
-    <rect x="130.0" y="112.0" width="992.0" height="992.0" rx="208.0" stroke-width="32.0" stroke="#fff" stroke-opacity="0.22"></rect>
+    <style>@media (prefers-color-scheme: light) {
+  #tile { fill: #f2f3f1; }
+  #edge { stroke: #000; stroke-opacity: 0.14; }
+  #track { stroke: rgb(0.000000000,0.000000000,0.000000000); }
+  #ring { stroke: rgb(51.999985501,199.000003338,88.999994695); }
+  #question, #dot { fill: rgb(0.000000000,0.000000000,0.000000000); }
+}</style>
+    <rect x="114.0" y="96.0" width="1024.0" height="1024.0" rx="224.0" id="tile" fill="#0b0b0d"></rect>
+    <rect x="130.0" y="112.0" width="992.0" height="992.0" rx="208.0" stroke-width="32.0" id="edge" stroke="#fff" stroke-opacity="0.22"></rect>
     <g transform="translate(626.0 608.0) scale(0.84) translate(-626.0 -608.0)">
         <circle id="track" cx="626" cy="608" r="443.5" stroke-width="93" stroke="rgb(255.000000000,255.000000000,255.000000000)" stroke-opacity="0.32"></circle>
         <circle id="ring" cx="626" cy="608" r="443.5" stroke-width="93" stroke-linecap="round" stroke-dasharray="2293.366 493.227" transform="rotate(-91.5 626 608)" stroke="rgb(48.000000939,209.000002742,87.999994755)" stroke-opacity="1.000000000"></circle>

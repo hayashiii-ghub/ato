@@ -77,7 +77,7 @@ test("ships every local HTML asset in the static output", async () => {
   }
 });
 
-test("declares one fixed favicon and keeps matching legacy paths", async () => {
+test("declares a fixed PNG favicon, then the color-scheme SVG, and keeps legacy paths", async () => {
   const html = text(resolve(output, "index.html"));
   const icons = [...html.matchAll(/<link\b[^>]*rel="icon"[^>]*>/g)].map(([link]) => ({
     href: link.match(/href="([^"]+)"/)?.[1],
@@ -87,6 +87,7 @@ test("declares one fixed favicon and keeps matching legacy paths", async () => {
   }));
   expect(icons).toEqual([
     { href: "/assets/favicon-32.png", type: "image/png", sizes: "32x32", media: undefined },
+    { href: "/assets/favicon.svg", type: "image/svg+xml", sizes: undefined, media: undefined },
   ]);
   for (const asset of [
     "favicon.ico",
@@ -120,7 +121,7 @@ test("declares one fixed favicon and keeps matching legacy paths", async () => {
   }
 });
 
-test("keeps native geometry on the app icon's dark tile", async () => {
+test("keeps native geometry on the app icon's tile for each color scheme", async () => {
   const native = text(resolve(import.meta.dirname, "../../Assets/AppIcon.svg"));
   const favicon = text(resolve(output, "assets/favicon.svg"));
   const geometry = (svg: string) =>
@@ -132,7 +133,7 @@ test("keeps native geometry on the app icon's dark tile", async () => {
     .replace(/<g\b[^>]*>/, "");
   expect(geometry(native)).not.toBeNull();
   expect(geometry(artwork)).toEqual(geometry(native));
-  expect(favicon).not.toContain("@media");
+  expect(favicon).toMatch(/@media \(prefers-color-scheme: light\)[^}]*#tile \{ fill: #f2f3f1; \}/);
   expect(favicon).toMatch(/<rect\b[^>]*rx="224\.0"[^>]*fill="#0b0b0d"/);
   expect(favicon).toContain("scale(0.84)");
   expect(favicon).toMatch(/<path\b[^>]*id="question"[^>]*fill="rgb\(255\.0+,255\.0+,255\.0+\)"/);
