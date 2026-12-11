@@ -29,7 +29,8 @@ struct IconAssets {
         let nativeDark = try Palette(scheme: .dark, solidMark: true)
         let lightSVG = try svgData(svg, shapes: shapes, ids: ids, palette: light)
         let darkSVG = try svgData(svg, shapes: shapes, ids: ids, palette: dark)
-        let faviconSVG = try faviconData(darkSVG)
+        let faviconSVG = try faviconData(svgData(svg, shapes: shapes, ids: ids, palette: dark,
+                                                 scale: macArtworkScale))
         let faviconPNG = try png(faviconSVG, size: 32)
         var outputs: [(String, Data)] = [
             ("Assets/AppIcon.icon/Assets/ring-light.svg", try svgData(svg, shapes: shapes, ids: ["track", "ring"],
@@ -181,29 +182,35 @@ struct IconAssets {
     private static func faviconData(_ darkSVG: Data) throws -> Data {
         let document = try XMLDocument(data: darkSVG)
         guard let svg = document.rootElement() else { throw AssetError.invalidSVG }
-        guard let track = (svg.children ?? []).compactMap({ $0 as? XMLElement })
-            .first(where: { $0.attribute(forName: "id")?.stringValue == "track" }),
-              let x = track.attribute(forName: "cx")?.stringValue,
-              let y = track.attribute(forName: "cy")?.stringValue,
-              let cx = Double(x), let cy = Double(y),
-              let radius = Double(track.attribute(forName: "r")?.stringValue ?? ""),
-              let stroke = Double(track.attribute(forName: "stroke-width")?.stringValue ?? ""),
-              [cx, cy, radius, stroke].allSatisfy(\.isFinite), radius > 0, stroke > 0 else {
+        let box = (svg.attribute(forName: "viewBox")?.stringValue ?? "")
+            .split { $0.isWhitespace || $0 == "," }.compactMap { Double($0) }
+        guard box.count == 4, box.allSatisfy(\.isFinite), box[2] > 0, box[2] == box[3] else {
             throw AssetError.invalidSVG
         }
-        // A tab's background can differ from its preferred color scheme; keep the white mark on black.
-        let background = XMLElement(name: "circle")
-        for (name, value) in [("id", "background"), ("cx", x), ("cy", y),
-                              ("r", String(radius + stroke / 2)), ("fill", "#000")] {
-            set(name, value, on: background)
+        // A tab's background can differ from its preferred color scheme, so one dark tile with a light edge
+        // keeps the white mark readable on any tab. The tile, edge, and inset match the app icon and the
+        // cc: favicon.
+        let unit = box[2] / 32
+        let tile = XMLElement(name: "rect")
+        let edge = XMLElement(name: "rect")
+        for (name, value) in [("x", box[0]), ("y", box[1]), ("width", box[2]), ("height", box[3]), ("rx", 7 * unit)] {
+            set(name, String(value), on: tile)
         }
-        svg.insertChild(background, at: 0)
-        // At 16 px on a dark tab the black disc merges with the tab, so the track and mark need more contrast
-        // than the app icon's palette gives.
-        set("stroke-opacity", "0.32", on: track)
-        for shape in (svg.children ?? []).compactMap({ $0 as? XMLElement })
-            where ["question", "dot"].contains(shape.attribute(forName: "id")?.stringValue ?? "") {
-            set("fill-opacity", "1", on: shape)
+        for (name, value) in [("x", box[0] + unit / 2), ("y", box[1] + unit / 2), ("width", box[2] - unit),
+                              ("height", box[3] - unit), ("rx", 6.5 * unit), ("stroke-width", unit)] {
+            set(name, String(value), on: edge)
+        }
+        set("fill", "#0b0b0d", on: tile)
+        set("stroke", "#fff", on: edge)
+        set("stroke-opacity", "0.22", on: edge)
+        svg.insertChild(tile, at: 0)
+        svg.insertChild(edge, at: 1)
+        // At 16 px the track and mark need more contrast than the app icon's palette gives.
+        for case let track as XMLElement in try svg.nodes(forXPath: ".//*[@id='track']") {
+            set("stroke-opacity", "0.32", on: track)
+        }
+        for case let mark as XMLElement in try svg.nodes(forXPath: ".//*[@id='question' or @id='dot']") {
+            set("fill-opacity", "1", on: mark)
         }
         return document.xmlData(options: [.nodePrettyPrint])
     }
