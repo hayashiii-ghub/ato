@@ -106,7 +106,7 @@ See [AGENTS.md](AGENTS.md#development) for build, installation, website, and rel
 
 The existing `site/` build targets `ato-site-preview` by default and `ato-site` with `--mode production`. Only the production configuration declares `ato.shigoto.dev`; previews have no custom domain. Validate the actual DNS and HTTPS cutover separately from configuration and build success. The app and update feeds are unchanged.
 
-Use Node.js 26.13.1 (`site/.node-version`), Bun 1.4.5 (`site/.bun-version`, `packageManager`), and the Docker Compose `dev` service ([`compose.yaml`](compose.yaml), image `dev-environment:0.4.1`, built from `dev-environment/` in `hayashiii-ghub/dotfiles`). `site/package.json` and `bun.lock` pin cf `1.0.0-rc.6`, Vite+ `1.8.0`, and `@cloudflare/vite-plugin`. cf runs on Node. Start Docker Desktop and run from this repository's root:
+Use Node.js 26.13.1 (`site/.node-version`), Bun 1.4.5 (`site/.bun-version`, `packageManager`), and the Docker Compose `dev` service ([`compose.yaml`](compose.yaml), image `dev-environment:0.4.1`, built from `dev-environment/` in `hayashiii-ghub/dotfiles`). `site/package.json` and `bun.lock` pin cf `1.0.0`, Vite+ `1.9.0`, and `@cloudflare/vite-plugin`. cf runs on Node. Start Docker Desktop and run from this repository's root:
 
 ```sh
 docker compose run --rm dev bun install --frozen-lockfile
