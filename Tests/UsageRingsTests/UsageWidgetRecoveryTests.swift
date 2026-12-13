@@ -5,14 +5,14 @@ import Testing
 
 @MainActor
 struct UsageWidgetRecoveryTests {
-    private let appURL = URL(fileURLWithPath: "/Applications/Usage Rings.app")
+    private let appURL = URL(fileURLWithPath: "/Applications/ato?.app")
     private let userID: uid_t = 501
 
     @Test func aNewBuildStopsOnlyThisInstallationsWidgetAndDoesNotRepeatOnRelaunch() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let client = Client(processes: [process(101), process(102, userID: 502),
-                                        process(103, appURL: URL(fileURLWithPath: "/Applications/Other/Usage Rings.app")),
+                                        process(103, appURL: URL(fileURLWithPath: "/Applications/Other/ato?.app")),
                                         process(104, pathSuffix: ".other")])
         var reloads = 0
         func recovery(build: String = "86") -> UsageWidgetRecovery {
@@ -90,7 +90,7 @@ struct UsageWidgetRecoveryTests {
         let first = UsageWidgetRecovery(defaults: fixture.defaults, appURL: appURL, version: "0.2.10", build: "86",
                                         userID: userID, client: firstClient, reload: { reloads += 1 })
         let second = UsageWidgetRecovery(defaults: fixture.defaults,
-                                         appURL: URL(fileURLWithPath: "/Users/example/Applications/Usage Rings.app"),
+                                         appURL: URL(fileURLWithPath: "/Users/example/Applications/ato?.app"),
                                          version: "0.2.10", build: "86", userID: userID,
                                          client: secondClient, reload: { reloads += 1 })
         await first.recoverIfNeeded()

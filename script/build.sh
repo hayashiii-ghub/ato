@@ -6,7 +6,7 @@ source "$ROOT_DIR/script/build-metadata.sh"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 swift build -c "$CONFIGURATION"
 BIN_DIR="$(swift build -c "$CONFIGURATION" --show-bin-path)"
-APP="$ROOT_DIR/dist/Usage Rings.app"
+APP="$ROOT_DIR/dist/ato?.app"
 WIDGET="$APP/Contents/PlugIns/UsageRingsWidget.appex"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/Helpers" "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WIDGET/Contents/MacOS" "$WIDGET/Contents/Resources"
@@ -28,8 +28,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>work.hayashigoto.UsageRings</string>
 <key>CFBundleExecutable</key><string>UsageRings</string>
-<key>CFBundleName</key><string>Usage Rings</string>
-<key>CFBundleDisplayName</key><string>Usage Rings</string>
+<key>CFBundleName</key><string>ato?</string>
+<key>CFBundleDisplayName</key><string>ato?</string>
 <key>SUBundleName</key><string>ato?</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -52,8 +52,8 @@ cat > "$WIDGET/Contents/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>work.hayashigoto.UsageRings.Widget</string>
 <key>CFBundleExecutable</key><string>UsageRingsWidget</string>
-<key>CFBundleName</key><string>Usage Rings</string>
-<key>CFBundleDisplayName</key><string>Usage Rings</string>
+<key>CFBundleName</key><string>ato?</string>
+<key>CFBundleDisplayName</key><string>ato?</string>
 <key>CFBundlePackageType</key><string>XPC!</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>

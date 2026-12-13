@@ -17,7 +17,7 @@ spec.loader.exec_module(module)
 
 
 class SetupTests(unittest.TestCase):
-    helper = Path("/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline")
+    helper = Path("/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline")
 
     def run_setup(self, settings, helper, *arguments):
         return subprocess.run(

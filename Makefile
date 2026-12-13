@@ -4,7 +4,7 @@ build:
 check:
 	./script/check.sh
 run: build
-	open "dist/Usage Rings.app"
+	open "dist/ato?.app"
 install:
 	./script/install.sh
 package:

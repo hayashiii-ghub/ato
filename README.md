@@ -8,7 +8,7 @@ AIサービスの利用枠があとどれだけ残っているかを、Macのア
 
 ## セットアップ
 
-DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」に移します。互換性のため、ファイル名とコマンド名（`usage-rings`）には旧名を使っています。
+DMGまたはZIPを開き、`ato?.app` を「アプリケーション」に移します。
 
 配布版はアドホック署名です。Appleの公証は受けていません。[初回起動がブロックされたら](https://support.apple.com/102445)、配布元を確認したうえで、システム設定の「プライバシーとセキュリティ」から「このまま開く」を選びます。
 
@@ -34,7 +34,7 @@ DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」�
 `~/.claude/settings.json`（保存先を変更した場合は `$CLAUDE_CONFIG_DIR/settings.json`）に次の設定を追加します。既存の設定や独自のステータスラインは残してください。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline\""}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\""}}
 ```
 
 ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
@@ -51,7 +51,7 @@ DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」�
 `~/.gemini/antigravity-cli/settings.json` に、既存の設定やステータスラインを残して追加します。アプリの実際の場所に合わせてパスを変更し、`agy` を実行します。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline\" --provider gemini","stack_with_default":true}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\" --provider gemini","stack_with_default":true}}
 ```
 
 </details>
@@ -86,7 +86,7 @@ ato? が起動中で監視が有効な間、10分ごとの更新時に主な利�
 Codex CLIでは `/hooks` で承認して新しいセッションを開始します。Grok Buildでは信頼済みのフォルダ（`/hooks-trust`）でのみ動きます。
 
 ```sh
-"/Applications/Usage Rings.app/Contents/Helpers/usage-rings" status --json --provider codex
+"/Applications/ato?.app/Contents/Helpers/usage-rings" status --json --provider codex
 ```
 
 CLIは起動中のアプリから値を読み、サービスの更新や設定変更は行いません。オプションは `--help` で確認できます。

@@ -54,7 +54,7 @@ class PackageTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.app = Path(self.temporary.name) / "Usage Rings.app"
+        self.app = Path(self.temporary.name) / "ato?.app"
         self.widget = self.app / "Contents/PlugIns/UsageRingsWidget.appex"
         self.host = {
             "CFBundleIdentifier": "work.hayashigoto.UsageRings",
