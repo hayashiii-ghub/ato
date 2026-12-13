@@ -49,12 +49,14 @@ def run(*args):
 def read_metadata(app):
     with (app / "Contents/Info.plist").open("rb") as file:
         host = plistlib.load(file)
-    widget = app / "Contents/PlugIns/UsageRingsWidget.appex"
+    widget = app / "Contents/PlugIns/ato? Widget.appex"
     with (widget / "Contents/Info.plist").open("rb") as file:
         extension = plistlib.load(file)
     if host.get("CFBundleIdentifier") != "work.hayashigoto.UsageRings" or \
             extension.get("CFBundleIdentifier") != "work.hayashigoto.UsageRings.Widget":
         raise ValueError("Unexpected app or widget bundle identifier.")
+    if host.get("CFBundleExecutable") != "ato?" or extension.get("CFBundleExecutable") != "ato? Widget":
+        raise ValueError("Unexpected app or widget executable name.")
     for key in METADATA_KEYS:
         if key not in host or host[key] != extension.get(key):
             raise ValueError(f"App/widget metadata missing or mismatched: {key}")
@@ -87,8 +89,8 @@ def inspect_bundle(app, mode):
     require_notarization = mode == "notarized"
     metadata, widget = read_metadata(app)
     components = {
-        "app": (app, app / "Contents/MacOS/UsageRings"),
-        "widget": (widget, widget / "Contents/MacOS/UsageRingsWidget"),
+        "app": (app, app / "Contents/MacOS/ato?"),
+        "widget": (widget, widget / "Contents/MacOS/ato? Widget"),
         "statusline": (app / "Contents/Helpers/UsageRingsStatusline",) * 2,
         "cli": (app / "Contents/Helpers/usage-rings",) * 2,
         "budget-hook": (app / "Contents/Helpers/UsageRingsBudgetHook",) * 2,
@@ -103,10 +105,10 @@ def inspect_bundle(app, mode):
         "sparkle-installer": (version / "XPCServices/Installer.xpc", version / "XPCServices/Installer.xpc/Contents/MacOS/Installer"),
     }
     components.update(sparkle_components)
-    dependencies = run("/usr/bin/otool", "-L", str(app / "Contents/MacOS/UsageRings")).stdout
+    dependencies = run("/usr/bin/otool", "-L", str(components["app"][1])).stdout
     if not re.search(r"@rpath/Sparkle\.framework/Versions/[^/]+/Sparkle", dependencies):
         raise ValueError("The host executable does not link the embedded Sparkle.framework.")
-    rpaths = run("/usr/bin/otool", "-l", str(app / "Contents/MacOS/UsageRings")).stdout
+    rpaths = run("/usr/bin/otool", "-l", str(components["app"][1])).stdout
     if "@executable_path/../Frameworks" not in rpaths:
         raise ValueError("The host executable cannot locate embedded Sparkle.framework.")
     for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/usage-rings-budget/SKILL.md"):
