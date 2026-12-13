@@ -15,16 +15,16 @@ public struct UsageRingView: View {
 
     public var body: some View {
         let values = usage.ringValues(at: date)
-        VStack(spacing: 13) {
+        VStack(spacing: 10) {
             ZStack {
                 arcs(for: values)
                     .padding(size * 0.055)
                 ServiceMark(service: usage.service)
                     .foregroundStyle(values.hasReading ? .primary : .secondary)
-                    .frame(width: size * 0.60, height: size * 0.60)
+                    .frame(width: size * 0.57, height: size * 0.57)
             }
             .frame(width: size, height: size)
-            if !compact {
+            if !compact, values != .unknown {
                 WidgetUsageReadout(values: values)
                     .frame(width: size)
             }
@@ -39,13 +39,13 @@ public struct UsageRingView: View {
     private func arcs(for values: UsageRingValues) -> some View {
         switch values {
         case let .split(top, bottom):
-            UsageArc(remaining: top.remaining, fraction: 156.0 / 360, rotation: 192, width: size * 0.095)
-            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12, width: size * 0.095)
+            UsageArc(remaining: top.remaining, fraction: 156.0 / 360, rotation: 192, width: size * 0.09)
+            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12, width: size * 0.09)
                 .scaleEffect(x: -1, y: 1)
         case let .single(reading):
-            UsageArc(remaining: reading.remaining, fraction: 1, rotation: -90, width: size * 0.095)
+            UsageArc(remaining: reading.remaining, fraction: 1, rotation: -90, width: size * 0.09)
         case .unknown:
-            UsageArc(remaining: nil, fraction: 1, rotation: -90, width: size * 0.095)
+            UsageArc(remaining: nil, fraction: 1, rotation: -90, width: size * 0.09)
         }
     }
 
@@ -65,6 +65,38 @@ public struct UsageRingView: View {
     }
 }
 
+public enum UsageLevel {
+    case unavailable, critical, low, normal
+
+    public init(remaining: Double?) {
+        guard let remaining else {
+            self = .unavailable
+            return
+        }
+        self = remaining <= 10 ? .critical : remaining <= 20 ? .low : .normal
+    }
+
+    var arcColor: Color {
+        switch self {
+        case .unavailable: .clear
+        case .critical: .red
+        case .low: .yellow
+        case .normal: .green
+        }
+    }
+
+    public func textColor(in scheme: ColorScheme) -> Color {
+        switch self {
+        case .unavailable: .secondary
+        case .critical:
+            scheme == .dark ? Color(red: 1, green: 0.47, blue: 0.46) : Color(red: 0.72, green: 0.12, blue: 0.14)
+        case .low:
+            scheme == .dark ? .yellow : Color(red: 0.57, green: 0.32, blue: 0)
+        case .normal: .primary
+        }
+    }
+}
+
 private struct UsageArc: View {
     let remaining: Double?
     let fraction: CGFloat
@@ -75,10 +107,10 @@ private struct UsageArc: View {
         let stroke = StrokeStyle(lineWidth: width, lineCap: .round)
         ZStack {
             Circle().trim(from: 0, to: fraction)
-                .stroke(.primary.opacity(remaining == nil ? 0.075 : 0.16), style: stroke)
+                .stroke(.primary.opacity(remaining == nil ? 0.10 : 0.14), style: stroke)
             if let remaining, remaining > 0 {
                 Circle().trim(from: 0, to: fraction * CGFloat(remaining / 100))
-                    .stroke(remaining <= 10 ? Color.red : remaining <= 20 ? .yellow : .green, style: stroke)
+                    .stroke(UsageLevel(remaining: remaining).arcColor, style: stroke)
             }
         }
         .rotationEffect(.degrees(rotation))
@@ -86,41 +118,41 @@ private struct UsageArc: View {
 }
 
 private struct WidgetUsageReadout: View {
+    @Environment(\.colorScheme) private var scheme
     let values: UsageRingValues
 
     var body: some View {
-        Group {
+        VStack(spacing: 2) {
             switch values {
             case let .split(top, bottom):
-                grid([top, bottom])
+                row(top)
+                row(bottom)
             case let .single(reading):
-                grid([reading])
+                // Weekly-only plans share the weekly baseline with split rings.
+                if reading.widgetMarker == "W" { Color.clear.frame(height: 18) }
+                row(reading)
             case .unknown:
                 EmptyView()
             }
         }
+        .frame(maxWidth: 57)
         .frame(height: 42, alignment: .top)
         .lineLimit(1)
     }
 
-    // A Grid keeps the label and number columns aligned while the block stays centered under the ring.
-    private func grid(_ readings: [UsageRingValues.Reading]) -> some View {
-        Grid(horizontalSpacing: 4, verticalSpacing: 1) {
-            ForEach(Array(readings.enumerated()), id: \.offset) { _, reading in
-                if let remaining = reading.remaining {
-                    GridRow(alignment: .firstTextBaseline) {
-                        Text(reading.widgetMarker + ":")
-                            .foregroundStyle(.secondary)
-                            .gridColumnAlignment(.leading)
-                        Text("\(Int(remaining.rounded()))%")
-                            .monospacedDigit()
-                            .gridColumnAlignment(.trailing)
-                    }
-                }
-            }
+    private func row(_ reading: UsageRingValues.Reading) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(reading.widgetMarker)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Text(reading.remaining.map { "\(Int($0.rounded()))%" } ?? "–")
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(UsageLevel(remaining: reading.remaining).textColor(in: scheme))
         }
-        .font(.system(size: 13, weight: .medium))
-        .fixedSize()
+        .minimumScaleFactor(0.78)
+        .frame(height: 18)
     }
 }
 

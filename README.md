@@ -6,10 +6,12 @@ AI account usage in a macOS app and desktop widget. **macOS 26+ / Apple silicon.
 ## Install and use
 
 Install the DMG or ZIP, open ato?, and choose **Enable** after reading the connection explanation.
-Add the widget from **Edit Widgets → ato? → AI Usage**. Update through **Updates…**.
+Add the widget from **Edit Widgets → ato? → AI Usage**. Check the version and update through **Settings → Updates**.
 The app is ad-hoc signed, not notarized; use Apple's [per-app approval](https://support.apple.com/102445) only if you trust the download.
 
-Only selected services are monitored. Closing the window keeps polling; **Quit** stops it. Turn on **Open at login** behind the gear to keep it running after a restart.
+Select a service to see its last reading, reset times and additional allowances. Turn on **Settings → Show in menu bar** to add the question mark ring. This option is off by default. Click the ring to see usage or right-click for **Settings**, **Help** and **Quit ato?**.
+In **Settings → Ring order**, use the arrows to reorder the services and preview the widget.
+Closing the window keeps polling. **Settings → Quit ato?** stops it. Turn on **Open at login** in **Settings** to keep it running after a restart.
 The widget hides values that are missing, failed, expired, or 20 minutes old. Widget refresh follows macOS scheduling.
 After an app update, ato? restarts its own widget once so an older running copy cannot block new readings.
 The former `Usage Rings.app` name and `usage-rings` command remain for compatibility.
@@ -65,7 +67,7 @@ Use the actual app path and run `agy` to receive a reading.
 
 ## CLI and AI skill
 
-Behind the gear, in **AI Tools**, choose **Set Up** or **Update** for Codex, Claude Code, Grok Build, or Antigravity.
+In **Settings → AI Tools**, choose **Set Up** or **Update** for Codex, Claude Code, Grok Build, or Antigravity.
 This installs the read-only CLI, [skill](Skills/usage-rings-budget/SKILL.md), and budget hook while preserving unrelated settings and edited files.
 In Codex CLI, approve the hook through `/hooks` and start a new session. Grok Build runs the hook only in folders it trusts (`/hooks-trust`). Setup does not enable monitoring or connect status-line helpers. Existing Cursor Agent integrations can be disconnected from AI Tools.
 
@@ -76,7 +78,7 @@ In Codex CLI, approve the hook through `/hooks` and start a new session. Grok Bu
 Use `--help` for options. The CLI reads the running app without refreshing providers or changing settings.
 Budget notices use below-20% and below-10% stages. At 20%, the AI continues the authorized task while avoiding unnecessary exploration and repeated checks. At 10%, it prioritizes required verification and organizing handoff information, without skipping required checks, stopping automatically, or switching assistants. Unavailable data stays quiet.
 
-Enable **Alert at 20% and 10% left** to allow macOS notifications at 20% and 10% remaining for each main allowance in your rings. Alerts and sounds start off; **Alert sound** is optional. Each stage is sent once per allowance/reset period, including across app restarts. Old or unavailable readings do not trigger alerts. Monitoring must be enabled and ato? must be running; alerts follow its five-minute refresh, and macOS controls their presentation. Clicking a notification opens ato?.
+In **Settings**, enable **Alert at 20% and 10% left** for macOS notifications. Alerts and sounds start off. Turn on **Alert sound** after enabling alerts. Each stage is sent once per main allowance and reset period, including across app restarts. Old or unavailable readings do not trigger alerts. Monitoring must be enabled and ato? must be running. Alerts follow its five-minute refresh, and macOS controls their presentation. Clicking a notification opens ato?.
 When macOS asks, allow notifications in its permission dialog. If access was denied before, use **Open Settings…** to change it.
 
 ## Security and data FAQ
@@ -102,28 +104,15 @@ A reset never implies a full allowance.
 See [AGENTS.md](AGENTS.md#development) for build, installation, website, and release commands.
 [MIT](LICENSE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
 
-## Cloudflare website deployment
+## Website development
 
-The existing `site/` build targets `ato-site-preview` by default and `ato-site` with `--mode production`. Only the production configuration declares `ato.shigoto.dev`; previews have no custom domain. Validate the actual DNS and HTTPS cutover separately from configuration and build success. The app and update feeds are unchanged.
-
-Use Node.js 26.13.1 (`site/.node-version`), Bun 1.4.5 (`site/.bun-version`, `packageManager`), and the Docker Compose `dev` service ([`compose.yaml`](compose.yaml), image `dev-environment:0.4.1`, built from `dev-environment/` in `hayashiii-ghub/dotfiles`). `site/package.json` and `bun.lock` pin cf `1.0.0`, Vite+ `1.9.0`, and `@cloudflare/vite-plugin`. cf runs on Node. Start Docker Desktop and run from this repository's root:
+Run these commands from the repository root with Docker Compose and the shared `dev-environment` image. Versions are pinned in [`site/.node-version`](site/.node-version) and [`site/package.json`](site/package.json).
 
 ```sh
 docker compose run --rm dev bun install --frozen-lockfile
 docker compose run --rm dev bun run check
 docker compose run --rm dev bun run test
-docker compose run --rm dev bun run cf:check
 docker compose run --rm --service-ports dev bun run dev
 ```
 
-Preview at `http://localhost:8796`. The website builds into Cloudflare Build Output at `site/.cloudflare/output/v1/`, and dependencies/cache stay in the named volumes (`node_modules`, `home`). Ctrl+C stops the dev server and removes the container.
-
-Manual deploys also run the cf inside Docker (the version pinned in `site/`). The first time, run `docker compose run --rm dev node node_modules/cf/bin/cf auth login --no-browser` and approve the shown code in a browser; the login stays only in this project's `home` volume. To publish to the preview Worker, run `docker compose run --rm dev node node_modules/cf/bin/cf build --mode preview`, then `docker compose run --rm dev node node_modules/cf/bin/cf deploy --prebuilt --mode preview --worker ato-site-preview`.
-
-Build and dry-run production with `docker compose run --rm dev bun run cf:check:production`. Before any production deployment, confirm that the existing DNS is preserved, the zone is active, and HTTPS is ready. `cf deploy` also applies configured custom domains, so do not run it before these checks.
-
-After readiness checks and review, update code and domains with `docker compose run --rm dev node node_modules/cf/bin/cf deploy --prebuilt --mode production --worker ato-site --no-provision`. `--no-provision` only prevents missing binding resources from being created; it does not prevent domain changes. To update only domain settings on an already uploaded Worker, use `docker compose run --rm dev node node_modules/cf/bin/cf workers triggers deploy --prebuilt --mode production --worker ato-site` instead, after the same readiness checks. Then verify `https://ato.shigoto.dev`. The production workers.dev URL is disabled.
-
-After those readiness checks, enable Cloudflare Builds production publishing for `main` only. Set the root directory to `site/`; Node.js and Bun come from `site/.node-version` and `packageManager` (26.13.1, 1.4.5). Set the build command to `bun run check && bun run test && bun run cf:build:production`, and the deploy command to `node node_modules/cf/bin/cf deploy --prebuilt --mode production --worker ato-site`. Once enabled, main pushes run checks and publish; other branches do not publish production. The manual Mac commands above remain available.
-
-Build Output is shared across modes and replaced by the last build. Vite builds `production` when `--mode` is omitted, and cf then uses the mode recorded in that output. Before a prebuilt command, inspect `buildContext.mode` in `.cloudflare/output/v1/config.json` and `name`/`domains` in `.cloudflare/output/v1/workers/default/worker.config.json`, then pass `--mode production --worker ato-site` for production output. Rebuild with `cf:check` before publishing to the preview Worker again.
+Open [the local site](http://localhost:8796) and stop it with Control + C. `bun run cf:check` and `bun run cf:check:production` in the same container are dry runs. See [AGENTS.md](AGENTS.md#site) for release procedures.

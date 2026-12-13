@@ -26,6 +26,14 @@ public enum UsageRingValues: Equatable {
 
 extension ServiceUsage {
     public func ringValues(at date: Date) -> UsageRingValues {
+        let readings = ringReadings(at: date).map(\.reading)
+        guard let first = readings.first else { return .unknown }
+        if readings.count == 1 { return .single(first) }
+        return .split(top: first, bottom: readings[1])
+    }
+
+    // Keep the period and reset of the selected window alongside each arc for the app's overview.
+    public func ringReadings(at date: Date) -> [(window: UsageWindow, reading: UsageRingValues.Reading)] {
         let main = windows.filter(isMainWindow)
         let fiveHours = main.filter { period(for: $0) == .fiveHours }
             .min { $0.remainingPercent < $1.remainingPercent }
@@ -33,17 +41,15 @@ extension ServiceUsage {
             .min { $0.remainingPercent < $1.remainingPercent }
         // Expiring readings should clear the numbers without changing the last known layout.
         let displayed = [fiveHours, week].compactMap { $0 } + main.filter { period(for: $0) == nil }
-        let readings = displayed.prefix(2).map { window in
+        return displayed.prefix(2).map { window in
             let isFiveHours = period(for: window) == .fiveHours
             let effectiveWindow = isFiveHours ? exhaustedWeeklyWindow ?? window : window
-            return UsageRingValues.Reading(
+            let reading = UsageRingValues.Reading(
                 title: isFiveHours ? "5h" : window.title,
                 remaining: remainingPercent(for: effectiveWindow, at: date)
             )
+            return (window, reading)
         }
-        guard let first = readings.first else { return .unknown }
-        if readings.count == 1 { return .single(first) }
-        return .split(top: first, bottom: readings[1])
     }
 
     public func isFiveHourArcBlocked(at date: Date) -> Bool {

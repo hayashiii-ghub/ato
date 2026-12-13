@@ -4,6 +4,10 @@ Codex usage parsing was informed by [CodexIsland](https://github.com/ericjypark/
 and CodexIsland are independent projects; this acknowledgement does not imply
 affiliation or endorsement.
 
+## Fredoka
+
+The settings wordmark, app icon and menu bar icon use outlines from Fredoka © 2016 The Fredoka Project Authors · [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/fredoka/OFL.txt)
+
 ## CodexIsland
 
 Source: <https://github.com/ericjypark/codex-island>

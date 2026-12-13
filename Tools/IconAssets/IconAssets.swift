@@ -5,7 +5,7 @@ import SwiftUI
 @main
 @MainActor
 struct IconAssets {
-    private static let macArtworkScale = 0.84
+    private static let faviconScale = 0.84
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -25,23 +25,13 @@ struct IconAssets {
         let light = try Palette(scheme: .light)
         let dark = try Palette(scheme: .dark)
         let ids = ["track", "ring", "question", "dot"]
-        let nativeLight = try Palette(scheme: .light, solidMark: true)
-        let nativeDark = try Palette(scheme: .dark, solidMark: true)
         let lightSVG = try svgData(svg, shapes: shapes, ids: ids, palette: light)
         let darkSVG = try svgData(svg, shapes: shapes, ids: ids, palette: dark)
         let faviconSVG = try faviconData(svgData(svg, shapes: shapes, ids: ids, palette: dark,
-                                                 scale: macArtworkScale), light: light)
+                                                 scale: faviconScale), light: light)
         let faviconPNG = try png(faviconSVG, size: 32)
-        var outputs: [(String, Data)] = [
-            ("Assets/AppIcon.icon/Assets/ring-light.svg", try svgData(svg, shapes: shapes, ids: ["track", "ring"],
-                                                                   palette: light, scale: macArtworkScale)),
-            ("Assets/AppIcon.icon/Assets/ring-dark.svg", try svgData(svg, shapes: shapes, ids: ["track", "ring"],
-                                                                  palette: dark, scale: macArtworkScale)),
-            ("Assets/AppIcon.icon/Assets/mark-light.svg", try svgData(svg, shapes: shapes, ids: ["question", "dot"],
-                                                                   palette: nativeLight, scale: macArtworkScale)),
-            ("Assets/AppIcon.icon/Assets/mark-dark.svg", try svgData(svg, shapes: shapes, ids: ["question", "dot"],
-                                                                  palette: nativeDark, scale: macArtworkScale))
-        ]
+        // The Icon Composer layers use different artwork from the web icon.
+        var outputs: [(String, Data)] = []
         let icon: [String: Any] = [
             // An explicit dark specialization renders a flat fill; dark as the default keeps the system's gradient.
             "fill-specializations": [
@@ -121,15 +111,12 @@ struct IconAssets {
     private struct Palette {
         let track, ring, mark: RGBA
 
-        init(scheme: ColorScheme, solidMark: Bool = false) throws {
+        init(scheme: ColorScheme) throws {
             var environment = EnvironmentValues()
             environment.colorScheme = scheme
             track = try RGBA(Color.primary.opacity(0.13), environment: environment)
             ring = try RGBA(Color.green, environment: environment)
-            // The native mark takes the enclosure's inverse color; its layer opacity supplies the translucency.
-            let solid = scheme == .dark ? Color(red: 0.94902, green: 0.95294, blue: 0.94510)
-                : Color(red: 0.04314, green: 0.04314, blue: 0.05098)
-            mark = try RGBA(solidMark ? solid : Color.primary, environment: environment)
+            mark = try RGBA(Color.primary, environment: environment)
         }
 
         func color(for id: String) -> RGBA {

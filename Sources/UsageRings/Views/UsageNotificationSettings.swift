@@ -12,11 +12,13 @@ struct UsageNotificationSettings: View {
                 set: { enabled in Task { await controller.setEnabled(enabled) } }
             ))
             .disabled(controller.isRequestingAuthorization)
-            SettingsToggle("Alert sound", isOn: Binding(
-                get: { controller.soundEnabled },
-                set: { controller.setSoundEnabled($0) }
-            ))
-            .disabled(!controller.isEnabled)
+            .frame(minHeight: 46)
+            if controller.isEnabled {
+                SettingsToggle("Alert sound", isOn: Binding(
+                    get: { controller.soundEnabled },
+                    set: { controller.setSoundEnabled($0) }
+                ))
+            }
             if controller.isRequestingAuthorization {
                 SettingsRow("Allow notifications when macOS asks.") {
                     ProgressView().controlSize(.small)

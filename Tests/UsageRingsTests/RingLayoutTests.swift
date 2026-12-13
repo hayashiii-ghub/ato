@@ -3,6 +3,15 @@ import Testing
 @testable import UsageCore
 
 struct RingLayoutTests {
+    @Test func usageColorsSeparateMissingAndEmptyValuesAtTheDisplayThresholds() {
+        #expect(UsageLevel(remaining: nil) == .unavailable)
+        #expect(UsageLevel(remaining: 0) == .critical)
+        #expect(UsageLevel(remaining: 10) == .critical)
+        #expect(UsageLevel(remaining: 10.1) == .low)
+        #expect(UsageLevel(remaining: 20) == .low)
+        #expect(UsageLevel(remaining: 20.1) == .normal)
+    }
+
     @Test func legacySnapshotsKeepTheExistingFourRings() throws {
         let usage = ServiceUsage(service: .claude, state: .ready, windows: [
             UsageWindow(id: "five_hour", title: "5 hours", usedPercent: 40, resetsAt: nil)
