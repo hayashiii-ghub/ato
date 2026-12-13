@@ -4,15 +4,23 @@ import SwiftUI
 @MainActor
 struct AgentToolsView: View {
     @ObservedObject var controller: AgentToolsController
+    @Binding var isExpanded: Bool
     @State private var removingClient: AgentToolClient?
     private static let codexApprovalHint = "If not yet approved, open /hooks in Codex CLI and trust ato?. Check in a new session."
 
     var body: some View {
-        SettingsSection("AI Tools") {
-            ForEach(AgentToolClient.allCases) { client in
-                if client != .cursor || controller.reports[client]?.canRemove == true {
-                    clientRow(client)
+        SettingsSection {
+            SettingsDisclosure(title: "AI Tools", value: summary, isExpanded: $isExpanded)
+            if isExpanded {
+                ForEach(AgentToolClient.allCases) { client in
+                    if client != .cursor || controller.reports[client]?.canRemove == true {
+                        clientRow(client)
+                    }
                 }
+                Button("Check AI Tools") { Task { await controller.refresh() } }
+                    .buttonStyle(.link)
+                    .disabled(controller.isWorking)
+                    .settingsCell()
             }
             if let error = controller.errorMessage {
                 SettingsNote(error, isWarning: true)
@@ -40,6 +48,16 @@ struct AgentToolsView: View {
         } message: {
             Text("Remove the skill and budget hook installed by ato?. Other assistant settings are preserved. The shared CLI stays while another assistant uses it.")
         }
+    }
+
+    private var summary: String {
+        if controller.workingClient != nil { return "Working…" }
+        if controller.reports.isEmpty { return "Checking…" }
+        let clients = controller.reports.values.filter { $0.client != .cursor }
+        if clients.contains(where: \.hasConflict) { return "Needs review" }
+        if clients.contains(where: \.needsUpdate) { return "Update available" }
+        let count = clients.filter(\.isInstalled).count
+        return count == 0 ? "Set up" : "\(count) connected"
     }
 
     private func clientRow(_ client: AgentToolClient) -> some View {

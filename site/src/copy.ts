@@ -1,0 +1,88 @@
+export type SiteLanguage = "en" | "ja";
+export const siteLanguageStorageKey = "usage-rings-language";
+export const repositoryUrl = "https://github.com/hayashiii-ghub/ato";
+
+export const siteCopy = {
+  en: {
+    skip: "Skip to content",
+    primary: "Primary",
+    languageLabel: "Display language",
+    home: "ato? home",
+    heroTitle: "Your AI knows what’s left",
+    heroLead: ["See your AI usage in a Mac widget.", "Alert your AI below 20% and 10% remaining."],
+    heroMeta: "macOS 26+ · Apple Silicon",
+    downloadForMac: "Download for macOS",
+    previewLabel: "Sample widget and AI responses",
+    sizeLegend: "Widget size",
+    sizeSmall: "Small widget",
+    sizeMedium: "Medium widget",
+    small: "S",
+    medium: "M",
+    stateLabel: "Sample remaining usage for Codex over five hours",
+    sampleLabel: "Example",
+    normal: "Codex keeps working without a notice.",
+    low: "Codex limits extra research and keeps working.",
+    critical: "Codex puts final checks and handoff notes first.",
+    slotLabel: "Service in position",
+    lightPreview: "Light preview",
+    darkPreview: "Dark preview",
+    meta: {
+      title: "ato?",
+      description:
+        "Track Codex, Claude, Grok and Gemini usage on your Mac. Give your AI a heads-up when its remaining allowance drops below 20% and 10%.",
+      imageAlt: "ato? shows sample usage for four AI services on a Mac. Codex has 18% left.",
+    },
+    setup: "Setup",
+    installTitle: "Install ato?",
+    installNote:
+      "Open the DMG and drag ato? to Applications. Not notarized by Apple. macOS may ask for approval on first launch.",
+    downloadDmg: "Download DMG",
+    toolsTitle: "Connect your AI",
+    toolsNote:
+      "Choose Enable, then Set Up in Settings → AI Tools. Your AI service receives usage and reset times.",
+    toolsGuide: "Connection guide",
+    guideLabel: "User guide ↗",
+    footerNotices: "Notices",
+  },
+  ja: {
+    skip: "本文へ移動",
+    primary: "メインナビゲーション",
+    languageLabel: "表示言語",
+    home: "ato? ホーム",
+    heroTitle: "残量を、AIにも。",
+    heroLead: ["Macのウィジェットで利用枠を確認。", "20%と10%を切ると作業中のAIに通知。"],
+    heroMeta: "macOS 26+ · Apple Silicon",
+    downloadForMac: "macOS用をダウンロード",
+    previewLabel: "ウィジェットとAI連携の例",
+    sizeLegend: "ウィジェットのサイズ",
+    sizeSmall: "小サイズ",
+    sizeMedium: "中サイズ",
+    small: "小",
+    medium: "中",
+    stateLabel: "Codexの5時間枠の残量例",
+    sampleLabel: "連携例",
+    normal: "Codex は通知を受けずに作業を続けます。",
+    low: "Codex は調査を絞って作業を続けます。",
+    critical: "Codex は確認と引き継ぎを優先します。",
+    slotLabel: "表示するサービス",
+    lightPreview: "ライト表示",
+    darkPreview: "ダーク表示",
+    meta: {
+      title: "ato?",
+      description:
+        "Codex、Claude、Grok、Geminiの利用枠をMacで確認。残り20%と10%を切ると、作業中のAIに残量とリセット時刻を伝えます。",
+      imageAlt: "ato?。4つのAIサービスの利用枠を示すMacのウィジェット。Codexの残りが18%の例。",
+    },
+    setup: "セットアップ",
+    installTitle: "ato? を入れる",
+    installNote:
+      "DMGを開き、ato? を「アプリケーション」に移します。Apple未公証のため、初回起動時に確認が出る場合があります。",
+    downloadDmg: "DMGをダウンロード",
+    toolsTitle: "AIとつなぐ",
+    toolsNote:
+      "起動後に「Enable」を押し、Settings → AI Tools で「Set Up」を選びます。連携先のAIに残量とリセット時刻を共有します。",
+    toolsGuide: "AI連携の設定手順",
+    guideLabel: "使い方 ↗",
+    footerNotices: "権利表記",
+  },
+} as const;

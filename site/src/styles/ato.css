@@ -1,0 +1,406 @@
+/*! Instrument Serif © 2022 The Instrument Serif Project Authors and Geist © 2024 The Geist Project Authors.
+    SIL Open Font License 1.1 https://openfontlicense.org/open-font-license-official-text/ */
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/assets/instrument-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/geist.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.page {
+  --bg: #090809;
+  --accent: #76df9a;
+  --halo: #19684138;
+  --gutter: clamp(40px, 10vw - 54px, 64px);
+  --note-size: 13px;
+  --body-size: 15px;
+  --note-color: #aaa5a3;
+  --fg: #f2f0eb;
+  --muted: #a3a29e;
+  --line: rgba(242, 240, 235, 0.11);
+  display: flow-root;
+  min-height: 100vh;
+  overflow: clip;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page * {
+  box-sizing: border-box;
+}
+.page a {
+  color: inherit;
+  text-decoration: none;
+}
+.page h1 {
+  font-family: "Instrument Serif", "Iowan Old Style", "Apple Garamond", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.skipLink {
+  position: fixed;
+  z-index: 100;
+  top: 10px;
+  left: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: #080808 !important;
+  transform: translateY(-160%);
+}
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.navPill {
+  position: relative;
+  z-index: 50;
+  margin: 28px auto 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  color: var(--note-color);
+  font-size: var(--note-size);
+}
+.navPill a:not(.brand) {
+  min-height: 32px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease;
+}
+.navPill a:not(.brand):hover {
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.05);
+}
+.navPill a:active {
+  transform: scale(0.96);
+}
+.languageSwitch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.languageButton {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.languageButton[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.065);
+  color: var(--fg);
+}
+.languageButton:hover {
+  color: var(--fg);
+}
+.page :is(a, button, select):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.brand {
+  font-size: 44px;
+  margin-right: auto;
+  min-height: 32px;
+  padding-right: 4px;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+}
+.brand img {
+  height: 1em;
+  width: auto;
+}
+
+.page:lang(ja) {
+  font-family: "Geist", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+}
+.page:lang(ja) h1 {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+}
+.navPill,
+.hero,
+.setup,
+.footer {
+  width: min(calc(100% - 2 * var(--gutter)), 1200px);
+  margin-inline: auto;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.03fr 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 36px 24px;
+  min-height: clamp(500px, 66vh, 680px);
+  padding: 68px 0 76px;
+  position: relative;
+}
+.heroIntro,
+.heroDownload {
+  grid-column: 1;
+  z-index: 1;
+}
+.heroDownload {
+  align-self: start;
+  padding-bottom: 2px;
+}
+.heroIntro {
+  align-self: end;
+  min-width: 0;
+}
+.lead {
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.8;
+  color: #c7c2be;
+  margin: 18px 0 0;
+  text-wrap: pretty;
+}
+.hero h1 {
+  text-wrap: balance;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(68px, 7.8vw, 108px);
+  line-height: 0.99;
+  letter-spacing: -0.023em;
+}
+.page:lang(ja) .hero h1 {
+  font-size: clamp(44px, 5.22vw, 76px);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  margin-inline-end: -0.08em;
+}
+.heroMeta {
+  margin: 12px 0 0;
+  color: var(--note-color);
+  font-size: var(--note-size);
+  line-height: 1.5;
+}
+.hero .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 23px 26px;
+  min-height: 50px;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  background: var(--fg);
+  color: #090909;
+  font-size: var(--body-size);
+  font-weight: 500;
+  transition:
+    transform 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+}
+.button svg {
+  width: 18px;
+  height: 18px;
+}
+.hero .button:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 20%, white);
+  border-color: color-mix(in srgb, var(--accent) 20%, white);
+}
+.hero .button:active {
+  transform: scale(0.97);
+}
+
+.setup {
+  padding: clamp(48px, 4.7vw, 64px) 0;
+  border-top: 1px solid var(--line);
+}
+.setup ol {
+  display: grid;
+  grid-template-columns: 1.03fr 1fr;
+  column-gap: 24px;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+}
+.setup li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: baseline;
+  justify-items: start;
+  counter-increment: step;
+}
+.setup li::before {
+  content: counter(step, decimal-leading-zero) ".";
+  font-size: var(--note-size);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.setup li > * {
+  grid-column: 2;
+}
+@media (min-width: 761px) {
+  .setup li {
+    /* Align actions even if just one description wraps. */
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+}
+.setup h2 {
+  font-size: clamp(20px, 1.8vw, 24px);
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+}
+.setup p {
+  margin: 8px 0 0;
+  max-width: 31em;
+  color: #b5aeac;
+  font-size: var(--body-size);
+  line-height: 1.7;
+  text-wrap: balance;
+}
+.setup a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  margin: 8px 0 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--accent), white 45%);
+  font: inherit;
+  font-size: var(--body-size);
+  font-weight: 500;
+}
+.setup a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footer .brand {
+  font-size: 24px;
+}
+.footer {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  padding-block: 30px 42px;
+  border-top: 1px solid var(--line);
+  color: var(--note-color);
+  font-size: var(--note-size);
+  flex-wrap: wrap;
+}
+.footer a:hover {
+  color: var(--fg);
+}
+@media (max-width: 1000px) {
+  .hero {
+    min-height: 490px;
+    gap: 30px 8px;
+  }
+  .page:lang(ja) .hero h1 {
+    font-size: 5.25vw;
+  }
+}
+@media (max-width: 760px) {
+  .page {
+    --gutter: 20px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-height: auto;
+    padding: 56px 0 50px;
+  }
+  .heroIntro,
+  .heroDownload {
+    text-align: center;
+    align-self: center;
+  }
+  .hero h1 {
+    font-size: clamp(48px, 12vw, 76px);
+  }
+  .page:lang(ja) .hero h1 {
+    font-size: clamp(32px, 9.5vw, 50px);
+    margin-inline-end: -0.5em;
+  }
+  .lead {
+    font-size: clamp(14px, 3.9vw, 17px);
+    margin-top: 12px;
+    text-wrap: balance;
+  }
+  .setup {
+    padding-block: 44px;
+  }
+  .setup ol {
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+  }
+  .setup li {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .setup p {
+    max-width: 36em;
+  }
+  .footer {
+    gap: 16px;
+    padding-block: 24px 32px;
+  }
+}
+@media (max-width: 600px) {
+  .navPill {
+    min-height: 40px;
+    gap: 16px;
+  }
+  .languageSwitch {
+    margin-left: 0;
+    padding: 2px;
+  }
+  .languageButton {
+    min-width: 31px;
+    min-height: 32px;
+    padding-inline: 6px;
+  }
+  .navPill .brand {
+    font-size: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none !important;
+  }
+}

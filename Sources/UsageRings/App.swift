@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @main
@@ -20,6 +21,13 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     })
     private let updateController = AppUpdateController()
     private let widgetRecovery = UsageWidgetRecovery()
+    private let panelState = UsagePanelState()
+    private var menuBarObservation: AnyCancellable?
+    private var statusItem: NSStatusItem?
+    private lazy var statusMenu = StatusMenu(appName: "ato?", helpURL: UsageDetailsView.helpURL) { [weak self] in
+        self?.panelState.showsSettings = true
+        self?.window.show()
+    }
     // Owned here rather than by the view so quitting can wait for an install in progress.
     private let agentTools = AgentToolsController()
     private lazy var window = PanelController(
@@ -27,16 +35,50 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
         size: NSSize(width: 400, height: 395),
         onClose: { [unowned self] in updateController.clearResult() }
     ) { [unowned self] close in
-        UsageDetailsView(store: store, updateController: updateController, notifications: notifications,
+        UsageDetailsView(store: store, panel: panelState, updateController: updateController, notifications: notifications,
                          agentTools: agentTools, onClose: close)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBarObservation = panelState.$showsMenuBarIcon.removeDuplicates().sink { [weak self] visible in
+            self?.setMenuBarVisible(visible)
+        }
         updateController.onNeedsAttention = { [weak self] in self?.window.show() }
         updateController.start()
         store.startIfEnabled()
         if !LaunchAtLogin.wasLaunchedAtLogin { window.show() }
         Task { await widgetRecovery.recoverIfNeeded() }
+    }
+
+    private func setMenuBarVisible(_ visible: Bool) {
+        if !visible {
+            if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
+            statusItem = nil
+            return
+        }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.autosaveName = "ato"
+        let image = Bundle.main.url(forResource: "MenuBarTemplate", withExtension: "svg")
+            .flatMap { NSImage(contentsOf: $0) }
+            ?? NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: "ato?")
+        image?.isTemplate = true
+        item.button?.image = image
+        item.button?.toolTip = "ato?"
+        item.button?.setAccessibilityLabel("ato?")
+        item.button?.target = self
+        item.button?.action = #selector(statusItemClicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        statusItem = item
+    }
+
+    @objc private func statusItemClicked() {
+        if StatusMenu.isMenuClick(NSApp.currentEvent), let statusItem {
+            statusMenu.show(on: statusItem)
+            return
+        }
+        panelState.showsSettings = false
+        window.show()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

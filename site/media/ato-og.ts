@@ -1,8 +1,7 @@
+import { siteCopy } from "../src/copy";
 import { demoProviders, renderDemoRing } from "../src/widget";
 
-const widget = document.querySelector('[data-widget="social"]');
-if (widget) {
-  widget.innerHTML = demoProviders
-    .map((provider) => renderDemoRing(provider, "normal", "en", true))
-    .join("");
-}
+document.querySelector("h1")!.textContent = siteCopy.en.heroTitle;
+document.querySelector("[data-widget]")!.innerHTML = demoProviders
+  .map((provider) => `<div class="slot">${renderDemoRing(provider, "low", "en", true)}</div>`)
+  .join("");

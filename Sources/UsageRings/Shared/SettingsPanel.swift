@@ -91,10 +91,11 @@ extension EnvironmentValues {
 
 /// The panel's frame: a title bar to drag, the host's slabs, and an optional footer.
 /// Passing `onBack` marks a second-level screen. The window follows the height this needs.
-struct PanelChrome<Actions: View, Content: View, Footer: View>: View {
+struct PanelChrome<TitleIcon: View, Actions: View, Content: View, Footer: View>: View {
     private static var headerHeight: CGFloat { 48 }
 
     private let title: String
+    private let titleIcon: TitleIcon?
     private let onBack: (() -> Void)?
     private let onClose: () -> Void
     private let actions: Actions
@@ -103,6 +104,7 @@ struct PanelChrome<Actions: View, Content: View, Footer: View>: View {
 
     init(
         title: String,
+        titleIcon: TitleIcon? = Optional<EmptyView>.none,
         onBack: (() -> Void)? = nil,
         onClose: @escaping () -> Void,
         @ViewBuilder actions: () -> Actions = { EmptyView() },
@@ -110,6 +112,7 @@ struct PanelChrome<Actions: View, Content: View, Footer: View>: View {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = title
+        self.titleIcon = titleIcon
         self.onBack = onBack
         self.onClose = onClose
         self.actions = actions()
@@ -129,19 +132,36 @@ struct PanelChrome<Actions: View, Content: View, Footer: View>: View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
     }
 
+    private var headerInsets: EdgeInsets {
+        if onBack == nil, titleIcon != nil {
+            let cardInset: CGFloat = 14
+            // The wordmark has 0.5 pt more leading whitespace than the row labels.
+            return EdgeInsets(top: 0, leading: cardInset + 12 - 0.5, bottom: 0, trailing: cardInset)
+        }
+        return EdgeInsets(top: 0, leading: onBack == nil ? 16 : 10, bottom: 0, trailing: 10)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 if let onBack {
                     GlassIconButton("Back", systemImage: "chevron.left", glyphSize: 12, action: onBack)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(title)
-                    if onBack == nil, let version {
-                        Text(version)
-                            .font(.system(size: 11, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                            .accessibilityLabel("Version \(version)")
+                Group {
+                    if let titleIcon {
+                        titleIcon
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(title))
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(title)
+                            if onBack == nil, let version {
+                                Text(version)
+                                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityLabel("Version \(version)")
+                            }
+                        }
                     }
                 }
                 .allowsHitTesting(false)
@@ -150,8 +170,7 @@ struct PanelChrome<Actions: View, Content: View, Footer: View>: View {
                 GlassIconButton("Close", systemImage: "xmark", glyphSize: 12, action: onClose)
             }
             .font(.system(size: 20, weight: .bold, design: .rounded))
-            .padding(.leading, onBack == nil ? 16 : 10)
-            .padding(.trailing, 10)
+            .padding(headerInsets)
             .frame(height: Self.headerHeight)
             .background(WindowDragArea())
 
