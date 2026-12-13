@@ -15,7 +15,7 @@ struct UsageRingsMain {
 
 @MainActor
 final class UsageRingsApplication: NSObject, NSApplicationDelegate {
-    private lazy var notifications: UsageNotificationController = UsageNotificationController(onOpen: { [weak self] in self?.window.show() })
+    private lazy var notifications: UsageNotificationController = UsageNotificationController(onOpen: { [weak self] in self?.showWindow() })
     private lazy var store: UsageStore = UsageStore(onSnapshot: { [weak self] snapshot in
         self?.notifications.update(snapshot)
     })
@@ -24,9 +24,10 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     private let panelState = UsagePanelState()
     private var menuBarObservation: AnyCancellable?
     private var statusItem: NSStatusItem?
+    private lazy var usagePopup = MenuBarUsageController(store: store)
     private lazy var statusMenu = StatusMenu(appName: "ato?", helpURL: UsageDetailsView.helpURL) { [weak self] in
         self?.panelState.showsSettings = true
-        self?.window.show()
+        self?.showWindow()
     }
     // Owned here rather than by the view so quitting can wait for an install in progress.
     private let agentTools = AgentToolsController()
@@ -43,15 +44,25 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
         menuBarObservation = panelState.$showsMenuBarIcon.removeDuplicates().sink { [weak self] visible in
             self?.setMenuBarVisible(visible)
         }
-        updateController.onNeedsAttention = { [weak self] in self?.window.show() }
+        updateController.onNeedsAttention = { [weak self] in self?.showWindow() }
         updateController.start()
         store.startIfEnabled()
-        if !LaunchAtLogin.wasLaunchedAtLogin { window.show() }
+        if !LaunchAtLogin.wasLaunchedAtLogin { showWindow() }
         Task { await widgetRecovery.recoverIfNeeded() }
+    }
+
+    private func showWindow() {
+        usagePopup.hide()
+        window.show()
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        usagePopup.hide()
     }
 
     private func setMenuBarVisible(_ visible: Bool) {
         if !visible {
+            usagePopup.hide()
             if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
             statusItem = nil
             return
@@ -72,18 +83,19 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    @objc private func statusItemClicked() {
-        if StatusMenu.isMenuClick(NSApp.currentEvent), let statusItem {
+    @objc private func statusItemClicked(_ button: NSStatusBarButton) {
+        let event = NSApp.currentEvent
+        if StatusMenu.isMenuClick(event), let statusItem {
+            usagePopup.hide()
             statusMenu.show(on: statusItem)
-            return
+        } else {
+            usagePopup.toggle(relativeTo: button, event: event)
         }
-        panelState.showsSettings = false
-        window.show()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard urls.contains(where: { $0.scheme == "usagerings" && $0.host == "usage" }) else { return }
-        window.show()
+        showWindow()
         Task { await store.refresh() }
     }
 
@@ -92,7 +104,7 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        window.show()
+        showWindow()
         return true
     }
 }

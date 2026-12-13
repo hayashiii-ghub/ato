@@ -94,7 +94,6 @@ struct UsageReadingDetails: View {
         }
         .font(.system(size: 12))
         .monospacedDigit()
-        .padding(.leading, 46)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
