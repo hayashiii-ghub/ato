@@ -83,7 +83,7 @@ struct UsageCLITests {
         let report = try object(result.output)
         #expect(report["schemaVersion"] as? Int == 1)
         #expect(report["generatedAt"] as? String == "2027-01-15T08:00:00Z")
-        #expect(report["pollIntervalSeconds"] as? Int == 300)
+        #expect(report["pollIntervalSeconds"] as? Int == 600)
         #expect(report["maxAgeSeconds"] as? Int == 1_200)
         let services = try #require(report["services"] as? [[String: Any]])
         #expect(services.count == 1)

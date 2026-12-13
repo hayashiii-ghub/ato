@@ -147,6 +147,7 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
 }
 
 public struct UsageSnapshot: Codable, Equatable, Sendable {
+    public static let pollIntervalSeconds = 10 * 60
     public static let maximumAge: TimeInterval = 20 * 60
     public static let widgetKind = "UsageRings"
     public static let bridgePort: UInt16 = 52388

@@ -3,7 +3,7 @@ import Foundation
 public struct UsageStatusReport: Encodable, Sendable {
     public let schemaVersion = 1
     public let generatedAt: Date
-    public let pollIntervalSeconds = 300
+    public let pollIntervalSeconds = UsageSnapshot.pollIntervalSeconds
     public let maxAgeSeconds = Int(UsageSnapshot.maximumAge)
     public let thresholdPercent: Double
     public let services: [ServiceStatus]

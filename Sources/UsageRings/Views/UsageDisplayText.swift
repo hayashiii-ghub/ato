@@ -9,15 +9,17 @@ enum UsageDisplayText {
         switch usage.state {
         case .disabled: return "Enable AI usage to connect."
         case .setupRequired:
-            return usage.service == .gemini
-                ? "Allow Antigravity sign-in access in ato? to update usage."
-                : "Install or update the Codex CLI, then refresh."
+            switch usage.service {
+            case .gemini: return "Install or update Antigravity CLI (agy 1.5.22 or later), then refresh."
+            case .grokBot: return "Install or update Grok Build CLI (2.x or later), then refresh."
+            default: return "Install or update the Codex CLI, then refresh."
+            }
         case .signInRequired:
             switch usage.service {
             case .codex: return "Sign in to the Codex CLI with ChatGPT, then refresh."
             case .claude: return "Use Claude Code in a terminal with the status-line helper, then refresh to receive usage."
             case .grokBot: return "Run grok login for your Grok Build subscription, then refresh."
-            case .gemini: return "Sign in with Google in Antigravity or use agy to renew its session, then refresh."
+            case .gemini: return "Sign in with Google using agy, then refresh."
             }
         case .unavailable:
             return "Could not update. Try refreshing in a moment."

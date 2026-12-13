@@ -29,7 +29,7 @@ struct UsageDetailsView: View {
                 GlassIconButton("Refresh usage", systemImage: "arrow.clockwise", glyphSize: 15) {
                     Task { await store.refresh() }
                 }
-                .disabled(!store.isEnabled || store.isRefreshing || store.isAuthorizingAntigravity)
+                .disabled(!store.isEnabled || store.isRefreshing)
             }
         } content: {
             VStack(spacing: 13) {
@@ -99,7 +99,7 @@ struct UsageConsentView: View {
     var body: some View {
         SettingsSection("Enable usage monitoring?") {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Codex uses its CLI. Claude uses its local status line. Grok Build and Antigravity use their existing sign-ins to request usage from xAI and Google. Antigravity may need separate Keychain permission.")
+                Text("Every 10 minutes, ato? runs the Codex, Grok Build and Antigravity CLIs to check usage and reads Claude Code’s local status line. Each CLI manages its own sign-in.")
                 Text("Usage and reset times are shared with the widget and can be read by other apps on this Mac. Nothing is sent to the ato? developer. Quit stops monitoring; status-line helpers are disconnected separately.")
                 HStack {
                     Link("Privacy", destination: URL(string: "https://github.com/hayashiii-ghub/ato#security-and-data-faq")!)

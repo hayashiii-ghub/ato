@@ -18,7 +18,7 @@ struct UsageStatusReportTests {
         #expect(report.services.map(\.provider) == ["codex", "claude", "grok", "gemini"])
         #expect(report.schemaVersion == 1)
         #expect(report.generatedAt == now)
-        #expect(report.pollIntervalSeconds == 300)
+        #expect(report.pollIntervalSeconds == 600)
         #expect(report.maxAgeSeconds == 1200)
         #expect(report.thresholdPercent == 20)
         #expect(report.alerts.isEmpty)

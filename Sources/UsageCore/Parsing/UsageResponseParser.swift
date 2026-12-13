@@ -1,7 +1,7 @@
 import Foundation
 
 public enum UsageReadError: Error {
-    case missingSession, expiredSession, invalidResponse, requestFailed, keychainAccessRequired
+    case invalidResponse, requestFailed
 }
 
 public enum UsageResponseParser {
@@ -41,19 +41,13 @@ public enum UsageResponseParser {
 
     public static func grokBuild(_ data: Data, now: Date = Date()) throws -> ServiceUsage {
         let response = try JSONDecoder().decode(GrokBuildResponse.self, from: data)
-        let period = response.config?.currentPeriod
-        let weekly = period?.type == "USAGE_PERIOD_TYPE_WEEKLY" || period?.type == "WEEKLY"
-        let monthly = period?.type == "USAGE_PERIOD_TYPE_MONTHLY" || period?.type == "MONTHLY"
-        let start = period?.start.flatMap(parseGrokBoundary)
-        let reset = period?.end.flatMap(parseGrokBoundary)
-        var used = response.config?.creditUsagePercent
-        // Grok omits a zero percentage while still supplying the complete subscription period.
-        if used == nil, weekly || monthly, let start, let reset, start <= now, now < reset {
-            used = 0
-        }
-        guard let used else { throw UsageReadError.invalidResponse }
-        let title = weekly ? UsagePeriod.week.title : monthly ? "This month" : "Subscription"
-        let window = UsageWindow(id: "subscription", title: title, usedPercent: try percent(used),
+        guard response.status == "ok", response.complete,
+              (0...100).contains(response.usedPercent) else { throw UsageReadError.invalidResponse }
+        let reset = response.resetsAt.flatMap(parseGrokBoundary)
+        if response.resetsAt != nil, (reset ?? .distantPast) <= now { throw UsageReadError.invalidResponse }
+        let weekly = response.period == "weekly"
+        let title = weekly ? UsagePeriod.week.title : response.period == "monthly" ? "This month" : "Subscription"
+        let window = UsageWindow(id: "subscription", title: title, usedPercent: response.usedPercent,
                                  resetsAt: reset, period: weekly ? .week : nil)
         return ServiceUsage(service: .grokBot, state: .ready, windows: [window], updatedAt: now)
     }
@@ -83,26 +77,21 @@ public enum UsageResponseParser {
 }
 
 private struct GrokBuildResponse: Decodable {
-    let config: Configuration?
+    let status: String
+    let usedPercent: Double
+    let period: String?
+    let resetsAt: String?
+    let complete: Bool
 
-    struct Configuration: Decodable {
-        let creditUsagePercent: Double?
-        let currentPeriod: Period?
-    }
+    enum CodingKeys: CodingKey { case status, usedPercent, period, resetsAt, partialFailure }
 
-    struct Period: Decodable {
-        let type: String?
-        let start: String?
-        let end: String?
-
-        private enum CodingKeys: String, CodingKey { case type, start, end }
-
-        init(from decoder: Decoder) throws {
-            let values = try decoder.container(keyedBy: CodingKeys.self)
-            type = try values.decodeIfPresent(String.self, forKey: .type)
-            start = try? values.decode(String.self, forKey: .start)
-            end = try values.decodeIfPresent(String.self, forKey: .end)
-        }
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        status = try fields.decode(String.self, forKey: .status)
+        usedPercent = try fields.decode(Double.self, forKey: .usedPercent)
+        period = try fields.decodeIfPresent(String.self, forKey: .period)
+        resetsAt = try fields.decodeIfPresent(String.self, forKey: .resetsAt)
+        complete = try fields.decodeNil(forKey: .partialFailure)
     }
 }
 

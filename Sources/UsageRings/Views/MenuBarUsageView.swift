@@ -53,7 +53,7 @@ struct MenuBarUsageView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Refresh usage")
-                .disabled(!store.isEnabled || store.isRefreshing || store.isAuthorizingAntigravity)
+                .disabled(!store.isEnabled || store.isRefreshing)
             }
             Divider()
             if let status = UsageDisplayText.status(usage, at: date) {
@@ -61,9 +61,6 @@ struct MenuBarUsageView: View {
                     .font(SettingsStyle.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if usage.service == .gemini && store.needsAntigravityAuthorization {
-                AntigravityAccessButton(store: store)
             }
             if usage.updatedAt != nil || !usage.windows.isEmpty {
                 UsageReadingDetails(usage: usage, date: date)

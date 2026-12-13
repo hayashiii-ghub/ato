@@ -202,7 +202,7 @@ struct WindowSelectionTests {
         {"product":"antigravity","quota":{"gemini-5h":{"remaining_fraction":0.9,"reset_time":"2027-02-01T12:00:00Z"},"gemini-weekly":{"remaining_fraction":0.3,"reset_time":"2027-02-01T12:00:00Z"}}}
         """#.utf8)
         #expect(try AntigravityUsageParser.parse(gemini, now: now).windows.map(\.period) == [.fiveHours, .week])
-        let grok = Data(#"{"config":{"creditUsagePercent":25,"currentPeriod":{"type":"USAGE_PERIOD_TYPE_WEEKLY","end":"2027-02-01T12:00:00Z"}}}"#.utf8)
+        let grok = Data(#"{"status":"ok","usedPercent":25,"period":"weekly","resetsAt":"2027-02-01T12:00:00Z","partialFailure":null}"#.utf8)
         #expect(try UsageResponseParser.grokBuild(grok, now: now).windows.first?.period == .week)
 
     }
