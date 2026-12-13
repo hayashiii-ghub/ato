@@ -40,7 +40,6 @@ struct RingRows: View {
 
     @ViewBuilder private func row(_ usage: ServiceUsage, columns: [UsageColumn], inlinePeriods: Bool) -> some View {
         let service = usage.service
-        let needsAccess = service == .gemini && store.needsAntigravityAuthorization
         let hasDetails = onSelect != nil || usage.updatedAt != nil || !usage.windows.isEmpty
         let isExpanded = expanded == service && hasDetails
         let label = HStack(spacing: 12) {
@@ -82,20 +81,12 @@ struct RingRows: View {
             .accessibilityHint("Show usage details")
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                if needsAccess {
-                    HStack {
-                        label
-                        Spacer()
-                        AntigravityAccessButton(store: store)
-                    }
-                } else {
-                    Button { expanded = isExpanded ? nil : service } label: { summary }
-                        .buttonStyle(.plain)
-                        .disabled(!hasDetails)
-                        .accessibilityHint(hasDetails ? (isExpanded ? "Hide usage details" : "Show usage details") : "")
-                }
+                Button { expanded = isExpanded ? nil : service } label: { summary }
+                    .buttonStyle(.plain)
+                    .disabled(!hasDetails)
+                    .accessibilityHint(hasDetails ? (isExpanded ? "Hide usage details" : "Show usage details") : "")
                 status
-                if isExpanded && !needsAccess {
+                if isExpanded {
                     UsageReadingDetails(usage: usage, date: date)
                         .padding(.leading, 46)
                         .padding(.bottom, 6)
@@ -117,17 +108,5 @@ private struct UsageMenuRowStyle: ButtonStyle {
                     .padding(4)
             }
             .onHover { hovered = $0 }
-    }
-}
-
-struct AntigravityAccessButton: View {
-    @ObservedObject var store: UsageStore
-
-    var body: some View {
-        Button(store.isAuthorizingAntigravity ? "Waiting…" : "Allow Access…") {
-            Task { await store.authorizeAntigravityAccess() }
-        }
-        .buttonStyle(.borderedProminent)
-        .disabled(store.isRefreshing || store.isAuthorizingAntigravity)
     }
 }

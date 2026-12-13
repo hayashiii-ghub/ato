@@ -95,7 +95,7 @@ struct CodexAppServerTests {
     @Test func missingChatGPTLoginDoesNotStartLoginOrRequestRateLimits() async throws {
         let fixture = try Fixture("signedOut")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.signInRequired) { try await fixture.read() }
+        await #expect(throws: UsageCLIError.signInRequired) { try await fixture.read() }
         #expect(try !fixture.methods().contains("account/rateLimits/read"))
         #expect(try fixture.processIsGone())
     }
@@ -103,21 +103,21 @@ struct CodexAppServerTests {
     @Test func lostSessionDuringRateReadRequiresSignInWithoutRawDiagnostic() async throws {
         let fixture = try Fixture("lostSession")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.signInRequired) { try await fixture.read() }
+        await #expect(throws: UsageCLIError.signInRequired) { try await fixture.read() }
         #expect(try fixture.processIsGone())
     }
 
     @Test func expiredWorkspaceSessionRequiresSignInWithoutRawDiagnostic() async throws {
         let fixture = try Fixture("expiredSession")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.signInRequired) { try await fixture.read() }
+        await #expect(throws: UsageCLIError.signInRequired) { try await fixture.read() }
         #expect(try !fixture.methods().contains("account/rateLimits/read"))
     }
 
     @Test func unsupportedVersionDoesNotStartAccountServer() async throws {
         let fixture = try Fixture("normal", version: "codex-cli 0.159.0")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.unsupportedCLI) { try await fixture.read() }
+        await #expect(throws: UsageCLIError.unsupportedCLI) { try await fixture.read() }
         #expect(!FileManager.default.fileExists(atPath: fixture.record.path))
     }
 
@@ -125,7 +125,7 @@ struct CodexAppServerTests {
         for scenario in ["unsupported", "gatewayNotReady"] {
             let fixture = try Fixture(scenario)
             defer { fixture.remove() }
-            let error = scenario == "unsupported" ? CodexAppServerError.unsupportedCLI : .signInRequired
+            let error = scenario == "unsupported" ? UsageCLIError.unsupportedCLI : .signInRequired
             await #expect(throws: error) { try await fixture.read() }
             #expect(try !fixture.methods().contains("account/read"))
         }
@@ -134,7 +134,7 @@ struct CodexAppServerTests {
     @Test func unsolicitedToolOrTokenRequestIsNeverExecuted() async throws {
         let fixture = try Fixture("serverRequest")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.requestFailed) { try await fixture.read() }
+        await #expect(throws: UsageCLIError.requestFailed) { try await fixture.read() }
         #expect(try fixture.methods() == ["initialize"])
     }
 
@@ -142,20 +142,20 @@ struct CodexAppServerTests {
         for scenario in ["malformed", "wrongID", "booleanID", "nonStringMethod", "numericRequired", "numericRequiresAuth", "errorAndResult", "malformedError", "methodAndResult", "oversized", "manyNotifications"] {
             let fixture = try Fixture(scenario)
             defer { fixture.remove() }
-            await #expect(throws: CodexAppServerError.invalidResponse) { try await fixture.read() }
+            await #expect(throws: UsageCLIError.invalidResponse) { try await fixture.read() }
             #expect(try fixture.processIsGone())
         }
         let fixture = try Fixture("error")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.requestFailed) { try await fixture.read() }
-        #expect(CodexAppServerError.requestFailed.state == .unavailable)
-        #expect(CodexAppServerError.cliUnavailable.state == .setupRequired)
+        await #expect(throws: UsageCLIError.requestFailed) { try await fixture.read() }
+        #expect(UsageCLIError.requestFailed.state == .unavailable)
+        #expect(UsageCLIError.cliUnavailable.state == .setupRequired)
     }
 
     @Test func timedOutStubbornChildAndDescendantAreKilled() async throws {
         let fixture = try Fixture("hangWithChild")
         defer { fixture.remove() }
-        await #expect(throws: CodexAppServerError.timedOut) { try await fixture.read(timeout: 0.3) }
+        await #expect(throws: UsageCLIError.timedOut) { try await fixture.read(timeout: 0.3) }
         #expect(try fixture.processIsGone())
         #expect(try fixture.temporaryCWDIsGone())
         // The orphan is reaped by the OS after its process group is killed.

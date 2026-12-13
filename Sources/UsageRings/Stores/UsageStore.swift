@@ -11,14 +11,12 @@ final class UsageStore: ObservableObject {
     private static let ringOrderKey = "usageRingOrder"
     @Published private(set) var snapshot: UsageSnapshot = .empty
     @Published private(set) var isRefreshing = false
-    @Published private(set) var isAuthorizingAntigravity = false
     @Published private(set) var sharingError = false
     @Published private(set) var isEnabled: Bool
     @Published private(set) var needsConsent: Bool
     @Published private(set) var ringOrder: [UsageService]
     private let defaults: UserDefaults
     private let fetch: @Sendable (UsageService) async -> ServiceUsage
-    private let authorizeAntigravity: @Sendable () async -> Void
     private let onPublish: @MainActor () -> Void
     private let onSnapshot: @MainActor (UsageSnapshot) -> Void
     private var pollingTask: Task<Void, Never>?
@@ -28,18 +26,12 @@ final class UsageStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard,
          fetch: @escaping @Sendable (UsageService) async -> ServiceUsage = { await UsageClient.fetch($0) },
-         authorizeAntigravity: @escaping @Sendable () async -> Void = {
-             await Task.detached(priority: .userInitiated) {
-                 _ = try? AntigravityUsageClient.token(allowingInteraction: true)
-             }.value
-         },
          onPublish: @escaping @MainActor () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: UsageSnapshot.widgetKind)
          },
          onSnapshot: @escaping @MainActor (UsageSnapshot) -> Void = { _ in }) {
         self.defaults = defaults
         self.fetch = fetch
-        self.authorizeAntigravity = authorizeAntigravity
         self.onPublish = onPublish
         self.onSnapshot = onSnapshot
         // The pre-consent preference is preserved, but cannot authorize this connection method.
@@ -97,22 +89,8 @@ final class UsageStore: ObservableObject {
         if isEnabled { start() } else { publish() }
     }
 
-    var needsAntigravityAuthorization: Bool {
-        isEnabled && !needsConsent && snapshot.usage(for: .gemini).state == .setupRequired
-    }
-
-    func authorizeAntigravityAccess() async {
-        guard needsAntigravityAuthorization, !isRefreshing, !isAuthorizingAntigravity else { return }
-        isAuthorizingAntigravity = true
-        let requestGeneration = generation
-        await authorizeAntigravity()
-        isAuthorizingAntigravity = false
-        guard generation == requestGeneration, isEnabled, !Task.isCancelled else { return }
-        await refresh()
-    }
-
     func refresh() async {
-        guard !needsConsent, isEnabled, !isRefreshing, !isAuthorizingAntigravity else { return }
+        guard !needsConsent, isEnabled, !isRefreshing else { return }
         isRefreshing = true
         let requestGeneration = generation
         defer {
@@ -145,7 +123,7 @@ final class UsageStore: ObservableObject {
             while !Task.isCancelled {
                 guard self != nil else { return }
                 await self?.refresh()
-                do { try await Task.sleep(for: .seconds(5 * 60)) } catch { return }
+                do { try await Task.sleep(for: .seconds(UsageSnapshot.pollIntervalSeconds)) } catch { return }
             }
         }
     }

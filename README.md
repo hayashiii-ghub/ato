@@ -24,8 +24,8 @@ DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」�
 | --- | --- |
 | Codex | Codex CLI 0.160.1以降でChatGPTにログインします。デスクトップアプリだけでは利用できません。 |
 | Claude | Claude Code 2.1.251以降でProまたはMaxにログインし、下記のヘルパーを設定します。 |
-| Grok | Grok Buildを契約し、`grok login` でログインします。 |
-| Gemini | Antigravity CLI（`agy`）でGoogleアカウントにログインします。Gemini CLIとApplication Default Credentialsは対象外です。 |
+| Grok | Grok Build CLI 2系以降で `grok login` を実行し、`grok usage --json` で利用枠を確認します。 |
+| Gemini | Antigravity CLI（`agy`）1.5.22以降でGoogleアカウントにログインします。Gemini CLIとApplication Default Credentialsは対象外です。 |
 
 <a name="claude-helper"></a>
 
@@ -43,7 +43,7 @@ DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」�
 
 ### Geminiの設定
 
-ato? はAntigravityに直接問い合わせます。アクセスを求められたらGeminiの横の「Allow Access…」を選び、ログインが切れたら `agy` で更新します。既存のステータスラインはそのまま使えます。
+`agy usage --json` で利用枠を確認します。ログインが必要な場合は `agy` でログインしてから、ato? で更新します。既存のステータスラインはそのまま使えます。
 
 <details>
 <summary>v0.3.3以前のGemini用ステータスライン</summary>
@@ -75,7 +75,7 @@ ato? はAntigravityに直接問い合わせます。アクセスを求められ�
 
 「Settings → Alert at 20% and 10% left」をオンにし、macOSで通知を許可します。以前拒否した場合は「Open Settings…」から変更できます。音を鳴らすには「Alert sound」もオンにします。通知と音は初期設定ではオフです。
 
-ato? が起動中で監視が有効な間、5分ごとの更新時に主な利用枠ごとに各段階で一度だけ通知します。再起動しても次のリセットまで同じ通知は送りません。古い値や取得できない値は対象外です。表示方法はmacOSの設定に従い、通知をクリックするとato? が開きます。
+ato? が起動中で監視が有効な間、10分ごとの更新時に主な利用枠ごとに各段階で一度だけ通知します。再起動しても次のリセットまで同じ通知は送りません。古い値や取得できない値は対象外です。表示方法はmacOSの設定に従い、通知をクリックするとato? が開きます。
 
 <a name="cli-and-ai-skill"></a>
 
@@ -100,10 +100,7 @@ CLIは起動中のアプリから値を読み、サービスの更新や設定�
 同意するまでは各サービスの利用状況を取得しません。会話、利用状況、分析データを開発者に送ることはありません。更新の確認先はGitHubです。
 
 - Codexは認証とキャッシュを管理するCLIを使い、ClaudeはヘルパーがMacに保存した値を読みます。
-- Grok BuildはCLIのログイン情報で `cli-chat-proxy.grok.com` に利用状況を問い合わせます。
-- GeminiはAntigravityのCLIファイルかキーチェーンの `gemini` / `antigravity` から有効なトークンを読み、Googleの `daily-cloudcode-pa.googleapis.com` と `cloudcode-pa.googleapis.com` に問い合わせます。
-
-Grok BuildとAntigravityの認証更新は各CLIが管理します。ato? は定期取得時に両CLIを起動せず、認証情報の書き込みやキーチェーンの許可要求も行いません。リダイレクトは拒否します。
+- Grok Buildは `grok --no-auto-update usage --json`、Geminiは `agy usage --json` で利用枠とリセット時刻を取得します。ログインと認証の更新は各CLIが管理し、ato? は認証ファイルやキーチェーンを読みません。
 
 ヘルパーとウィジェットのキャッシュは所有者だけが読めます。同じMac上のほかのプロセスは `127.0.0.1:52388/v1/usage` から認証なしで利用状況、時刻、表示設定を読めます。CLIの出力をAIに渡すと、そのサービスにも値が共有されます。
 
