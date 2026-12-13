@@ -246,7 +246,7 @@ def create_disk_image(app, staging, destination, mode):
     architecture = ", ".join(metadata["architectures"])
     contents = staging / "dmg-contents"
     contents.mkdir()
-    run("/usr/bin/ditto", str(app), str(contents / "Usage Rings.app"))
+    run("/usr/bin/ditto", str(app), str(contents / "ato?.app"))
     (contents / "Applications").symlink_to("/Applications")
     (contents / "INSTALL.txt").write_text(
         f"ato? — macOS 26+, {architecture}\n\n"
@@ -272,7 +272,7 @@ def create_disk_image(app, staging, destination, mode):
         shortcut = mount / "Applications"
         if not shortcut.is_symlink() or shortcut.readlink() != Path("/Applications"):
             raise ValueError("Disk image Applications shortcut is missing or incorrect.")
-        if inspect_bundle(mount / "Usage Rings.app", mode) != inspect_bundle(app, mode):
+        if inspect_bundle(mount / "ato?.app", mode) != inspect_bundle(app, mode):
             raise ValueError("Disk image changed bundle metadata or signing state.")
     finally:
         run("/usr/bin/hdiutil", "detach", str(mount))
@@ -282,7 +282,7 @@ def package(app, output, mode):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".package-", dir=output) as temporary:
         staging = Path(temporary)
-        staged_app = staging / "Usage Rings.app"
+        staged_app = staging / "ato?.app"
         run("/usr/bin/ditto", str(app), str(staged_app))
         manifest = inspect_bundle(staged_app, mode)
         architecture = "universal" if len(manifest["architectures"]) == 2 else manifest["architectures"][0]
@@ -303,7 +303,7 @@ def package(app, output, mode):
         run("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(staged_app), str(archive))
         extracted = staging / "roundtrip"
         run("/usr/bin/ditto", "-x", "-k", str(archive), str(extracted))
-        if inspect_bundle(extracted / "Usage Rings.app", mode) != manifest:
+        if inspect_bundle(extracted / "ato?.app", mode) != manifest:
             raise ValueError("Archive round-trip changed bundle metadata or signing state.")
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         manifest.update({"archive": files[0], "sha256": digest})
@@ -342,7 +342,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--draft", action="store_true", help="Create an unnotarized review ZIP.")
     modes.add_argument("--unnotarized", action="store_true", help="Create an explicitly unnotarized DMG and ZIP for distribution.")
-    parser.add_argument("--app", type=Path, default=ROOT / "dist/Usage Rings.app")
+    parser.add_argument("--app", type=Path, default=ROOT / "dist/ato?.app")
     parser.add_argument("--output", type=Path, default=ROOT / "dist/packages")
     args = parser.parse_args()
     try:

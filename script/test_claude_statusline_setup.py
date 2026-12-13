@@ -13,7 +13,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class SetupTests(unittest.TestCase):
-    helper = Path("/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline")
+    helper = Path("/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline")
 
     def test_setup_preserves_other_settings_and_is_idempotent(self):
         original = {"hooks": {"example": []}, "permissions": {"allow": ["Read"]}, "model": "opus"}
@@ -40,7 +40,7 @@ class SetupTests(unittest.TestCase):
     def test_preflight_does_not_require_or_write_an_installed_helper(self):
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "config"
-            helper = Path(directory) / "Usage Rings.app/Contents/Helpers/UsageRingsStatusline"
+            helper = Path(directory) / "ato?.app/Contents/Helpers/UsageRingsStatusline"
             result = subprocess.run(
                 [sys.executable, str(Path(__file__).with_name("claude-statusline-setup.py")),
                  "--helper", str(helper), "--skip-existing", "--check"],

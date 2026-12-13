@@ -18,8 +18,8 @@ class InstallTests(unittest.TestCase):
         self.commands = self.root / "bin"
         scripts.mkdir()
         self.commands.mkdir()
-        self.destination = self.root / "Applications/Usage Rings.app"
-        self.source = self.root / "dist/Usage Rings.app"
+        self.destination = self.root / "Applications/ato?.app"
+        self.source = self.root / "dist/ato?.app"
         self.make_app(self.destination, "0.1.8", "26", "existing app")
         self.make_app(self.source, "0.1.8", "27", "new app")
         self.config = self.root / "claude-config"
@@ -35,7 +35,7 @@ class InstallTests(unittest.TestCase):
         self.opened = self.root / "app-opened"
 
         install = Path(__file__).with_name("install.sh").read_text()
-        assignment = 'DESTINATION="$HOME/Applications/Usage Rings.app"'
+        assignment = 'DESTINATION="$HOME/Applications/ato?.app"'
         self.assertEqual(install.count(assignment), 1)
         install = install.replace(assignment, f"DESTINATION={shlex.quote(str(self.destination))}")
         launcher = '/usr/bin/open "$DESTINATION"'

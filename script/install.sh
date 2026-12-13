@@ -2,10 +2,10 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$ROOT_DIR/script/build.sh"
-DESTINATION="$HOME/Applications/Usage Rings.app"
+DESTINATION="$HOME/Applications/ato?.app"
 if [[ -e "$DESTINATION" ]]; then
   test "$(plutil -extract CFBundleIdentifier raw "$DESTINATION/Contents/Info.plist")" = "work.hayashigoto.UsageRings"
-  python3 - "$DESTINATION/Contents/Info.plist" "$ROOT_DIR/dist/Usage Rings.app/Contents/Info.plist" <<'PY'
+  python3 - "$DESTINATION/Contents/Info.plist" "$ROOT_DIR/dist/ato?.app/Contents/Info.plist" <<'PY'
 from pathlib import Path
 import plistlib
 import re
@@ -36,8 +36,8 @@ APPLICATIONS_DIR="$(dirname "$DESTINATION")"
 mkdir -p "$APPLICATIONS_DIR"
 INSTALL_WORK_DIR="$(mktemp -d "$APPLICATIONS_DIR/.usage-rings-XXXXXX")"
 trap 'rm -rf "$INSTALL_WORK_DIR"' EXIT
-STAGED_APP="$INSTALL_WORK_DIR/Usage Rings.app"
-ditto "$ROOT_DIR/dist/Usage Rings.app" "$STAGED_APP"
+STAGED_APP="$INSTALL_WORK_DIR/ato?.app"
+ditto "$ROOT_DIR/dist/ato?.app" "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
 CLAUDE_SETUP=("$ROOT_DIR/script/claude-statusline-setup.py" --helper "$DESTINATION/Contents/Helpers/UsageRingsStatusline" --skip-existing)
 python3 "${CLAUDE_SETUP[@]}" --check

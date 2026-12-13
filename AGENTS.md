@@ -10,7 +10,7 @@ Keep user instructions in `README.md` and repository rules here. Ask before addi
 - Provider CLIs own sign-in and renewal. Claude uses its passive status-line cache. Grok Build and Antigravity use their official usage JSON commands only. Never read credentials directly, log raw output, start sign-in, or fall back to another account or provider. Keep CLI probes noninteractive, time-bounded, and isolated from projects and automatic updates.
 - AI Tools setup belongs to the host. Bundle/sign `UsageRingsBudgetHook`; merge only owned hooks and preserve edited skills, unrelated settings, status lines, and client trust. A settings file that is a symlink is edited at its target, and only when that target is inside the home folder; linked folders and links leaving home stay refused. Setup must not enable monitoring. The CLI must not launch the app, refresh providers, read credentials, or change settings.
 - `Sources/UsageRings/Shared` (settings panel, footer, Sparkle user driver) is mirrored by hand in cc:'s `Sources/CC/Shared`. Keep both copies identical to nee.'s `Sources/Nee/Shared`; `make check` compares them when both checkouts sit side by side. Do not add a dependency between the repositories. Update progress renders inside the settings panel, not in Sparkle's standard windows.
-- Visible brand: `ato?`. Preserve `Usage Rings.app`, bundle IDs, widget kind, CLI/cache paths, and update URLs. Leave the old `usage-rings` repository name unused so installed GitHub redirects work.
+- App name: `ato?` (`ato?.app`). Preserve bundle IDs, widget kind, CLI/cache paths, and update URLs. Leave the old `usage-rings` repository name unused so installed GitHub redirects work.
 
 ## Development
 
@@ -21,7 +21,7 @@ make check
 APP_VERSION="$app_version" APP_BUILD="$app_build" make build
 ```
 
-`make run` builds/opens; `APP_VERSION="$app_version" APP_BUILD="$app_build" make install` replaces `~/Applications/Usage Rings.app`, restarts its widget, and opens it. Source installation preserves custom Claude/Antigravity status lines. `SOURCE_REVISION` must match full HEAD; dirty builds are marked.
+`make run` builds/opens; `APP_VERSION="$app_version" APP_BUILD="$app_build" make install` replaces `~/Applications/ato?.app`, restarts its widget, and opens it. Source installation preserves custom Claude/Antigravity status lines. `SOURCE_REVISION` must match full HEAD; dirty builds are marked.
 
 ## Site
 
