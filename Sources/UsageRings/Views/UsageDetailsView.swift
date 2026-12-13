@@ -53,10 +53,12 @@ struct UsageDetailsView: View {
             }
         }
         if store.needsConsent {
-            connectionExplanation
+            UsageConsentView(store: store)
         } else {
             TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                RingRows(store: store, date: timeline.date)
+                SettingsSection {
+                    RingRows(store: store, date: timeline.date)
+                }
             }
         }
         SettingsSection {
@@ -89,8 +91,12 @@ struct UsageDetailsView: View {
                               isBusy: agentTools.isWorking)
         SettingsActions(appName: "ato?", helpURL: Self.helpURL, isBusy: agentTools.isWorking)
     }
+}
 
-    private var connectionExplanation: some View {
+struct UsageConsentView: View {
+    @ObservedObject var store: UsageStore
+
+    var body: some View {
         SettingsSection("Enable usage monitoring?") {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Codex uses its CLI. Claude uses its local status line. Grok Build and Antigravity use their existing sign-ins to request usage from xAI and Google. Antigravity may need separate Keychain permission.")

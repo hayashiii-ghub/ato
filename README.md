@@ -9,7 +9,7 @@ Install the DMG or ZIP, open ato?, and choose **Enable** after reading the conne
 Add the widget from **Edit Widgets → ato? → AI Usage**. Check the version and update through **Settings → Updates**.
 The app is ad-hoc signed, not notarized; use Apple's [per-app approval](https://support.apple.com/102445) only if you trust the download.
 
-Select a service to see its last reading, reset times and additional allowances. Turn on **Settings → Show in menu bar** to add the question mark ring. This option is off by default. Click the ring to see usage or right-click for **Settings**, **Help** and **Quit ato?**.
+Select a service to see its last reading, reset times and additional allowances. Turn on **Settings → Show in menu bar** to add the question mark ring. This option is off by default. Click the ring to see remaining usage in a pop-up. Select a service for details, then use the back arrow to return to the list. Click outside or press Esc to close it. Right-click the ring for **Settings**, **Help** and **Quit ato?**.
 In **Settings → Ring order**, use the arrows to reorder the services and preview the widget.
 Closing the window keeps polling. **Settings → Quit ato?** stops it. Turn on **Open at login** in **Settings** to keep it running after a restart.
 The widget hides values that are missing, failed, expired, or 20 minutes old. Widget refresh follows macOS scheduling.
