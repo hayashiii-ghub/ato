@@ -56,11 +56,18 @@ final class UsageWidgetRecovery {
         self.reload = reload
         let appURL = appURL.standardizedFileURL.resolvingSymlinksInPath()
         // The previous widget can still be running after the app bundle is replaced.
-        let plugins = appURL.appendingPathComponent("Contents/PlugIns")
-        executablePaths = [
-            plugins.appendingPathComponent("ato? Widget.appex/Contents/MacOS/ato? Widget").path,
-            plugins.appendingPathComponent("UsageRingsWidget.appex/Contents/MacOS/UsageRingsWidget").path
-        ]
+        var roots = [appURL]
+        let previous = appURL.deletingLastPathComponent().appendingPathComponent(LegacyAppName.previousName)
+        if appURL.lastPathComponent == LegacyAppName.currentName,
+           (try? FileManager.default.destinationOfSymbolicLink(atPath: previous.path)) == LegacyAppName.currentName {
+            roots.append(previous)
+        }
+        executablePaths = Set(roots.flatMap { root in
+            let plugins = root.appendingPathComponent("Contents/PlugIns")
+            return ["ato? Widget", "UsageRingsWidget"].map { name in
+                plugins.appendingPathComponent("\(name).appex/Contents/MacOS/\(name)").path
+            }
+        })
         installationKey = SHA256.hash(data: Data(appURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
         if appURL.pathExtension == "app", let version, !version.isEmpty, let build, !build.isEmpty {
             self.build = "\(version) (\(build))"

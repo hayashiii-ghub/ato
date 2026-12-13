@@ -32,6 +32,25 @@ struct UsageWidgetRecoveryTests {
         #expect(reloads == 2)
     }
 
+    @Test(arguments: [true, false])
+    func previousPathMatchesOnlyOurCompatibilityLink(linked: Bool) async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let app = root.appendingPathComponent("ato?.app")
+        let previous = root.resolvingSymlinksInPath().appendingPathComponent("Usage Rings.app")
+        try files.createDirectory(at: app, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: root) }
+        try files.createSymbolicLink(atPath: previous.path, withDestinationPath: linked ? "ato?.app" : "Other.app")
+        let processes = [process(101, appURL: previous), process(102, appURL: previous, legacy: true)]
+        let client = Client(processes: processes)
+        let recovery = UsageWidgetRecovery(defaults: fixture.defaults, appURL: app, version: "0.5.5", build: "136",
+                                           userID: userID, client: client, reload: {})
+        await recovery.recoverIfNeeded()
+        #expect(await client.terminatedPIDs == (linked ? [101, 102] : []))
+    }
+
     @Test func aPIDWhoseIdentityChangedIsNotSignaled() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

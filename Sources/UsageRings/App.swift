@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct UsageRingsMain {
     @MainActor static func main() {
+        LegacyAppName.runIfNeeded()
         let app = NSApplication.shared
         let delegate = UsageRingsApplication()
         app.delegate = delegate
