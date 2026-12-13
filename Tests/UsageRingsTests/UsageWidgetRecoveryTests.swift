@@ -13,14 +13,15 @@ struct UsageWidgetRecoveryTests {
         defer { fixture.cleanUp() }
         let client = Client(processes: [process(101), process(102, userID: 502),
                                         process(103, appURL: URL(fileURLWithPath: "/Applications/Other/ato?.app")),
-                                        process(104, pathSuffix: ".other")])
+                                        process(104, pathSuffix: ".other"), process(105, legacy: true),
+                                        process(106, userID: 502, legacy: true)])
         var reloads = 0
         func recovery(build: String = "86") -> UsageWidgetRecovery {
             UsageWidgetRecovery(defaults: fixture.defaults, appURL: appURL, version: "0.2.10", build: build,
                                 userID: userID, client: client, reload: { reloads += 1 })
         }
         await recovery().recoverIfNeeded()
-        #expect(await client.terminatedPIDs == [101])
+        #expect(await client.terminatedPIDs == [101, 105])
         #expect(reloads == 1)
         #expect(await client.enumerations == 1)
         await recovery().recoverIfNeeded()
@@ -101,7 +102,7 @@ struct UsageWidgetRecoveryTests {
     }
 
     @Test func psParsingPreservesSpacesAndRejectsAmbiguousOrInvalidRows() {
-        let path = appURL.appendingPathComponent("Contents/PlugIns/UsageRingsWidget.appex/Contents/MacOS/UsageRingsWidget").path
+        let path = appURL.appendingPathComponent("Contents/PlugIns/ato? Widget.appex/Contents/MacOS/ato? Widget").path
         let parsed = UsageWidgetProcess.parse("  501 Mon Nov  2 12:01:30 2026 \(path)\n", pid: 101)
         #expect(parsed?.userID == 501)
         #expect(parsed?.executablePath == path)
@@ -112,10 +113,12 @@ struct UsageWidgetRecoveryTests {
         #expect(UsageWidgetProcess.parse("501 Mon Nov 2 12:01:30 2026 \(path)", pid: 0) == nil)
     }
 
-    private func process(_ pid: pid_t, userID: uid_t? = nil, appURL: URL? = nil, pathSuffix: String = "") -> UsageWidgetProcess {
-        UsageWidgetProcess(pid: pid, userID: userID ?? self.userID, startedAt: "Mon Nov 2 12:01:30 2026",
+    private func process(_ pid: pid_t, userID: uid_t? = nil, appURL: URL? = nil, pathSuffix: String = "",
+                         legacy: Bool = false) -> UsageWidgetProcess {
+        let name = legacy ? "UsageRingsWidget" : "ato? Widget"
+        return UsageWidgetProcess(pid: pid, userID: userID ?? self.userID, startedAt: "Mon Nov 2 12:01:30 2026",
                            executablePath: (appURL ?? self.appURL)
-                            .appendingPathComponent("Contents/PlugIns/UsageRingsWidget.appex/Contents/MacOS/UsageRingsWidget").path + pathSuffix)
+                            .appendingPathComponent("Contents/PlugIns/\(name).appex/Contents/MacOS/\(name)").path + pathSuffix)
     }
 
     private final class Fixture {

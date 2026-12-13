@@ -47,7 +47,7 @@ usage_sparkle_framework_path() {
 usage_embed_sparkle() {
   local root_dir="$1"
   local app="$2"
-  local binary="$app/Contents/MacOS/UsageRings"
+  local binary="$app/Contents/MacOS/ato?"
   local source
   source="$(usage_sparkle_framework_path "$root_dir")" || return 1
   mkdir -p "$app/Contents/Frameworks"

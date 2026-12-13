@@ -55,20 +55,21 @@ class PackageTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.app = Path(self.temporary.name) / "ato?.app"
-        self.widget = self.app / "Contents/PlugIns/UsageRingsWidget.appex"
+        self.widget = self.app / "Contents/PlugIns/ato? Widget.appex"
         self.host = {
-            "CFBundleIdentifier": "work.hayashigoto.UsageRings",
+            "CFBundleIdentifier": "work.hayashigoto.UsageRings", "CFBundleExecutable": "ato?",
             "CFBundleIconFile": "AppIcon", "CFBundleIconName": "AppIcon",
             "CFBundleShortVersionString": "0.1.1", "CFBundleVersion": "2",
             "LSMinimumSystemVersion": "26.0", "UsageRingsSourceRevision": "a" * 40,
             "UsageRingsSourceDirty": False, "UsageRingsBuildConfiguration": "release",
             "SUFeedURL": SPARKLE_CONFIGURATION["feed_url"], "SUPublicEDKey": PUBLIC_KEY,
         }
-        self.extension = dict(self.host, CFBundleIdentifier="work.hayashigoto.UsageRings.Widget")
+        self.extension = dict(self.host, CFBundleIdentifier="work.hayashigoto.UsageRings.Widget",
+                              CFBundleExecutable="ato? Widget")
         self.write_metadata()
         framework = self.app / "Contents/Frameworks/Sparkle.framework"
         version = framework / "Versions/Current"
-        for path in (self.app / "Contents/MacOS/UsageRings", self.widget / "Contents/MacOS/UsageRingsWidget",
+        for path in (self.app / "Contents/MacOS/ato?", self.widget / "Contents/MacOS/ato? Widget",
                      self.app / "Contents/Helpers/UsageRingsStatusline", self.app / "Contents/Helpers/usage-rings",
                      self.app / "Contents/Helpers/UsageRingsBudgetHook",
                      framework / "Sparkle",
@@ -113,7 +114,7 @@ class PackageTests(unittest.TestCase):
             elif args[-1].endswith("/Contents/Helpers/usage-rings"):
                 stdout = self.cli_architecture_override or "arm64"
             else:
-                stdout = self.architecture_override if self.architecture_override and "UsageRingsWidget" in args[-1] else "arm64"
+                stdout = self.architecture_override if self.architecture_override and args[-1].endswith("/MacOS/ato? Widget") else "arm64"
         elif args[0].endswith("otool"):
             if "-L" in args:
                 stdout = "" if self.missing_sparkle_link else "@rpath/Sparkle.framework/Versions/B/Sparkle"
@@ -131,6 +132,13 @@ class PackageTests(unittest.TestCase):
     def developer_id(self):
         self.details = ("Authority=Developer ID Application: Fixture (TESTTEAM01)\n"
                         "CodeDirectory flags=0x10000(runtime)\nTimestamp=Oct 7, 2026\nTeamIdentifier=TESTTEAM01\n")
+
+    def test_rejects_legacy_executable_names(self):
+        for metadata, old_name in ((self.host, "UsageRings"), (self.extension, "UsageRingsWidget")):
+            with self.subTest(name=old_name), patch.dict(metadata, CFBundleExecutable=old_name):
+                self.write_metadata()
+                with self.assertRaisesRegex(ValueError, "executable name"):
+                    distribution.read_metadata(self.app)
 
     def test_draft_reports_unnotarized_and_actual_architecture(self):
         manifest = distribution.inspect_bundle(self.app, "draft-unnotarized")

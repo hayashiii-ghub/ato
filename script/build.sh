@@ -7,14 +7,14 @@ export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 swift build -c "$CONFIGURATION"
 BIN_DIR="$(swift build -c "$CONFIGURATION" --show-bin-path)"
 APP="$ROOT_DIR/dist/ato?.app"
-WIDGET="$APP/Contents/PlugIns/UsageRingsWidget.appex"
+WIDGET="$APP/Contents/PlugIns/ato? Widget.appex"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/Helpers" "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WIDGET/Contents/MacOS" "$WIDGET/Contents/Resources"
-cp "$BIN_DIR/UsageRings" "$APP/Contents/MacOS/UsageRings"
+cp "$BIN_DIR/UsageRings" "$APP/Contents/MacOS/ato?"
 cp "$BIN_DIR/UsageRingsStatusline" "$APP/Contents/Helpers/UsageRingsStatusline"
 cp "$BIN_DIR/usage-rings" "$APP/Contents/Helpers/usage-rings"
 cp "$BIN_DIR/UsageRingsBudgetHook" "$APP/Contents/Helpers/UsageRingsBudgetHook"
-cp "$BIN_DIR/UsageRingsWidget" "$WIDGET/Contents/MacOS/UsageRingsWidget"
+cp "$BIN_DIR/UsageRingsWidget" "$WIDGET/Contents/MacOS/ato? Widget"
 usage_embed_sparkle "$ROOT_DIR" "$APP"
 cp -R "$BIN_DIR/UsageRings_UsageCore.bundle" "$APP/Contents/Resources/"
 cp -R "$BIN_DIR/UsageRings_UsageCore.bundle" "$WIDGET/Contents/Resources/"
@@ -27,7 +27,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>work.hayashigoto.UsageRings</string>
-<key>CFBundleExecutable</key><string>UsageRings</string>
+<key>CFBundleExecutable</key><string>ato?</string>
 <key>CFBundleName</key><string>ato?</string>
 <key>CFBundleDisplayName</key><string>ato?</string>
 <key>SUBundleName</key><string>ato?</string>
@@ -51,7 +51,7 @@ cat > "$WIDGET/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>work.hayashigoto.UsageRings.Widget</string>
-<key>CFBundleExecutable</key><string>UsageRingsWidget</string>
+<key>CFBundleExecutable</key><string>ato? Widget</string>
 <key>CFBundleName</key><string>ato?</string>
 <key>CFBundleDisplayName</key><string>ato?</string>
 <key>CFBundlePackageType</key><string>XPC!</string>

@@ -36,7 +36,7 @@ final class UsageWidgetRecovery {
     private let defaults: UserDefaults
     private let client: any UsageWidgetRecoveryClient
     private let userID: uid_t
-    private let executablePath: String
+    private let executablePaths: Set<String>
     private let installationKey: String
     private let build: String?
     private let exitTimeout: Duration
@@ -55,7 +55,12 @@ final class UsageWidgetRecovery {
         self.exitTimeout = exitTimeout
         self.reload = reload
         let appURL = appURL.standardizedFileURL.resolvingSymlinksInPath()
-        executablePath = appURL.appendingPathComponent("Contents/PlugIns/UsageRingsWidget.appex/Contents/MacOS/UsageRingsWidget").path
+        // The previous widget can still be running after the app bundle is replaced.
+        let plugins = appURL.appendingPathComponent("Contents/PlugIns")
+        executablePaths = [
+            plugins.appendingPathComponent("ato? Widget.appex/Contents/MacOS/ato? Widget").path,
+            plugins.appendingPathComponent("UsageRingsWidget.appex/Contents/MacOS/UsageRingsWidget").path
+        ]
         installationKey = SHA256.hash(data: Data(appURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
         if appURL.pathExtension == "app", let version, !version.isEmpty, let build, !build.isEmpty {
             self.build = "\(version) (\(build))"
@@ -97,7 +102,7 @@ final class UsageWidgetRecovery {
     }
 
     private func matches(_ process: UsageWidgetProcess, pid: pid_t) -> Bool {
-        process.pid == pid && process.userID == userID && process.executablePath == executablePath
+        process.pid == pid && process.userID == userID && executablePaths.contains(process.executablePath)
     }
 }
 
@@ -105,7 +110,7 @@ private enum WidgetRecoveryFailure: Error { case commandFailed, invalidOutput, t
 
 private struct SystemUsageWidgetRecoveryClient: UsageWidgetRecoveryClient {
     func candidatePIDs() async throws -> [pid_t] {
-        let result = try await command("/usr/bin/pgrep", ["-x", "UsageRingsWidget"])
+        let result = try await command("/usr/bin/pgrep", ["-x", "(ato[?] Widget|UsageRingsWidget)"])
         guard result.status == 0 || result.status == 1 else { throw WidgetRecoveryFailure.commandFailed }
         if result.status == 1 { return [] }
         let lines = result.output.split(whereSeparator: \.isNewline)
