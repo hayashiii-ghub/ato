@@ -1,112 +1,130 @@
 # ato?
 
-AI account usage in a macOS app and desktop widget. **macOS 26+ / Apple silicon.**
-[Website](https://ato.shigoto.dev) · [Download](https://github.com/hayashiii-ghub/ato/releases/latest)
+AIサービスの利用枠があとどれだけ残っているかを、Macのアプリやウィジェットで確認できます。
 
-## Install and use
+**macOS 26以降・Apple Silicon** · [サイトで試す](https://ato.shigoto.dev) · [最新版をダウンロード](https://github.com/hayashiii-ghub/ato/releases/latest) · [更新履歴](https://github.com/hayashiii-ghub/ato/releases)
 
-Install the DMG or ZIP, open ato?, and choose **Enable** after reading the connection explanation.
-Add the widget from **Edit Widgets → ato? → AI Usage**. Check the version and update through **Settings → Updates**.
-The app is ad-hoc signed, not notarized; use Apple's [per-app approval](https://support.apple.com/102445) only if you trust the download.
+<a name="install-and-use"></a>
 
-Select a service to see its last reading, reset times and additional allowances. Turn on **Settings → Show in menu bar** to add the question mark ring. This option is off by default. Click the ring to see remaining usage in a pop-up. Select a service for details, then use the back arrow to return to the list. Click outside or press Esc to close it. Right-click the ring for **Settings**, **Help** and **Quit ato?**.
-In **Settings → Ring order**, use the arrows to reorder the services and preview the widget.
-Closing the window keeps polling. **Settings → Quit ato?** stops it. Turn on **Open at login** in **Settings** to keep it running after a restart.
-The widget hides values that are missing, failed, expired, or 20 minutes old. Widget refresh follows macOS scheduling.
-After an app update, ato? restarts its own widget once so an older running copy cannot block new readings.
-The former `Usage Rings.app` name and `usage-rings` command remain for compatibility.
+## セットアップ
 
-## Accounts
+DMGまたはZIPを開き、`Usage Rings.app` を「アプリケーション」に移します。互換性のため、ファイル名とコマンド名（`usage-rings`）には旧名を使っています。
 
-Sign in separately. ato? does not start login flows. API-key billing is unsupported.
+配布版はアドホック署名です。Appleの公証は受けていません。[初回起動がブロックされたら](https://support.apple.com/102445)、配布元を確認したうえで、システム設定の「プライバシーとセキュリティ」から「このまま開く」を選びます。
 
-| Service | Sign-in |
+使うサービスに下記の方法でログインし、ato? を開きます。接続の説明を読んで「Enable」を選ぶと、利用状況の取得が始まります。
+
+<a name="accounts"></a>
+
+### サービスごとの準備
+
+ログインは各サービスで行います。APIキーの従量課金には対応していません。
+
+| サービス | ログイン方法 |
 | --- | --- |
-| Codex | Codex CLI 0.160.1+ with ChatGPT; desktop sign-in alone is insufficient |
-| Claude | Claude Code 2.1.251+ with Pro/Max and its status-line helper below |
-| Grok | A Grok Build subscription signed in with `grok login` |
-| Gemini | Antigravity CLI (`agy`) with a Google account. Gemini CLI and Application Default Credentials are unsupported |
+| Codex | Codex CLI 0.160.1以降でChatGPTにログインします。デスクトップアプリだけでは利用できません。 |
+| Claude | Claude Code 2.1.251以降でProまたはMaxにログインし、下記のヘルパーを設定します。 |
+| Grok | Grok Buildを契約し、`grok login` でログインします。 |
+| Gemini | Antigravity CLI（`agy`）でGoogleアカウントにログインします。Gemini CLIとApplication Default Credentialsは対象外です。 |
 
-ato? uses a full circle for one allowance and splits it for two.
-The medium widget labels the upper 5-hour allowance **5h** and the lower weekly allowance **W** when both are present.
-A monthly allowance, such as Codex Free and Go, is **M**; other fixed lengths read like **30d**, and **?** means the length is unknown.
-If a refresh temporarily fails, the ring keeps its last known shape and hides unavailable values.
+<a name="claude-helper"></a>
 
-### Claude helper
+### Claudeの設定
 
-Merge into `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`), preserving other settings and custom status lines:
+`~/.claude/settings.json`（保存先を変更した場合は `$CLAUDE_CONFIG_DIR/settings.json`）に次の設定を追加します。既存の設定や独自のステータスラインは残してください。
 
 ```json
 {"statusLine":{"type":"command","command":"\"/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline\""}}
 ```
 
-Use Claude Code in a terminal with this helper connected. After a response, refresh ato? to read its
-updated usage. Refresh only rereads saved usage; it does not request a new reading from Claude.
+ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
 
-Sessions in the Claude desktop app's Code tab have been [reported not to run the status-line helper](https://github.com/hayashiii-ghub/ato/issues/29).
-Use a terminal session to update ato?.
+<a name="gemini-helper"></a>
 
-### Gemini helper
+### Geminiの設定
 
-ato? queries Antigravity directly. If prompted in ato?, choose **Allow Access…** beside Gemini.
-Use `agy` to renew an expired sign-in. The Gemini ring shows the standard Gemini allowance.
-Other model groups appear in its details when available. Existing status-line commands can stay in place.
+ato? はAntigravityに直接問い合わせます。アクセスを求められたらGeminiの横の「Allow Access…」を選び、ログインが切れたら `agy` で更新します。既存のステータスラインはそのまま使えます。
 
 <details>
-<summary>Gemini status line for version 0.3.3 and earlier</summary>
+<summary>v0.3.3以前のGemini用ステータスライン</summary>
 
-Merge into `~/.gemini/antigravity-cli/settings.json`, preserving other settings and status lines.
+`~/.gemini/antigravity-cli/settings.json` に、既存の設定やステータスラインを残して追加します。アプリの実際の場所に合わせてパスを変更し、`agy` を実行します。
 
 ```json
 {"statusLine":{"type":"command","command":"\"/Applications/Usage Rings.app/Contents/Helpers/UsageRingsStatusline\" --provider gemini","stack_with_default":true}}
 ```
 
-Use the actual app path and run `agy` to receive a reading.
-
 </details>
 
-## CLI and AI skill
+## 使い方
 
-In **Settings → AI Tools**, choose **Set Up** or **Update** for Codex, Claude Code, Grok Build, or Antigravity.
-This installs the read-only CLI, [skill](Skills/usage-rings-budget/SKILL.md), and budget hook while preserving unrelated settings and edited files.
-In Codex CLI, approve the hook through `/hooks` and start a new session. Grok Build runs the hook only in folders it trusts (`/hooks-trust`). Setup does not enable monitoring or connect status-line helpers. Existing Cursor Agent integrations can be disconnected from AI Tools.
+サービスを選ぶと、直近の残量、リセット時刻、追加の利用枠を確認できます。Geminiのリングは標準枠を示し、ほかのモデル群の情報があれば詳細に表示します。リセット時刻を過ぎても、全量が回復したとは限りません。
+
+利用枠が1つなら円全体、2つなら上下に分けて表示します。中サイズのウィジェットでは上半分の「5h」が5時間枠、下半分の「W」が週間枠です。月間枠は「M」、固定日数は「30d」など、期間が不明なら「?」です。取得に失敗すると直前の形を保ち、取得できなかった値を隠します。
+
+- **ウィジェット**　「ウィジェットを編集 → ato? → AI Usage」から追加します。更新はmacOSのスケジュールに従います。未取得、取得失敗、期限切れ、取得から20分以上経った値は表示しません。
+- **メニューバー**　「Settings → Show in menu bar」をオンにします（初期設定はオフ）。リングをクリックして残量を確認し、サービスを選ぶと詳細が開きます。矢印で一覧に戻り、外側のクリックかEscで閉じます。右クリックで「Settings」「Help」「Quit ato?」を選べます。
+
+## 設定と更新
+
+- 「Ring order」の矢印でサービスを並べ替え、ウィジェットの表示を確認します。
+- 「Open at login」でログイン時の起動を切り替えます。ウインドウを閉じても取得は続きます。「Quit ato?」で終了します。
+- 「Updates」でバージョンを確認し、更新できます。更新後は古い表示が残らないよう、ato? のウィジェットを一度再起動します。
+
+### 残量の通知
+
+「Settings → Alert at 20% and 10% left」をオンにし、macOSで通知を許可します。以前拒否した場合は「Open Settings…」から変更できます。音を鳴らすには「Alert sound」もオンにします。通知と音は初期設定ではオフです。
+
+ato? が起動中で監視が有効な間、5分ごとの更新時に主な利用枠ごとに各段階で一度だけ通知します。再起動しても次のリセットまで同じ通知は送りません。古い値や取得できない値は対象外です。表示方法はmacOSの設定に従い、通知をクリックするとato? が開きます。
+
+<a name="cli-and-ai-skill"></a>
+
+### AIツールとの連携
+
+「Settings → AI Tools」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/usage-rings-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+
+Codex CLIでは `/hooks` で承認して新しいセッションを開始します。Grok Buildでは信頼済みのフォルダ（`/hooks-trust`）でのみ動きます。
 
 ```sh
 "/Applications/Usage Rings.app/Contents/Helpers/usage-rings" status --json --provider codex
 ```
 
-Use `--help` for options. The CLI reads the running app without refreshing providers or changing settings.
-Budget notices use below-20% and below-10% stages. At 20%, the AI continues the authorized task while avoiding unnecessary exploration and repeated checks. At 10%, it prioritizes required verification and organizing handoff information, without skipping required checks, stopping automatically, or switching assistants. Unavailable data stays quiet.
+CLIは起動中のアプリから値を読み、サービスの更新や設定変更は行いません。オプションは `--help` で確認できます。
 
-In **Settings**, enable **Alert at 20% and 10% left** for macOS notifications. Alerts and sounds start off. Turn on **Alert sound** after enabling alerts. Each stage is sent once per main allowance and reset period, including across app restarts. Old or unavailable readings do not trigger alerts. Monitoring must be enabled and ato? must be running. Alerts follow its five-minute refresh, and macOS controls their presentation. Clicking a notification opens ato?.
-When macOS asks, allow notifications in its permission dialog. If access was denied before, use **Open Settings…** to change it.
+残量が20%を下回るとAIに不要な調査や重複確認を減らすよう伝え、10%を下回ると必要な検証と引き継ぎの整理を優先するよう伝えます。必要な検査の省略、自動停止、別のAIへの切り替えは行いません。残量が不明なときは通知しません。
 
-## Security and data FAQ
+<a name="security-and-data-faq"></a>
 
-**Reads:** Codex uses its CLI, which manages authentication/cache.
-ato? requests Grok Build billing from `cli-chat-proxy.grok.com` using the CLI's saved sign-in.
-Gemini reads Antigravity's unexpired access token from the CLI file or the
-`gemini` / `antigravity` Keychain item. It queries Google's
-`daily-cloudcode-pa.googleapis.com` and `cloudcode-pa.googleapis.com`.
-Grok Build and Antigravity manage their sign-ins and renewal. ato? does not launch these CLIs,
-write their credentials, or request interactive Keychain access during polling.
-Redirects are rejected. Claude reads its helper's local usage cache. No conversations,
-analytics, or usage go to the developer.
+## データの扱い
 
-Other processes on the same Mac can read usage, times, and display settings at `127.0.0.1:52388/v1/usage`, without credentials.
-Helper/widget caches are owner-only; sharing CLI output with an AI shares those values with its service.
-Update checks contact GitHub. No provider reads occur before consent.
+同意するまでは各サービスの利用状況を取得しません。会話、利用状況、分析データを開発者に送ることはありません。更新の確認先はGitHubです。
 
-A reset never implies a full allowance.
+- Codexは認証とキャッシュを管理するCLIを使い、ClaudeはヘルパーがMacに保存した値を読みます。
+- Grok BuildはCLIのログイン情報で `cli-chat-proxy.grok.com` に利用状況を問い合わせます。
+- GeminiはAntigravityのCLIファイルかキーチェーンの `gemini` / `antigravity` から有効なトークンを読み、Googleの `daily-cloudcode-pa.googleapis.com` と `cloudcode-pa.googleapis.com` に問い合わせます。
 
-## Build from source
+Grok BuildとAntigravityの認証更新は各CLIが管理します。ato? は定期取得時に両CLIを起動せず、認証情報の書き込みやキーチェーンの許可要求も行いません。リダイレクトは拒否します。
 
-See [AGENTS.md](AGENTS.md#development) for build, installation, website, and release commands.
-[MIT](LICENSE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
+ヘルパーとウィジェットのキャッシュは所有者だけが読めます。同じMac上のほかのプロセスは `127.0.0.1:52388/v1/usage` から認証なしで利用状況、時刻、表示設定を読めます。CLIの出力をAIに渡すと、そのサービスにも値が共有されます。
 
-## Website development
+<a name="build-from-source"></a>
 
-Run these commands from the repository root with Docker Compose and the shared `dev-environment` image. Versions are pinned in [`site/.node-version`](site/.node-version) and [`site/package.json`](site/package.json).
+## ソースから実行する
+
+Xcodeを用意し、リポジトリのルートで実行します。
+
+```sh
+make check
+make run
+```
+
+インストール時のバージョンとビルド番号は [AGENTS.md](AGENTS.md#development) を確認してください。
+
+<a name="website-development"></a>
+
+## サイトを開発する
+
+共通のDockerイメージ `dev-environment` を使い、リポジトリのルートで実行します。Node.js は [`site/.node-version`](site/.node-version)、Bun とビルドツールは [`site/package.json`](site/package.json) に固定しています。
 
 ```sh
 docker compose run --rm dev bun install --frozen-lockfile
@@ -115,4 +133,8 @@ docker compose run --rm dev bun run test
 docker compose run --rm --service-ports dev bun run dev
 ```
 
-Open [the local site](http://localhost:8796) and stop it with Control + C. `bun run cf:check` and `bun run cf:check:production` in the same container are dry runs. See [AGENTS.md](AGENTS.md#site) for release procedures.
+[プレビュー](http://localhost:8796)を確認したら、Control + Cで終了します。同じサービスで `bun run cf:check` と `bun run cf:check:production` を実行すると、公開せずに検査できます。公開手順は [AGENTS.md](AGENTS.md#site) にあります。
+
+## ライセンス
+
+[MIT](LICENSE) · [第三者ライセンス](THIRD_PARTY_NOTICES.md)

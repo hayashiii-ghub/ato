@@ -1,8 +1,8 @@
 # ato?
 
-Keep user guidance in `README.md` and repository procedures here. Retain required licenses and functional `Skills/*/SKILL.md`; ask before adding other documentation. Keep ato? independent of cc:.
+Keep user instructions in `README.md` and repository rules here. Ask before adding other documentation. Retain required licenses and functional `Skills/*/SKILL.md`. Keep ato? independent of cc:.
 
-## Boundaries
+## App
 
 - `Sources/UsageRings`: host app; `UsageCore`: models/providers/cache; `UsageRingsWidget`: sandboxed widget; `UsageRingsCLI` and `Skills/usage-rings-budget`: read-only agent interface.
 - Preserve consent, ring order, and original observation times. Cursor is retired from monitoring. Keep existing Cursor Agent settings intact and keep the legacy Disconnect action for previously installed tools. Unknown, failed, expired, or 20-minute-old readings are unavailable; resets do not imply restored allowance.
@@ -10,7 +10,7 @@ Keep user guidance in `README.md` and repository procedures here. Retain require
 - Provider CLIs own sign-in and renewal. Claude uses its passive status-line cache. Grok Build and Antigravity may use the existing CLI session for fixed-origin quota reads only. Never expose or write credentials, launch either CLI to poll, or fall back to other accounts or providers.
 - Antigravity may read only its CLI quota session file or the `gemini` / `antigravity` Keychain item. Polling must never prompt. The host's explicit permission action requires monitoring consent.
 - AI Tools setup belongs to the host. Bundle/sign `UsageRingsBudgetHook`; merge only owned hooks and preserve edited skills, unrelated settings, status lines, and client trust. A settings file that is a symlink is edited at its target, and only when that target is inside the home folder; linked folders and links leaving home stay refused. Setup must not enable monitoring. The CLI must not launch the app, refresh providers, read credentials, or change settings.
-- `Sources/UsageRings/Shared` (settings panel, footer, Sparkle user driver) is mirrored by hand in cc:'s `Sources/CC/Shared`. Keep both copies identical; `make check` compares them when both checkouts sit side by side. Do not add a dependency between the repositories. Update progress renders inside the settings panel, not in Sparkle's standard windows.
+- `Sources/UsageRings/Shared` (settings panel, footer, Sparkle user driver) is mirrored by hand in cc:'s `Sources/CC/Shared`. Keep both copies identical to nee.'s `Sources/Nee/Shared`; `make check` compares them when both checkouts sit side by side. Do not add a dependency between the repositories. Update progress renders inside the settings panel, not in Sparkle's standard windows.
 - Visible brand: `ato?`. Preserve `Usage Rings.app`, bundle IDs, widget kind, CLI/cache paths, and update URLs. Leave the old `usage-rings` repository name unused so installed GitHub redirects work.
 
 ## Development
