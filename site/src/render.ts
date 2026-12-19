@@ -4,6 +4,7 @@ import {
   demoProviders,
   describeDemoRing,
   renderDemoRing,
+  ringGradients,
   type DemoState,
 } from "./widget";
 
@@ -65,7 +66,7 @@ export function renderInteractivePreview(language: SiteLanguage, preview: Previe
       `<button type="button" aria-pressed="${state === key}" data-demo-state="${key}">${value}%</button>`,
   );
   return `<div id="widget-preview" class="demo${light ? " preview-light" : ""}" role="group" aria-label="${escapeHtml(copy.previewLabel)}">
-   <div class="widget-stage"><div class="widget" data-widget="${size}">${slots.join("")}</div></div>
+   <div class="widget-stage">${ringGradients}<div class="widget" data-widget="${size}">${slots.join("")}</div></div>
    <div class="previewControls">
      <div class="segmented" role="group" aria-label="${escapeHtml(copy.stateLabel)}">${levels.join("")}</div>
      <div class="segmented sizeControl" role="group" aria-label="${escapeHtml(copy.sizeLegend)}">

@@ -110,6 +110,9 @@
   white-space: nowrap;
 }
 .widget-stage {
+  --green-start: #73eda6;
+  --green-mid: #40db82;
+  --green-end: #21b866;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +120,6 @@
   aspect-ratio: 360/170;
 }
 .widget {
-  --ring-color: #30d158;
   --ring-track: #ffffff21;
   --low: #ffd60a;
   --critical: #ff7875;
@@ -135,8 +137,12 @@
     0 4px 8px #0004,
     0 22px 34px -8px #0008;
 }
+.preview-light .widget-stage {
+  --green-start: #4aca82;
+  --green-mid: #1fb566;
+  --green-end: #0f9954;
+}
 .preview-light .widget {
-  --ring-color: #28c455;
   --ring-track: #0002;
   --low: #915200;
   --critical: #b81f24;
@@ -201,18 +207,24 @@
   stroke: var(--ring-track);
 }
 .ring-value {
-  stroke: var(--ring-color);
+  stroke: url("#normal");
 }
 .ring-value.is-low {
-  stroke: #ffd60a;
+  stroke: url("#low");
 }
 .ring-value.is-critical {
-  stroke: #ff453a;
+  stroke: url("#critical");
+}
+.ring-glint {
+  stroke: url("#glint");
+  stroke-width: 1.17;
+  transform-origin: 50% 50%;
+  scale: 1.067;
 }
 .ring-wrap img {
   width: 57%;
   height: 57%;
-  opacity: 0.75;
+  opacity: 0.94;
 }
 .preview-light .ring-wrap img {
   filter: invert(1);

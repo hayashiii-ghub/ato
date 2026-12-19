@@ -21,6 +21,8 @@ test("changes the Codex five-hour allowance without changing the other readings"
   const [codex, , grok] = demoProviders;
   const split = renderDemoRing(codex!, "normal", "en", true);
   expect(split.match(/class="ring-track"/g)).toHaveLength(2);
+  expect(split.match(/class="ring-glint"/g)).toHaveLength(2);
+  expect(split).toContain("0 0 0 93.04 59.15");
   expect(split).toContain('5h</span><span class="ring-percent">76%');
   expect(split).toContain('W</span><span class="ring-percent">64%');
   const low = renderDemoRing(codex!, "low", "ja", true);
@@ -83,6 +85,9 @@ test("ships the English widget and sample values in the initial HTML", () => {
   expect(html.match(/class="ring-unit"/g)).toHaveLength(4);
   expect(html.match(/class="ring-percent\b/g)).toHaveLength(7);
   expect(html).toContain('class="ring-percent is-low">18%');
+  for (const id of ["normal", "low", "critical", "glint"]) {
+    expect(html.split(`<linearGradient id="${id}"`)).toHaveLength(2);
+  }
   expect(html).toContain(siteCopy.en.low);
   expect(html).toContain(siteCopy.en.meta.description);
 });
@@ -218,6 +223,8 @@ test("features AI integration and links directly to setup in the README", () => 
   }
   for (const language of ["ja", "en"] as const) {
     const copy = siteCopy[language];
+    expect(copy.toolsNote).toContain("Usage monitoring");
+    expect(copy.toolsNote).toContain("Notifications");
     expect(copy.toolsNote).toContain("AI Tools");
     expect(copy.heroLead[1]).toMatch(/20%.*10%/);
     for (const state of ["normal", "low", "critical"] as const)
