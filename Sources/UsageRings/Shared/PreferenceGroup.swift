@@ -35,17 +35,20 @@ struct PreferenceRow<Control: View>: View {
     let detail: String?
     let control: Control
     let isWarning: Bool
+    let compact: Bool
 
-    init(_ title: String, detail: String? = nil, isWarning: Bool = false, @ViewBuilder control: () -> Control) {
+    init(_ title: String, detail: String? = nil, isWarning: Bool = false, compact: Bool = false,
+         @ViewBuilder control: () -> Control) {
         self.title = title
         self.detail = detail
         self.control = control()
         self.isWarning = isWarning
+        self.compact = compact
     }
 
     var body: some View {
         HStack(spacing: 11) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: compact ? 1 : 4) {
                 Text(title)
                 if let detail {
                     Text(detail)
@@ -57,7 +60,7 @@ struct PreferenceRow<Control: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             control.fixedSize()
         }
-        .padding(.vertical, detail == nil ? 7 : 10).padding(.horizontal, 13)
+        .padding(.vertical, compact ? 3 : (detail == nil ? 7 : 10)).padding(.horizontal, 13)
         .frame(minHeight: 40).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -66,6 +69,7 @@ struct PreferenceSwitch: View {
     let title: String
     let detail: String?
     @Binding var isOn: Bool
+    private var hiddenHint: String?
 
     init(_ title: String, detail: String? = nil, isOn: Binding<Bool>) {
         self.title = title
@@ -73,8 +77,15 @@ struct PreferenceSwitch: View {
         _isOn = isOn
     }
 
+    init(menuBar isOn: Binding<Bool>, hiddenHint: String) {
+        self.init("Show in menu bar", isOn: isOn)
+        self.hiddenHint = hiddenHint
+    }
+
     var body: some View {
-        PreferenceRow(title, detail: detail) {
+        // Keep the next switch in place when the menu bar hint appears.
+        let note = isOn ? detail : hiddenHint ?? detail
+        PreferenceRow(title, detail: note, compact: hiddenHint != nil) {
             Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
     }

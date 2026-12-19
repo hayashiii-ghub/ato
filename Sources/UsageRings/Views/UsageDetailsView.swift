@@ -111,7 +111,7 @@ struct UsageDetailsView: View {
             wordmark
         } basics: {
             PreferenceGroup {
-                PreferenceSwitch("Show in menu bar", isOn: $panel.showsMenuBarIcon)
+                PreferenceSwitch(menuBar: $panel.showsMenuBarIcon, hiddenHint: "Reopen ato? and click the gear.")
                 LoginPreference()
             }
         } value: { page in
@@ -120,7 +120,9 @@ struct UsageDetailsView: View {
                 if store.isEnabled { Text("On") } else { Text("Set Up").foregroundStyle(.tint) }
             case .order: Text("Widget preview")
             case .notifications: Text(notificationSummary)
-            case .tools: Text(agentTools.summary)
+            case .tools:
+                let summary = agentTools.summary
+                Text(summary.text).foregroundStyle(summary.offersSetup ? Self.accent : Color.secondary)
             case .about: AboutVersion(updates: updateController)
             }
         } actions: { page in

@@ -183,7 +183,7 @@ struct AgentToolsInstallerTests {
         await controller.refresh()
         #expect(controller.visibleClients == current + [.cursor])
         #expect(controller.reports[.cursor]?.canRemove == true)
-        #expect(controller.summary == "Set up")
+        #expect(controller.summary.text == "Set Up" && controller.summary.offersSetup)
         await controller.remove(.cursor)
         #expect(controller.visibleClients == current)
         #expect(controller.reports[.cursor] == nil)

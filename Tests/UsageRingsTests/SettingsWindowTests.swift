@@ -92,6 +92,13 @@ struct SettingsWindowTests {
         window.setFrameOrigin(CGPoint(x: screen.minX + 36, y: window.frame.minY))
         let home = window.frame
         try render("home")
+        panel.showsMenuBarIcon = false
+        try await settle()
+        try render("menu-hidden")
+        #expect(window.frame == home)
+        panel.showsMenuBarIcon = true
+        try await settle()
+        try render("menu-visible")
         for (index, page) in UsageDetailsView.Details.allCases.enumerated() {
             try await press(kVK_DownArrow)
             #expect(window.frame.size == CGSize(width: 698, height: 400))
@@ -111,18 +118,18 @@ struct SettingsWindowTests {
                 }
                 await tools.refresh()
                 try await settle()
-                #expect(tools.summary == "4 connected")
+                #expect(!tools.summary.offersSetup && tools.summary.text == "4 connected")
                 try render("tools-connected")
                 window.appearance = NSAppearance(named: .darkAqua)
                 try fixture.bundle(fixture.app, skill: "updated skill")
                 await tools.refresh()
                 try await settle()
-                #expect(tools.summary == "Update available")
+                #expect(!tools.summary.offersSetup && tools.summary.text == "Update available")
                 try render("tools-dark")
                 try fixture.write(".claude/skills/usage-rings-budget/SKILL.md", "user edit")
                 await tools.refresh()
                 try await settle()
-                #expect(tools.summary == "Needs review")
+                #expect(!tools.summary.offersSetup && tools.summary.text == "Needs review")
                 try render("tools-review")
                 window.appearance = NSAppearance(named: .aqua)
             }

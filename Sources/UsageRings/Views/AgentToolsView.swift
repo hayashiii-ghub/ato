@@ -65,14 +65,14 @@ struct AgentToolsView: View {
                     if report.isInstalled {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 16)).foregroundStyle(.green)
-                            .accessibilityLabel("Connected")
+                            .accessibilityLabel("Connected").help("Connected")
                     } else if AgentToolClient.setupClients.contains(client) {
                         let title = report.needsUpdate ? "Update" : "Set Up"
                         Button { Task { await controller.setUp(client) } } label: {
                             Text(title).frame(minWidth: 48).foregroundStyle(UsageDetailsView.accent)
                         }
                         .disabled(controller.isWorking)
-                        .accessibilityLabel("\(title) \(client.displayName) integration")
+                        .accessibilityLabel("\(title) \(client.displayName)")
                     }
                 } else {
                     Image(systemName: "exclamationmark.circle.fill")
@@ -164,13 +164,13 @@ extension AgentToolsController {
         return "Warn AI tools when your remaining allowance falls below 20% or 10%."
     }
 
-    var summary: String {
-        if workingClient != nil { return "Working…" }
+    var summary: (text: String, offersSetup: Bool) {
+        if workingClient != nil { return ("Working…", false) }
         let clients = setupReports
-        if clients.isEmpty { return "Checking…" }
-        if clients.contains(where: \.hasConflict) { return "Needs review" }
-        if clients.contains(where: \.needsUpdate) { return "Update available" }
+        if isWorking || clients.isEmpty { return ("Checking…", false) }
+        if clients.contains(where: \.hasConflict) { return ("Needs review", false) }
+        if clients.contains(where: \.needsUpdate) { return ("Update available", false) }
         let count = clients.filter(\.isInstalled).count
-        return count == 0 ? "Set up" : "\(count) connected"
+        return count == 0 ? ("Set Up", true) : ("\(count) connected", false)
     }
 }
