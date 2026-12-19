@@ -4,7 +4,7 @@ import Testing
 @testable import UsageRings
 
 struct AgentToolsInstallerTests {
-    private final class Fixture {
+    final class Fixture {
         let root: URL
         let home: URL
         let app: URL
@@ -165,6 +165,28 @@ struct AgentToolsInstallerTests {
         #expect((own["PreInvocation"] as? [[String: Any]])?.count == 1)
         try f.installer.remove(client: .antigravity)
         #expect(try f.json(".gemini/config/hooks.json")["other-hook"] != nil)
+    }
+
+    @MainActor @Test func settingsOnlyOfferCurrentClientsAndKeepLegacyDisconnect() async throws {
+        let f = try Fixture()
+        let controller = AgentToolsController(installer: f.installer)
+        let current: [AgentToolClient] = [.codex, .claude, .grok, .antigravity]
+        await controller.refresh()
+        #expect(controller.visibleClients == current)
+        #expect(Set(controller.reports.keys) == Set(current))
+        await controller.setUp(.cursor)
+        #expect(!f.exists(".cursor"))
+        #expect(!f.exists(".local/bin/usage-rings"))
+
+        // Reproduce the registration left by a version that supported Cursor.
+        try f.installer.install(client: .cursor)
+        await controller.refresh()
+        #expect(controller.visibleClients == current + [.cursor])
+        #expect(controller.reports[.cursor]?.canRemove == true)
+        #expect(controller.summary == "Set up")
+        await controller.remove(.cursor)
+        #expect(controller.visibleClients == current)
+        #expect(controller.reports[.cursor] == nil)
     }
 
     @Test func cursorPreservesExistingHandlersOnInstallAndRemove() throws {

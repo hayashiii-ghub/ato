@@ -4,6 +4,8 @@ import Foundation
 
 enum AgentToolClient: String, CaseIterable, Identifiable, Sendable {
     case codex, claude, grok, cursor, antigravity
+    static let setupClients = allCases.filter { $0 != .cursor }
+
     var id: String { rawValue }
     var displayName: String {
         switch self {
@@ -69,6 +71,17 @@ struct AgentToolsInstaller: Sendable {
         self.homeURL = homeURL.resolvingSymlinksInPath().standardizedFileURL
     }
 
+    func settingsReports() -> [AgentToolClient: AgentToolsReport] {
+        var reports = Dictionary(uniqueKeysWithValues: AgentToolClient.setupClients.map { ($0, check(client: $0)) })
+        // Only a previous registration by ato? warrants inspecting Cursor's own settings.
+        if let data = try? AgentToolsSafeHome(homeURL).read(Self.manifestPath),
+           let ownership = try? readOwnership(data), ownership.clients[AgentToolClient.cursor.rawValue] != nil {
+            let legacy = check(client: .cursor)
+            if legacy.canRemove { reports[.cursor] = legacy }
+        }
+        return reports
+    }
+
     func check(client: AgentToolClient) -> AgentToolsReport {
         Self.lock.lock()
         defer { Self.lock.unlock() }
@@ -123,18 +136,22 @@ struct AgentToolsInstaller: Sendable {
         let report: AgentToolsReport
     }
 
+    private func readOwnership(_ data: Data?) throws -> Ownership {
+        guard let data else { return Ownership() }
+        let ownership: Ownership
+        do { ownership = try JSONDecoder().decode(Ownership.self, from: data) }
+        catch { throw Failure("ato? setup records need review before changing files.") }
+        guard ownership.version == 1,
+              ownership.clients.keys.allSatisfy({ AgentToolClient(rawValue: $0) != nil }) else {
+            throw Failure("ato? setup records use an unsupported format.")
+        }
+        return ownership
+    }
+
     private func inspect(client: AgentToolClient) throws -> Inspection {
         let home = try AgentToolsSafeHome(homeURL)
         let manifestData = try home.read(Self.manifestPath)
-        var ownership = Ownership()
-        if let manifestData {
-            do { ownership = try JSONDecoder().decode(Ownership.self, from: manifestData) }
-            catch { throw Failure("ato? setup records need review before changing files.") }
-            guard ownership.version == 1,
-                  ownership.clients.keys.allSatisfy({ AgentToolClient(rawValue: $0) != nil }) else {
-                throw Failure("ato? setup records use an unsupported format.")
-            }
-        }
+        let ownership = try readOwnership(manifestData)
         let registration = ownership.clients[client.rawValue]
         let source = try sourceFiles()
         let skillDirectories = try selectedSkillDirectories(client, home: home, registration: registration)

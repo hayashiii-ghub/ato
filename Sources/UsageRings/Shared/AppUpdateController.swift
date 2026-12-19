@@ -1,9 +1,9 @@
-// Mirrored by hand in ato? and cc: (Sources/*/Shared). Keep both copies identical.
+// Mirrored by hand in cc:, ato? and nee. Keep the three Shared directories identical.
 import AppKit
 import Combine
 import Sparkle
 
-/// Drives Sparkle without its own windows; `SettingsFooter` renders `status` inside the settings panel.
+/// Drives Sparkle without its own windows; `AppAbout` renders `status` inside the settings panel.
 @MainActor
 final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
     enum Status: Equatable {
@@ -16,13 +16,31 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
         case preparing(fraction: Double)
         case readyToInstall
         case installing
+
+        var summary: String? {
+            switch self {
+            case .idle, .message: nil
+            case .askingPermission: "Automatic checks?"
+            case .checking: "Checking…"
+            case .available(let version, _, _): "\(version) available"
+            case .downloading: "Downloading…"
+            case .preparing: "Preparing…"
+            case .readyToInstall: "Relaunch"
+            case .installing: "Installing…"
+            }
+        }
+
+        var releaseNotes: URL? {
+            guard case let .available(_, info, false) = self else { return nil }
+            return info
+        }
     }
 
     @Published private(set) var status = Status.idle
     @Published private(set) var canCheckForUpdates = false
     /// False for builds without a feed and signing key, which never start the updater.
     @Published private(set) var isConfigured = false
-    /// A scheduled check found something the user has to decide; the host shows the settings panel.
+    /// The host owns navigation, including bringing About forward for scheduled checks.
     var onNeedsAttention: () -> Void = {}
     private(set) var updater: SPUUpdater!
 
@@ -108,13 +126,11 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
         cancellation?()
     }
 
-    /// Forgets a finished check's result once the panel closes. The unconfigured notice stays,
-    /// since nothing else explains the disabled button.
+    /// Keep the reason visible when this build cannot check for updates.
     func clearResult() {
         if case .message = status, canCheckForUpdates { status = .idle }
     }
 
-    /// A result is news for a moment, not a state: it leaves the footer by itself.
     private func showResult(_ text: String, isError: Bool) {
         status = .message(text, isError: isError)
         resultExpiry?.cancel()
@@ -136,6 +152,7 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
     func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
         permissionReply = reply
         status = .askingPermission
+        onNeedsAttention()
     }
 
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
@@ -148,14 +165,17 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
         state: SPUUserUpdateState,
         reply: @escaping (SPUUserUpdateChoice) -> Void
     ) {
+        offerUpdate(version: appcastItem.displayVersionString, info: appcastItem.infoURL,
+                    informationOnly: appcastItem.isInformationOnlyUpdate, userInitiated: state.userInitiated,
+                    reply: reply)
+    }
+
+    func offerUpdate(version: String, info: URL?, informationOnly: Bool, userInitiated: Bool,
+                     reply: @escaping (SPUUserUpdateChoice) -> Void) {
         cancellation = nil
         choiceReply = reply
-        status = .available(
-            version: appcastItem.displayVersionString,
-            info: appcastItem.infoURL,
-            informationOnly: appcastItem.isInformationOnlyUpdate
-        )
-        if !state.userInitiated { onNeedsAttention() }
+        status = .available(version: version, info: info, informationOnly: informationOnly)
+        if !userInitiated { onNeedsAttention() }
     }
 
     // The appcasts carry a link instead of release notes.
@@ -198,12 +218,13 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUserDriver {
     }
 
     func showExtractionReceivedProgress(_ progress: Double) {
-        status = .preparing(fraction: progress)
+        status = .preparing(fraction: min(1, max(0, progress)))
     }
 
     func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
         choiceReply = reply
         status = .readyToInstall
+        onNeedsAttention()
     }
 
     func showInstallingUpdate(

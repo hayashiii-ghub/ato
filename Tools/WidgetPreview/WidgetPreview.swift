@@ -86,7 +86,9 @@ private enum Fixture: String, CaseIterable {
                 default: ids = ("primary", "secondary")
                 }
                 let fullGemini = (self == .normal || self == .narrow) && service == .gemini
-                let weeklyUsed: Double = if self == .high { 100 } else if fullGemini { 0 } else { 60 - percent }
+                // An exhausted week would hide the 20% / 10% warning colors on Codex.
+                let weeklyUsed: Double = if self == .high { service == .codex ? 90 : 100 }
+                    else if fullGemini { 0 } else { 60 - percent }
                 windows = [
                     UsageWindow(id: ids.0, title: "5 hours", usedPercent: fullGemini ? 0 : percent,
                                 resetsAt: self == .partial ? Self.now : nil, period: .fiveHours),

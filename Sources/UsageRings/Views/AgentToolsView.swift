@@ -1,37 +1,30 @@
 import AppKit
 import SwiftUI
+import UsageCore
+
+extension AgentToolClient {
+    var service: UsageService? {
+        switch self {
+        case .codex: .codex
+        case .claude: .claude
+        case .grok: .grokBot
+        case .antigravity: .gemini
+        case .cursor: nil
+        }
+    }
+}
 
 @MainActor
 struct AgentToolsView: View {
     @ObservedObject var controller: AgentToolsController
-    @Binding var isExpanded: Bool
     @State private var removingClient: AgentToolClient?
     private static let codexApprovalHint = "If not yet approved, open /hooks in Codex CLI and trust ato?. Check in a new session."
 
     var body: some View {
-        SettingsSection {
-            SettingsDisclosure(title: "AI Tools", value: summary, isExpanded: $isExpanded)
-            if isExpanded {
-                ForEach(AgentToolClient.allCases) { client in
-                    if client != .cursor || controller.reports[client]?.canRemove == true {
-                        clientRow(client)
-                    }
-                }
-                Button("Check AI Tools") { Task { await controller.refresh() } }
-                    .buttonStyle(.link)
-                    .disabled(controller.isWorking)
-                    .settingsCell()
+        PreferenceGroup {
+            ForEach(controller.visibleClients) { client in
+                clientRow(client)
             }
-            if let error = controller.errorMessage {
-                SettingsNote(error, isWarning: true)
-            } else if let message = controller.message {
-                SettingsNote(message)
-            }
-        }
-        .task { await controller.refresh() }
-        // Coming back from fixing a file elsewhere should not need a button press.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await controller.refresh() }
         }
         .confirmationDialog("Disconnect \(removingClient?.displayName ?? "assistant")?",
                             isPresented: Binding(
@@ -48,70 +41,101 @@ struct AgentToolsView: View {
         } message: {
             Text("Remove the skill and budget hook installed by ato?. Other assistant settings are preserved. The shared CLI stays while another assistant uses it.")
         }
-    }
-
-    private var summary: String {
-        if controller.workingClient != nil { return "Working…" }
-        if controller.reports.isEmpty { return "Checking…" }
-        let clients = controller.reports.values.filter { $0.client != .cursor }
-        if clients.contains(where: \.hasConflict) { return "Needs review" }
-        if clients.contains(where: \.needsUpdate) { return "Update available" }
-        let count = clients.filter(\.isInstalled).count
-        return count == 0 ? "Set up" : "\(count) connected"
+        Text(controller.errorMessage ?? controller.message ?? controller.guidance)
+            .font(SettingsStyle.note)
+            .foregroundStyle(controller.errorMessage == nil ? Color.secondary : .orange)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 13)
     }
 
     private func clientRow(_ client: AgentToolClient) -> some View {
         let report = controller.reports[client]
         let blocker = report.flatMap(blocker)
-        return SettingsRow(client.displayName, detail: detail(report), isWarning: blocker != nil) {
-            // One thing on the right says where this assistant stands: the action it needs, or that it is connected.
-            if let path = blocker?.path, !path.isEmpty {
-                Button("Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                }
-            } else if let report, blocker == nil {
-                if report.isInstalled {
-                    Text("Connected")
-                        .font(SettingsStyle.caption)
-                        .foregroundStyle(.secondary)
-                } else if client != .cursor {
-                    Button(report.needsUpdate ? "Update" : "Set Up") {
-                        Task { await controller.setUp(client) }
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 9) {
+                mark(client)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+                Text(client.displayName)
+                Spacer(minLength: 0)
+                if controller.workingClient == client || report == nil {
+                    ProgressView().controlSize(.small)
+                        .accessibilityLabel(controller.workingClient == client ? "Working" : "Checking")
+                } else if let report, blocker == nil {
+                    if report.isInstalled {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 16)).foregroundStyle(.green)
+                            .accessibilityLabel("Connected")
+                    } else if AgentToolClient.setupClients.contains(client) {
+                        let title = report.needsUpdate ? "Update" : "Set Up"
+                        Button { Task { await controller.setUp(client) } } label: {
+                            Text(title).frame(minWidth: 48).foregroundStyle(UsageDetailsView.accent)
+                        }
+                        .disabled(controller.isWorking)
+                        .accessibilityLabel("\(title) \(client.displayName) integration")
                     }
-                    .disabled(controller.isWorking)
+                } else {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .foregroundStyle(.orange).accessibilityLabel("Needs review")
                 }
-            }
-            // A fixed slot keeps the right edge in one column on rows that have nothing to disconnect.
-            Group {
                 if report?.canRemove == true {
                     Menu {
                         Button("Disconnect…", role: .destructive) { removingClient = client }
                     } label: {
-                        SettingsIcon(name: "ellipsis")
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 14, weight: .medium))
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
+                    .frame(width: 26)
+                    .tint(.secondary)
                     .disabled(controller.isWorking)
                     .accessibilityLabel("More for \(client.displayName)")
-                } else {
-                    Color.clear
+                } else if controller.reports.values.contains(where: \.canRemove) {
+                    Color.clear.frame(width: 26, height: 1)
                 }
             }
-            .frame(width: 28, height: 24)
+            if let blocker {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(blocker.message).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !blocker.path.isEmpty {
+                        Text((blocker.path as NSString).abbreviatingWithTildeInPath)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle).help(blocker.path)
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: blocker.path)])
+                        }
+                        .buttonStyle(.link).foregroundStyle(UsageDetailsView.accent)
+                    }
+                }
+                .font(SettingsStyle.note).padding(.leading, 37)
+            } else if let report, report.isInstalled && report.requiresTrustReview {
+                Text("If Codex asks, trust ato? under /hooks.")
+                    .font(SettingsStyle.note).foregroundStyle(.secondary).padding(.leading, 37)
+            }
         }
+        .padding(.horizontal, 13).padding(.vertical, 10)
+        .frame(minHeight: 52)
         .help(details(report))
         .accessibilityElement(children: .contain)
     }
 
-    /// A second line only when there is something to act on.
-    private func detail(_ report: AgentToolsReport?) -> String? {
-        guard let report else { return nil }
-        if let blocker = blocker(report) {
-            return blocker.path.isEmpty
-                ? blocker.message
-                : blocker.message + "\n" + (blocker.path as NSString).abbreviatingWithTildeInPath
+    @ViewBuilder private func mark(_ client: AgentToolClient) -> some View {
+        if let service = client.service {
+            let mark = ServiceMark(service: service)
+            switch service {
+            case .claude:
+                mark.foregroundStyle(SettingsStyle.adaptive(light: 0xC35733, dark: 0xF1916D))
+            case .gemini:
+                mark.foregroundStyle(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
+            default: mark
+            }
+        } else {
+            Image(systemName: "cursorarrow").font(.system(size: 19))
         }
-        return report.isInstalled && report.requiresTrustReview ? "If Codex asks, trust ato? under /hooks." : nil
     }
 
     private func blocker(_ report: AgentToolsReport) -> AgentToolsComponentReport? {
@@ -125,5 +149,28 @@ struct AgentToolsView: View {
             text += "\n" + Self.codexApprovalHint
         }
         return text
+    }
+}
+
+extension AgentToolsController {
+    private var setupReports: [AgentToolsReport] {
+        AgentToolClient.setupClients.compactMap { reports[$0] }
+    }
+
+    var guidance: String {
+        if setupReports.contains(where: { !$0.hasConflict && $0.cli.state == .outdated }) {
+            return "Updating will switch the shared command from another copy of ato? to this one."
+        }
+        return "Warn AI tools when your remaining allowance falls below 20% or 10%."
+    }
+
+    var summary: String {
+        if workingClient != nil { return "Working…" }
+        let clients = setupReports
+        if clients.isEmpty { return "Checking…" }
+        if clients.contains(where: \.hasConflict) { return "Needs review" }
+        if clients.contains(where: \.needsUpdate) { return "Update available" }
+        let count = clients.filter(\.isInstalled).count
+        return count == 0 ? "Set up" : "\(count) connected"
     }
 }

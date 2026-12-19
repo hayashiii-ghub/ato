@@ -92,10 +92,6 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
         return preferredPeriod == .fiveHours ? exhaustedWeeklyWindow ?? headline : headline
     }
 
-    public func isRingBlockedByWeeklyLimit(at date: Date) -> Bool {
-        ringWindow?.id != headline?.id && isCurrent(at: date)
-    }
-
     var exhaustedWeeklyWindow: UsageWindow? {
         guard service == .codex || service == .claude else { return nil }
         // Keep the blocker through its reset until a new reading confirms the allowance.

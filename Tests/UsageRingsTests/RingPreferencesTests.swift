@@ -5,15 +5,16 @@ import UsageCore
 
 @MainActor
 struct RingPreferencesTests {
-    @Test func selectionAndOrderPersistWhileMonitoringIsOff() async throws {
+    @Test func ringOrderPersistsWhileMonitoringIsOff() async throws {
         let name = "RingPreferencesTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let probe = ReadProbe()
         let store = UsageStore(defaults: defaults, fetch: { await probe.fetch($0) }, onPublish: {})
-        store.selectRing(.gemini, at: 0)
-        store.moveRing(from: 2, to: 0)
-        store.selectRing(.codex, at: 1)
+        store.moveRing(from: 2, to: 1)
+        store.moveRing(from: 1, to: 0)
+        store.moveRing(from: 0, to: -1)
+        store.moveRing(from: 3, to: 4)
         let expected: [UsageService] = [.grokBot, .codex, .claude, .gemini]
         #expect(store.ringOrder == expected)
         #expect(store.snapshot.ringOrder == expected)
@@ -65,8 +66,8 @@ struct RingPreferencesTests {
         defer { store.setEnabled(false) }
         let previousRead = Task { await store.refresh() }
         await probe.waitForReads(4)
-        store.selectRing(.gemini, at: 0)
-        store.moveRing(from: 0, to: 3)
+        store.moveRing(from: 0, to: 1)
+        store.moveRing(from: 1, to: 2)
         await probe.releaseBatch()
         await previousRead.value
         #expect(!store.isRefreshing)

@@ -1,0 +1,261 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+import Testing
+import UserNotifications
+import UsageCore
+@testable import UsageRings
+
+@MainActor
+struct SettingsWindowTests {
+    @Test func openingMonitoringDoesNotEnableAccountsOrShowSetupAgain() throws {
+        let suite = "ato.setup.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = UsageStore(defaults: defaults, onPublish: {})
+        let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
+        #expect(navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
+        #expect(navigation.page == .monitoring)
+        #expect(!store.isEnabled && store.needsConsent)
+        navigation.page = nil
+        #expect(!navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
+        #expect(defaults.object(forKey: "usageMonitoringConsentVersion") == nil)
+    }
+
+    @Test func agentMarksMatchTheUsageList() {
+        #expect(AgentToolClient.allCases.compactMap(\.service) == [.codex, .claude, .grokBot, .gemini])
+        #expect(AgentToolClient.cursor.service == nil)
+    }
+
+    @Test func changingCopiesExplainsTheSharedCommandBeforeUpdating() async throws {
+        let fixture = try AgentToolsInstallerTests.Fixture()
+        let other = fixture.root.appendingPathComponent("other.app")
+        try fixture.bundle(other, skill: "bundled skill")
+        try AgentToolsInstaller(appURL: other, homeURL: fixture.home).install(client: .codex)
+        let tools = AgentToolsController(installer: fixture.installer)
+        await tools.refresh()
+        #expect(tools.guidance.contains("another copy"))
+        await tools.setUp(.codex)
+        #expect(tools.reports[.codex]?.isInstalled == true)
+        #expect(!tools.guidance.contains("another copy"))
+    }
+
+    @Test func keyboardNavigationAndEdgePlacement() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["SETTINGS_TEST_RENDER"] else { return }
+        _ = NSApplication.shared
+        let suite = "settings.test.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let updates = AppUpdateController()
+        let title = "ato?"
+        let panel = UsagePanelState(defaults: defaults)
+        let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
+        panel.showsSettings = true
+        let store = UsageStore(defaults: defaults, onPublish: {})
+        let notifications = UsageNotificationController(defaults: defaults, client: Client())
+        let fixture = try AgentToolsInstallerTests.Fixture()
+        let tools = AgentToolsController(installer: fixture.installer)
+        let controller = PanelController(title: title) { close in
+            UsageDetailsView(store: store, panel: panel, updateController: updates, notifications: notifications,
+                             agentTools: tools, navigation: navigation, onClose: close).defaultAppStorage(defaults)
+        }
+        controller.show()
+        let window = try #require(NSApp.windows.first { $0.delegate === controller })
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        window.appearance = NSAppearance(named: .aqua)
+        func settle() async throws {
+            try await Task.sleep(for: .milliseconds(200))
+            host.layoutSubtreeIfNeeded()
+        }
+        func render(_ name: String) throws {
+            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            let data = try #require(bitmap.representation(using: .png, properties: [:]))
+            try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("ato-\(name).png"))
+        }
+        func press(_ code: Int) async throws {
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero,
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(code)))
+            window.sendEvent(event)
+            try await settle()
+        }
+        try await settle()
+        let screen = try #require(window.screen).visibleFrame
+        #expect(navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
+        try await settle()
+        #expect(window.frame.width == 698 && !store.isEnabled)
+        try render("first-setup")
+        try await press(kVK_Escape)
+        #expect(window.frame.size == CGSize(width: 342, height: 400))
+        window.setFrameOrigin(CGPoint(x: screen.minX + 36, y: window.frame.minY))
+        let home = window.frame
+        try render("home")
+        for (index, page) in UsageDetailsView.Details.allCases.enumerated() {
+            try await press(kVK_DownArrow)
+            #expect(window.frame.size == CGSize(width: 698, height: 400))
+            #expect(window.frame.minX == home.minX)
+            try render("detail-\(index)")
+            if page == .about {
+                updates.showDownloadInitiated {}
+                updates.showDownloadDidReceiveExpectedContentLength(100)
+                updates.showDownloadDidReceiveData(ofLength: 62)
+                try await settle()
+                try render("download")
+                updates.dismissUpdateInstallation()
+            }
+            if page == .tools {
+                for client in AgentToolClient.allCases where client != .cursor {
+                    try fixture.installer.install(client: client)
+                }
+                await tools.refresh()
+                try await settle()
+                #expect(tools.summary == "4 connected")
+                try render("tools-connected")
+                window.appearance = NSAppearance(named: .darkAqua)
+                try fixture.bundle(fixture.app, skill: "updated skill")
+                await tools.refresh()
+                try await settle()
+                #expect(tools.summary == "Update available")
+                try render("tools-dark")
+                try fixture.write(".claude/skills/usage-rings-budget/SKILL.md", "user edit")
+                await tools.refresh()
+                try await settle()
+                #expect(tools.summary == "Needs review")
+                try render("tools-review")
+                window.appearance = NSAppearance(named: .aqua)
+            }
+        }
+        try await press(kVK_Escape)
+        #expect(window.frame == home)
+        window.setFrameOrigin(CGPoint(x: screen.maxX - 362, y: home.minY))
+        let right = window.frame
+        window.appearance = NSAppearance(named: .darkAqua)
+        try await press(kVK_DownArrow)
+        #expect(window.frame.maxX == right.maxX)
+        #expect(window.frame.minX < right.minX)
+        try render("left")
+        try await press(kVK_UpArrow)
+        #expect(window.frame == right)
+        try await press(kVK_Escape)
+        #expect(!panel.showsSettings)
+        #expect(window.frame == right)
+        #expect(!store.isEnabled)
+        try await press(kVK_DownArrow)
+        #expect(window.frame == right && store.needsConsent)
+        try render("consent")
+    }
+
+    @Test func usageTableKeepsPeriodsAndMissingReadingsDistinct() {
+        let date = Date()
+        let weekly = UsageWindow(id: "weekly", title: "Week", usedPercent: 27, resetsAt: nil, period: .week)
+        let monthly = UsageWindow(id: "individual", title: "Month", usedPercent: 42, resetsAt: nil)
+        let grok = ServiceUsage(service: .grokBot, state: .ready, windows: [weekly], updatedAt: date)
+        let codex = ServiceUsage(service: .codex, state: .ready, windows: [monthly], updatedAt: date)
+        let regular = UsageTable(snapshot: UsageSnapshot(services: [grok]), date: date)
+        #expect(!regular.inlinePeriods)
+        #expect(regular.columns[.grokBot]?.first?.remaining == 73)
+        let mixed = UsageSnapshot(services: [grok, codex])
+        #expect(UsageTable(snapshot: mixed, date: date).inlinePeriods)
+        let expired = UsageTable(snapshot: mixed, date: date.addingTimeInterval(UsageSnapshot.maximumAge))
+        #expect(expired.columns[.codex]?.first?.title == "Month")
+        #expect(expired.columns[.codex]?.first?.remaining == nil)
+        #expect(expired.columns[.grokBot]?.first?.period == .week)
+        #expect(expired.columns[.grokBot]?.first?.remaining == nil)
+    }
+
+    @Test func usageAndSettingsShareTheSamePanel() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["SETTINGS_TEST_RENDER"] else { return }
+        _ = NSApplication.shared
+        let suite = "usage.test.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(2, forKey: "usageMonitoringConsentVersion")
+        defaults.set(true, forKey: "usageMonitoringEnabled")
+        let panel = UsagePanelState(defaults: defaults)
+        let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
+        let store = UsageStore(defaults: defaults, fetch: { service in
+            let now = Date()
+            let week = UsageWindow(id: service == .gemini ? "gemini-weekly" : "seven_day",
+                                   title: "Week", usedPercent: 23,
+                                   resetsAt: now.addingTimeInterval(456000), period: .week)
+            let short = UsageWindow(id: service == .gemini ? "gemini-5h" : "five_hour",
+                                    title: "5 hours", usedPercent: 83,
+                                    resetsAt: now.addingTimeInterval(11000), period: .fiveHours)
+            return ServiceUsage(service: service, state: .ready, windows: service == .grokBot ? [week] : [short, week],
+                                updatedAt: service == .claude ? now.addingTimeInterval(-1800) : now)
+        }, onPublish: {})
+        await store.refresh()
+        let updates = AppUpdateController()
+        let sound = UsageNotificationController(defaults: defaults, client: Client())
+        let root = URL(fileURLWithPath: folder)
+        let tools = AgentToolsController(installer: AgentToolsInstaller(appURL: root, homeURL: root))
+        let controller = PanelController(title: "ato?") { close in
+            UsageDetailsView(store: store, panel: panel, updateController: updates, notifications: sound,
+                             agentTools: tools, navigation: navigation, onClose: close).defaultAppStorage(defaults)
+        }
+        let display = try #require(NSScreen.main)
+        let button = NSRect(x: display.visibleFrame.minX + 220, y: display.visibleFrame.maxY, width: 24, height: 24)
+        controller.toggleMenu(below: button, on: display)
+        let window = try #require(NSApp.windows.first { $0.delegate === controller })
+        defer { controller.closeMenu() }
+        let host = try #require(window.contentView)
+        func render(_ name: String) throws {
+            host.layoutSubtreeIfNeeded()
+            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            let png = try #require(bitmap.representation(using: .png, properties: [:]))
+            try png.write(to: root.appendingPathComponent("ato-\(name).png"))
+        }
+        func press(_ code: Int) async throws {
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero,
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(code)))
+            window.sendEvent(event)
+            try await Task.sleep(for: .milliseconds(180))
+        }
+        try await Task.sleep(for: .milliseconds(220))
+        let screen = try #require(window.screen).visibleFrame
+        let home = window.frame
+        #expect(home.midX == button.midX && home.maxY == button.minY - 4)
+        #expect(window.styleMask.contains(.nonactivatingPanel))
+        #expect(home.size == CGSize(width: 342, height: 400))
+        try render("usage")
+        try await press(kVK_DownArrow)
+        #expect(window.frame.size == CGSize(width: 698, height: 400))
+        #expect(window.frame.minX == home.minX)
+        try render("usage-detail")
+        try await press(kVK_DownArrow)
+        try render("usage-stale")
+        panel.showsSettings = true
+        try await Task.sleep(for: .milliseconds(220))
+        #expect(window.frame == home)
+        try await press(kVK_Escape)
+        #expect(!panel.showsSettings && window.frame == home)
+        window.setFrameOrigin(CGPoint(x: screen.maxX - 366, y: home.minY))
+        let right = window.frame
+        try await press(kVK_DownArrow)
+        #expect(window.frame.maxX == right.maxX && window.frame.width == 698)
+        try await press(kVK_Escape)
+        #expect(window.frame == right)
+        try await press(kVK_Escape)
+        #expect(!window.isVisible)
+        controller.toggleMenu(below: button, on: display)
+        let reopened = try #require(NSApp.windows.first { $0.delegate === controller })
+        try await Task.sleep(for: .milliseconds(180))
+        #expect(reopened.isVisible && reopened.frame == home)
+        controller.toggleMenu(below: button, on: display)
+        #expect(!reopened.isVisible)
+        #expect(!NSApp.windows.contains { $0.delegate === controller })
+    }
+
+    @MainActor
+    private final class Client: UsageNotificationClient {
+        var onOpen: (() -> Void)?
+        func authorizationStatus() async -> UNAuthorizationStatus { .notDetermined }
+        func requestAuthorization() async throws -> Bool { false }
+        func add(_ request: UNNotificationRequest) async throws {}
+        func removePending() {}
+    }
+}

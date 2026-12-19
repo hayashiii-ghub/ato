@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct UsageRingView: View {
+    @Environment(\.colorScheme) private var scheme
     public let usage: ServiceUsage
     public let date: Date
     public let size: CGFloat
@@ -20,7 +21,7 @@ public struct UsageRingView: View {
                 arcs(for: values)
                     .padding(size * 0.055)
                 ServiceMark(service: usage.service)
-                    .foregroundStyle(values.hasReading ? .primary : .secondary)
+                    .foregroundStyle(markColor(hasReading: values.hasReading))
                     .frame(width: size * 0.57, height: size * 0.57)
             }
             .frame(width: size, height: size)
@@ -35,13 +36,17 @@ public struct UsageRingView: View {
         .accessibilityHint(usage.isFiveHourArcBlocked(at: date) ? "Weekly usage limit reached." : "")
     }
 
+    private func markColor(hasReading: Bool) -> Color {
+        if scheme == .dark { return .white.opacity(hasReading ? 0.94 : 0.54) }
+        return hasReading ? .primary : .secondary
+    }
+
     @ViewBuilder
     private func arcs(for values: UsageRingValues) -> some View {
         switch values {
         case let .split(top, bottom):
             UsageArc(remaining: top.remaining, fraction: 156.0 / 360, rotation: 192, width: size * 0.09)
-            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12, width: size * 0.09)
-                .scaleEffect(x: -1, y: 1)
+            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12, width: size * 0.09, mirrored: true)
         case let .single(reading):
             UsageArc(remaining: reading.remaining, fraction: 1, rotation: -90, width: size * 0.09)
         case .unknown:
@@ -76,13 +81,20 @@ public enum UsageLevel {
         self = remaining <= 10 ? .critical : remaining <= 20 ? .low : .normal
     }
 
-    var arcColor: Color {
+    func arcGradient(in scheme: ColorScheme) -> LinearGradient {
+        let colors: [Color]
         switch self {
-        case .unavailable: .clear
-        case .critical: .red
-        case .low: .yellow
-        case .normal: .green
+        case .unavailable: colors = [.clear]
+        case .critical: colors = [.red.mix(with: .white, by: 0.2), .red, .red.mix(with: .black, by: 0.14)]
+        case .low: colors = [.yellow, .yellow.mix(with: .orange, by: 0.24), .orange]
+        case .normal:
+            colors = scheme == .dark
+                ? [Color(red: 0.45, green: 0.93, blue: 0.65), Color(red: 0.25, green: 0.86, blue: 0.51),
+                   Color(red: 0.13, green: 0.72, blue: 0.40)]
+                : [Color(red: 0.29, green: 0.79, blue: 0.51), Color(red: 0.12, green: 0.71, blue: 0.40),
+                   Color(red: 0.06, green: 0.60, blue: 0.33)]
         }
+        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     public func textColor(in scheme: ColorScheme) -> Color {
@@ -98,22 +110,36 @@ public enum UsageLevel {
 }
 
 private struct UsageArc: View {
+    @Environment(\.colorScheme) private var scheme
     let remaining: Double?
     let fraction: CGFloat
     let rotation: Double
     let width: CGFloat
+    var mirrored = false
+
+    // Rotate the path before stroking so the light falls from the same side on both arcs.
+    private func arc(_ progress: CGFloat) -> some Shape {
+        Circle().trim(from: 0, to: fraction * progress)
+            .rotation(.degrees(rotation))
+            .scale(x: mirrored ? -1 : 1, y: 1)
+    }
 
     var body: some View {
         let stroke = StrokeStyle(lineWidth: width, lineCap: .round)
+        let track = Color.primary.opacity(remaining == nil ? 0.11 : 0.16)
         ZStack {
-            Circle().trim(from: 0, to: fraction)
-                .stroke(.primary.opacity(remaining == nil ? 0.10 : 0.14), style: stroke)
+            arc(1)
+                .stroke(LinearGradient(colors: [track, track.opacity(0.68)], startPoint: .top, endPoint: .bottom),
+                        style: stroke)
             if let remaining, remaining > 0 {
-                Circle().trim(from: 0, to: fraction * CGFloat(remaining / 100))
-                    .stroke(UsageLevel(remaining: remaining).arcColor, style: stroke)
+                let fill = arc(CGFloat(remaining / 100))
+                fill.stroke(UsageLevel(remaining: remaining).arcGradient(in: scheme), style: stroke)
+                fill.stroke(LinearGradient(colors: [.white.opacity(0.52), .white.opacity(0.08)],
+                                           startPoint: .top, endPoint: .bottom),
+                            style: StrokeStyle(lineWidth: width * 0.13, lineCap: .round))
+                    .padding(-width * 0.33)
             }
         }
-        .rotationEffect(.degrees(rotation))
     }
 }
 
@@ -174,68 +200,5 @@ extension UsageRingValues.Reading {
             default: return "?"
             }
         }
-    }
-}
-
-public struct UsageRingReadout: View {
-    private let values: UsageRingValues
-
-    public init(values: UsageRingValues) { self.values = values }
-
-    public var body: some View {
-        if values.hasReading {
-            VStack(alignment: .trailing, spacing: 2) {
-                switch values {
-                case let .split(top, bottom):
-                    row(top)
-                    row(bottom)
-                case let .single(reading):
-                    if let remaining = reading.remaining {
-                        ViewThatFits(in: .horizontal) {
-                            row(reading).fixedSize(horizontal: true, vertical: false)
-                            VStack(spacing: 0) {
-                                percentage(remaining)
-                                label(reading.title)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                case .unknown:
-                    EmptyView()
-                }
-            }
-            .font(.system(size: 11, weight: .medium))
-            .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder
-    private func row(_ reading: UsageRingValues.Reading) -> some View {
-        if let remaining = reading.remaining {
-            HStack(spacing: 4) {
-                label(reading.title)
-                percentage(remaining)
-                    .layoutPriority(1)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(reading.title)
-            .accessibilityValue("\(Int(remaining.rounded())) percent remaining")
-        } else {
-            Color.clear
-                .frame(width: 0, height: 13.2)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func label(_ title: String) -> some View {
-        Text(title)
-            .foregroundStyle(.secondary)
-            .minimumScaleFactor(0.8)
-    }
-
-    private func percentage(_ remaining: Double) -> some View {
-        Text("\(Int(remaining.rounded()))%")
-            .monospacedDigit()
-            .minimumScaleFactor(0.8)
     }
 }
