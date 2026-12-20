@@ -53,12 +53,14 @@ public struct UsageRingView: View {
     private func arcs(for values: UsageRingValues) -> some View {
         switch values {
         case let .split(top, bottom):
-            UsageArc(remaining: top.remaining, fraction: 156.0 / 360, rotation: 192, width: size * 0.09)
-            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12, width: size * 0.09, mirrored: true)
+            UsageArc(remaining: top.remaining, fraction: 156.0 / 360, rotation: 192,
+                     width: size * 0.09, isWidget: isWidget)
+            UsageArc(remaining: bottom.remaining, fraction: 156.0 / 360, rotation: 12,
+                     width: size * 0.09, isWidget: isWidget, mirrored: true)
         case let .single(reading):
-            UsageArc(remaining: reading.remaining, fraction: 1, rotation: -90, width: size * 0.09)
+            UsageArc(remaining: reading.remaining, fraction: 1, rotation: -90, width: size * 0.09, isWidget: isWidget)
         case .unknown:
-            UsageArc(remaining: nil, fraction: 1, rotation: -90, width: size * 0.09)
+            UsageArc(remaining: nil, fraction: 1, rotation: -90, width: size * 0.09, isWidget: isWidget)
         }
     }
 
@@ -123,6 +125,7 @@ private struct UsageArc: View {
     let fraction: CGFloat
     let rotation: Double
     let width: CGFloat
+    let isWidget: Bool
     var mirrored = false
 
     // Rotate the path before stroking so the light falls from the same side on both arcs.
@@ -141,11 +144,16 @@ private struct UsageArc: View {
                         style: stroke)
             if let remaining, remaining > 0 {
                 let fill = arc(CGFloat(remaining / 100))
-                fill.stroke(UsageLevel(remaining: remaining).arcGradient(in: scheme), style: stroke)
-                fill.stroke(LinearGradient(colors: [.white.opacity(0.52), .white.opacity(0.08)],
-                                           startPoint: .top, endPoint: .bottom),
-                            style: StrokeStyle(lineWidth: width * 0.13, lineCap: .round))
-                    .padding(-width * 0.33)
+                let level = UsageLevel(remaining: remaining)
+                if isWidget && level == .normal {
+                    fill.stroke(Color.green, style: stroke)
+                } else {
+                    fill.stroke(level.arcGradient(in: scheme), style: stroke)
+                    fill.stroke(LinearGradient(colors: [.white.opacity(0.52), .white.opacity(0.08)],
+                                               startPoint: .top, endPoint: .bottom),
+                                style: StrokeStyle(lineWidth: width * 0.13, lineCap: .round))
+                        .padding(-width * 0.33)
+                }
             }
         }
     }

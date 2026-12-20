@@ -4,6 +4,34 @@ import Testing
 @testable import UsageCore
 
 struct RingLayoutTests {
+    @MainActor @Test(arguments: [ColorScheme.light, .dark], [true, false])
+    func widgetUsesSolidSystemGreen(scheme: ColorScheme, compact: Bool) throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let week = UsageWindow(id: "subscription", title: "Week", usedPercent: 0, resetsAt: nil, period: .week)
+        let short = UsageWindow(id: "primary", title: "5 hours", usedPercent: 0, resetsAt: nil, period: .fiveHours)
+        let snapshot = UsageSnapshot(services: [
+            ServiceUsage(service: .grokBot, state: .ready, windows: [week], updatedAt: now),
+            ServiceUsage(service: .codex, state: .ready, windows: [short, week], updatedAt: now)
+        ], ringOrder: [.grokBot, .codex, .claude, .gemini])
+        let view = HStack(spacing: 0) {
+            UsageRingsView(snapshot: snapshot, date: now, compact: compact)
+                .frame(width: compact ? 142 : 304, height: compact ? 142 : 116)
+            Color.green.frame(width: 12)
+        }
+        .background(.background)
+        .environment(\.colorScheme, scheme)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 4
+        let pixels = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        let green = try #require(pixels.colorAt(x: pixels.pixelsWide - 24, y: 128))
+        // Sample both halves and the former highlight just inside the outer edge of each 64 pt ring.
+        for x in [32, compact ? 110 : 112] {
+            for y in [6, 14, 241, 249] {
+                #expect(pixels.colorAt(x: x * 4, y: y) == green)
+            }
+        }
+    }
+
     @MainActor @Test func widgetMarksMatchTheReadoutColor() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let week = UsageWindow(id: "subscription", title: "Week", usedPercent: 40, resetsAt: nil, period: .week)
