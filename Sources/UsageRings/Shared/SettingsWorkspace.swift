@@ -170,7 +170,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
             }
             HStack {
                 Link(destination: helpURL) { Image(systemName: "questionmark.circle") }
-                    .buttonStyle(ClipIconButton(iconSize: 17))
+                    .buttonStyle(ClipIconButton(iconSize: 18))
                     .accessibilityLabel("Help").help("Help")
                 Spacer()
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
