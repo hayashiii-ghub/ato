@@ -37,9 +37,7 @@
   min-height: 34px;
   padding: 0 13px;
   cursor: pointer;
-  transition:
-    color 180ms ease,
-    background 180ms ease;
+  transition: background 180ms ease;
 }
 .previewControls .tool {
   border: 1px solid var(--line);
@@ -58,11 +56,11 @@
 }
 .segmented [aria-pressed="true"] {
   color: var(--fg);
-  background: #ffffff14;
+  background: var(--segment-selected);
 }
 .previewControls :is(button, .tool):hover {
   color: var(--fg);
-  background-color: #ffffff0d;
+  background-color: var(--hover);
 }
 .demoNote {
   text-align: center;
@@ -136,6 +134,7 @@
   --critical: #b81f24;
   background: linear-gradient(155deg, #fff, #eeeef0);
   color: #161916;
+  box-shadow: inset 0 0 0 1px #16161926;
 }
 [data-widget="medium"] {
   width: 100%;
@@ -164,7 +163,7 @@
   font: inherit;
 }
 .slot:has(:focus-visible) .ring-wrap {
-  outline: 2px solid var(--accent);
+  outline: 2px solid currentColor;
   outline-offset: 4px;
 }
 .ring-wrap {

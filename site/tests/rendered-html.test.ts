@@ -82,6 +82,9 @@ for (const language of ["en", "ja"] as const) {
 test("ships the English widget and sample values in the initial HTML", () => {
   const html = text(resolve(output, "index.html"));
   expect(html).toContain('<html lang="en">');
+  expect(html).toContain('<meta name="color-scheme" content="light dark">');
+  for (const mode of ["light", "dark"])
+    expect(html).toContain(`name="theme-color" media="(prefers-color-scheme: ${mode})"`);
   expect(html.match(/class="ring-unit"/g)).toHaveLength(4);
   expect(html.match(/class="ring-percent\b/g)).toHaveLength(7);
   expect(html).toContain('class="ring-percent is-low">18%');
