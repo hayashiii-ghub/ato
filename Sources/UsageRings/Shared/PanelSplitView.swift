@@ -38,6 +38,7 @@ private struct PreviewMarker: PreferenceKey {
 struct ClipPanel: ViewModifier {
     var marker: CGFloat?
     var pointsRight = false
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -49,6 +50,7 @@ struct ClipPanel: ViewModifier {
                 // Disabling hit testing on the material lets WindowServer route clicks to the app behind the panel.
                 Group {
                     if reduceTransparency { shape.fill(Color(nsColor: .windowBackgroundColor)) }
+                    else if scheme == .light { shape.fill(.background) }
                     else { shape.fill(.regularMaterial) }
                 }
                 .overlay { shape.stroke(.primary.opacity(contrast == .increased ? 0.35 : 0.15), lineWidth: 1) }
