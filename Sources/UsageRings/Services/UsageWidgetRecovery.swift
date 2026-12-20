@@ -94,7 +94,12 @@ final class UsageWidgetRecovery {
                 let exitDeadline = min(deadline, clock.now.advanced(by: exitTimeout))
                 var didExit = false
                 while clock.now < exitDeadline {
-                    if try await client.inspect(pid) != candidate { didExit = true; break }
+                    do {
+                        if try await client.inspect(pid) != candidate { didExit = true; break }
+                    } catch WidgetRecoveryFailure.invalidOutput, WidgetRecoveryFailure.commandFailed {
+                        // ps can lose the executable path (e.g. <defunct>) while the process exits.
+                        // Only a subsequent successful inspection can confirm the old widget is gone.
+                    }
                     try await Task.sleep(for: .milliseconds(25))
                 }
                 guard didExit else { throw WidgetRecoveryFailure.timedOut }
@@ -104,7 +109,8 @@ final class UsageWidgetRecovery {
             history[installationKey] = build
             defaults.set(history, forKey: Self.historyKey)
         } catch {
-            Self.log.warning("Widget update recovery did not complete; it will retry on the next launch.")
+            let reason = (error as? WidgetRecoveryFailure).map { String(describing: $0) } ?? "unknown"
+            Self.log.warning("Widget update recovery did not complete (\(reason, privacy: .public)). Will retry on the next launch.")
         }
     }
 
@@ -113,7 +119,7 @@ final class UsageWidgetRecovery {
     }
 }
 
-private enum WidgetRecoveryFailure: Error { case commandFailed, invalidOutput, timedOut, terminationFailed }
+enum WidgetRecoveryFailure: Error { case commandFailed, invalidOutput, timedOut, terminationFailed }
 
 private struct SystemUsageWidgetRecoveryClient: UsageWidgetRecoveryClient {
     func candidatePIDs() async throws -> [pid_t] {
