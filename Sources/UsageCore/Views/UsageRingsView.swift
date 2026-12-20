@@ -13,7 +13,7 @@ public struct UsageRingsView: View {
 
     public var body: some View {
         UsageRingsLayout(ringOrder: snapshot.ringOrder, compact: compact) { service, size in
-            UsageRingView(usage: snapshot.usage(for: service), date: date, size: size, compact: compact)
+            UsageRingView(usage: snapshot.usage(for: service), date: date, size: size, compact: compact, isWidget: true)
         }
     }
 }

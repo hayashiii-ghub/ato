@@ -1,8 +1,38 @@
-import Foundation
+import AppKit
+import SwiftUI
 import Testing
 @testable import UsageCore
 
 struct RingLayoutTests {
+    @MainActor @Test func widgetMarksMatchTheReadoutColor() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let week = UsageWindow(id: "subscription", title: "Week", usedPercent: 40, resetsAt: nil, period: .week)
+        let usage = ServiceUsage(service: .grokBot, state: .ready, windows: [week], updatedAt: now)
+        let snapshot = UsageSnapshot(services: [usage], ringOrder: [.grokBot, .codex, .claude, .gemini])
+        for scheme in [ColorScheme.light, .dark] {
+            for compact in [true, false] {
+                for expired in [false, true] {
+                    let date = expired ? now.addingTimeInterval(1800) : now
+                    let level = UsageLevel(remaining: expired ? nil : 60)
+                    let view = HStack(spacing: 0) {
+                        UsageRingsView(snapshot: snapshot, date: date, compact: compact)
+                            .frame(width: compact ? 142 : 304, height: compact ? 142 : 116)
+                        level.textColor(in: scheme).frame(width: 12)
+                    }
+                    .background(.background)
+                    .environment(\.colorScheme, scheme)
+                    let renderer = ImageRenderer(content: view)
+                    renderer.scale = 2
+                    let pixels = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+                    // Both layouts start with a 64 pt ring. Sample the solid part below Grok's eyes.
+                    let logo = try #require(pixels.colorAt(x: 64, y: 76))
+                    let label = try #require(pixels.colorAt(x: pixels.pixelsWide - 12, y: 76))
+                    #expect(logo == label, "scheme=\(scheme), compact=\(compact), expired=\(expired)")
+                }
+            }
+        }
+    }
+
     @Test func usageColorsSeparateMissingAndEmptyValuesAtTheDisplayThresholds() {
         #expect(UsageLevel(remaining: nil) == .unavailable)
         #expect(UsageLevel(remaining: 0) == .critical)

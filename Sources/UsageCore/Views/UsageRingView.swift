@@ -6,12 +6,14 @@ public struct UsageRingView: View {
     public let date: Date
     public let size: CGFloat
     public let compact: Bool
+    private let isWidget: Bool
 
-    public init(usage: ServiceUsage, date: Date, size: CGFloat, compact: Bool = false) {
+    public init(usage: ServiceUsage, date: Date, size: CGFloat, compact: Bool = false, isWidget: Bool = false) {
         self.usage = usage
         self.date = date
         self.size = size
         self.compact = compact
+        self.isWidget = isWidget
     }
 
     public var body: some View {
@@ -20,8 +22,7 @@ public struct UsageRingView: View {
             ZStack {
                 arcs(for: values)
                     .padding(size * 0.055)
-                ServiceMark(service: usage.service)
-                    .foregroundStyle(markColor(hasReading: values.hasReading))
+                mark(hasReading: values.hasReading)
                     .frame(width: size * 0.57, height: size * 0.57)
             }
             .frame(width: size, height: size)
@@ -36,9 +37,16 @@ public struct UsageRingView: View {
         .accessibilityHint(usage.isFiveHourArcBlocked(at: date) ? "Weekly usage limit reached." : "")
     }
 
-    private func markColor(hasReading: Bool) -> Color {
-        if scheme == .dark { return .white.opacity(hasReading ? 0.94 : 0.54) }
-        return hasReading ? .primary : .secondary
+    @ViewBuilder
+    private func mark(hasReading: Bool) -> some View {
+        let logo = ServiceMark(service: usage.service)
+        let color = hasReading ? Color.primary : .secondary
+        if isWidget {
+            // A translucent template tint can apply the label's opacity twice in dark widgets.
+            color.mask { logo.foregroundStyle(.white) }
+        } else {
+            logo.foregroundStyle(scheme == .dark ? .white.opacity(hasReading ? 0.94 : 0.54) : color)
+        }
     }
 
     @ViewBuilder
