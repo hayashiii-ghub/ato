@@ -9,6 +9,20 @@ import "./styles/preview.css";
 const preview = { ...defaultPreviewState, providers: [...demoProviders] };
 bindLanguage((next) => renderPage(next, preview));
 
+function setPreviewLight(light: boolean) {
+  preview.light = light;
+  document.getElementById("widget-preview")!.classList.toggle("preview-light", light);
+  const button = document.getElementById("appearance")!;
+  const copy = siteCopy[language];
+  button.title = light ? copy.darkPreview : copy.lightPreview;
+  button.setAttribute("aria-label", button.title);
+  button.setAttribute("aria-pressed", String(light));
+}
+
+const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+setPreviewLight(systemLight.matches);
+systemLight.addEventListener("change", ({ matches }) => setPreviewLight(matches));
+
 function updatePreview() {
   const root = document.querySelector<HTMLElement>("#widget-preview")!;
   const widget = root.querySelector<HTMLElement>("[data-widget]")!;
@@ -54,12 +68,7 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const { size, demoState } = button.dataset;
   if (button.id === "appearance") {
-    preview.light = !preview.light;
-    document.getElementById("widget-preview")!.classList.toggle("preview-light", preview.light);
-    const copy = siteCopy[language];
-    button.title = preview.light ? copy.darkPreview : copy.lightPreview;
-    button.setAttribute("aria-label", button.title);
-    button.setAttribute("aria-pressed", String(preview.light));
+    setPreviewLight(!preview.light);
     return;
   }
   if (size === "small" || size === "medium") preview.size = size;

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PreferenceGroup<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
     let title: String?
     let content: Content
 
@@ -25,7 +26,11 @@ struct PreferenceGroup<Content: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+                if scheme == .light { shape.fill(.background.secondary) }
+                else { shape.fill(Color.primary.opacity(0.055)) }
+            }
         }
     }
 }
