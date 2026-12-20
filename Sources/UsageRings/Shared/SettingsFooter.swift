@@ -1,86 +1,58 @@
 // Mirrored by hand in cc:, ato? and nee. Keep the three Shared directories identical.
 import SwiftUI
 
-struct SettingsFooter: View {
-    @ObservedObject var updates: AppUpdateController
+struct SettingsActionButton: ButtonStyle {
+    var primary = false
+    @Environment(\.isEnabled) private var enabled
 
-    var body: some View {
-        // Keep a measurable zero-height view so the window shrinks when an update ends.
-        VStack(spacing: 0) {
-            switch updates.status {
-            case .idle:
-                EmptyView()
-            case let .message(text, isError):
-                SettingsNote(text, isWarning: isError)
-            case .checking:
-                bar {
-                    ProgressView().controlSize(.small)
-                    Text("Checking…")
-                    Spacer(minLength: 4)
-                    action("Cancel", perform: updates.cancel)
-                }
-            case .askingPermission:
-                bar {
-                    Text("Check for updates automatically?")
-                    Spacer(minLength: 4)
-                    action("No") { updates.allowAutomaticChecks(false) }
-                    action("Yes", isPrimary: true) { updates.allowAutomaticChecks(true) }
-                }
-            case let .available(version, info, informationOnly):
-                bar {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("\(version) is available")
-                        if let info, !informationOnly {
-                            Link("What’s new", destination: info)
-                                .font(SettingsStyle.caption)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    action("Later", perform: updates.later)
-                    action(informationOnly ? "Learn More" : "Install", isPrimary: true, perform: updates.install)
-                }
-            case let .downloading(fraction):
-                bar {
-                    Text("Downloading…")
-                    ProgressView(value: fraction)
-                    action("Cancel", perform: updates.cancel)
-                }
-            case let .preparing(fraction):
-                bar {
-                    Text("Preparing…")
-                    ProgressView(value: fraction)
-                }
-            case .readyToInstall:
-                bar {
-                    Text("Ready to install")
-                    Spacer(minLength: 4)
-                    action("Later", perform: updates.later)
-                    action("Relaunch", isPrimary: true, perform: updates.install)
-                }
-            case .installing:
-                bar {
-                    ProgressView().controlSize(.small)
-                    Text("Installing…")
-                    Spacer(minLength: 4)
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(SettingsStyle.note.weight(.semibold))
+            .fixedSize()
+            .padding(.horizontal, 11).frame(minHeight: 30)
+            .background {
+                if primary {
+                    RoundedRectangle(cornerRadius: 9).fill(.tint)
+                } else {
+                    RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.08))
                 }
             }
-        }
+            .foregroundStyle(primary ? SettingsStyle.adaptive(light: 0xFFFFFF, dark: 0x101419) : Color.primary)
+            .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.65 : 1)
     }
+}
 
-    @ViewBuilder private func bar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        Divider()
-        HStack(spacing: 8, content: content)
-            .padding(.leading, 16)
-            .padding(.trailing, 10)
-            .frame(height: 48)
-    }
+struct SetupIntro: View {
+    let title: String
+    let detail: String
 
-    private func action(_ title: String, isPrimary: Bool = false, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Text(title)
-                .foregroundStyle(isPrimary ? Color.white : Color.primary)
-                .glassControlLabel(width: 84, tint: isPrimary ? .accentColor : nil)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.system(size: 15, weight: .semibold))
+            Text(detail).font(SettingsStyle.body).foregroundStyle(.secondary).lineSpacing(2)
         }
-        .buttonStyle(.plain)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12)
+    }
+}
+
+struct SetupFooter: View {
+    let dismiss: () -> Void
+    var actionTitle: String?
+    var action: (() -> Void)?
+    var isBusy = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Spacer(minLength: 0)
+            if let actionTitle, let action {
+                Button("Not Now", action: dismiss).buttonStyle(SettingsActionButton())
+                Button(actionTitle, action: action).buttonStyle(SettingsActionButton(primary: true))
+            } else {
+                Button("Done", action: dismiss).buttonStyle(SettingsActionButton(primary: true))
+            }
+        }
+        .disabled(isBusy)
+        .padding(.horizontal, 6)
     }
 }

@@ -23,9 +23,9 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     private let updateController = AppUpdateController()
     private let widgetRecovery = UsageWidgetRecovery()
     private let panelState = UsagePanelState()
+    private let navigation = SettingsNavigation<UsageDetailsView.Details>()
     private var menuBarObservation: AnyCancellable?
     private var statusItem: NSStatusItem?
-    private lazy var usagePopup = MenuBarUsageController(store: store)
     private lazy var statusMenu = StatusMenu(appName: "ato?", helpURL: UsageDetailsView.helpURL) { [weak self] in
         self?.panelState.showsSettings = true
         self?.showWindow()
@@ -34,36 +34,45 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     private let agentTools = AgentToolsController()
     private lazy var window = PanelController(
         title: "ato?",
-        size: NSSize(width: 400, height: 395),
-        onClose: { [unowned self] in updateController.clearResult() }
+        onClose: { [unowned self] in
+            navigation.page = nil
+            updateController.clearResult()
+        }
     ) { [unowned self] close in
         UsageDetailsView(store: store, panel: panelState, updateController: updateController, notifications: notifications,
-                         agentTools: agentTools, onClose: close)
+                         agentTools: agentTools, navigation: navigation, onClose: close)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBarObservation = panelState.$showsMenuBarIcon.removeDuplicates().sink { [weak self] visible in
             self?.setMenuBarVisible(visible)
         }
-        updateController.onNeedsAttention = { [weak self] in self?.showWindow() }
+        updateController.onNeedsAttention = { [weak self] in
+            self?.navigation.page = .about
+            self?.panelState.showsSettings = true
+            self?.window.showForUpdate()
+        }
         updateController.start()
         store.startIfEnabled()
-        if !LaunchAtLogin.wasLaunchedAtLogin { showWindow() }
+        if !LaunchAtLogin.wasLaunchedAtLogin {
+            if navigation.showSetupOnce(.monitoring, needed: store.needsConsent) {
+                panelState.showsSettings = true
+            }
+            showWindow()
+        }
         Task { await widgetRecovery.recoverIfNeeded() }
     }
 
     private func showWindow() {
-        usagePopup.hide()
         window.show()
     }
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {
-        usagePopup.hide()
+        window.closeMenu()
     }
 
     private func setMenuBarVisible(_ visible: Bool) {
         if !visible {
-            usagePopup.hide()
             if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
             statusItem = nil
             return
@@ -73,7 +82,7 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
         item.autosaveName = "ato"
         let image = Bundle.main.url(forResource: "MenuBarTemplate", withExtension: "svg")
             .flatMap { NSImage(contentsOf: $0) }
-            ?? NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: "ato?")
+            ?? NSImage(systemSymbolName: "questionmark", accessibilityDescription: "ato?")
         image?.isTemplate = true
         item.button?.image = image
         item.button?.toolTip = "ato?"
@@ -87,10 +96,12 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     @objc private func statusItemClicked(_ button: NSStatusBarButton) {
         let event = NSApp.currentEvent
         if StatusMenu.isMenuClick(event), let statusItem {
-            usagePopup.hide()
+            window.closeMenu()
             statusMenu.show(on: statusItem)
-        } else {
-            usagePopup.toggle(relativeTo: button, event: event)
+        } else if let anchor = StatusMenu.anchor(for: button, event: event) {
+            navigation.page = nil
+            panelState.showsSettings = false
+            window.toggleMenu(below: anchor.frame, on: anchor.screen)
         }
     }
 

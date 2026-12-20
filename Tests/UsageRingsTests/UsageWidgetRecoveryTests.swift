@@ -66,6 +66,40 @@ struct UsageWidgetRecoveryTests {
         #expect(reloads == 1)
     }
 
+    @Test func aTransientInspectionFailureAfterTerminationDoesNotRepeatTheSignal() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let client = Client(processes: [process(101)], failure: .firstExitCheck)
+        var reloads = 0
+        func recover() async {
+            let recovery = UsageWidgetRecovery(defaults: fixture.defaults, appURL: appURL, version: "0.6.0", build: "154",
+                                               userID: userID, client: client, reload: { reloads += 1 })
+            await recovery.recoverIfNeeded()
+        }
+        await recover()
+        #expect(reloads == 1)
+        await recover()
+        #expect(await client.enumerations == 1)
+        #expect(await client.terminatedPIDs == [101])
+        #expect(reloads == 1)
+    }
+
+    @Test func anUnconfirmedExitIsNeverMarkedRecovered() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let client = Client(processes: [process(101)], failure: .everyExitCheck)
+        var reloads = 0
+        let recovery = UsageWidgetRecovery(defaults: fixture.defaults, appURL: appURL, version: "0.6.0", build: "154",
+                                           userID: userID, client: client, exitTimeout: .milliseconds(60), reload: { reloads += 1 })
+        await recovery.recoverIfNeeded()
+        #expect(await client.terminatedPIDs == [101])
+        #expect(reloads == 0)
+        await client.clearFailure()
+        await recovery.recoverIfNeeded()
+        #expect(await client.enumerations == 2)
+        #expect(reloads == 1)
+    }
+
     @Test func aWidgetThatDoesNotExitIsNotSignaledAgainOrMarkedRecovered() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -148,7 +182,7 @@ struct UsageWidgetRecoveryTests {
     }
 
     private actor Client: UsageWidgetRecoveryClient {
-        enum Failure: Error, Equatable { case enumeration, termination }
+        enum Failure: Error, Equatable { case enumeration, termination, firstExitCheck, everyExitCheck }
         var enumerations = 0
         var terminatedPIDs: [pid_t] = []
         private var processes: [pid_t: UsageWidgetProcess]
@@ -171,8 +205,15 @@ struct UsageWidgetRecoveryTests {
             return processes.keys.sorted()
         }
 
-        func inspect(_ pid: pid_t) -> UsageWidgetProcess? {
+        func inspect(_ pid: pid_t) throws -> UsageWidgetProcess? {
             inspections[pid, default: 0] += 1
+            if terminatedPIDs.contains(pid) {
+                if failure == .firstExitCheck {
+                    failure = nil
+                    throw WidgetRecoveryFailure.invalidOutput
+                }
+                if failure == .everyExitCheck { throw WidgetRecoveryFailure.invalidOutput }
+            }
             if inspections[pid] == 2, let replacement = replacementsBeforeTermination[pid] { processes[pid] = replacement }
             return processes[pid]
         }

@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="green" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0" stop-color="#74eda7"/>
+      <stop offset=".5" stop-color="#40db83"/>
+      <stop offset="1" stop-color="#22b867"/>
+    </linearGradient>
+  </defs>
   <g fill="none" stroke-width="82">
     <circle cx="512" cy="512" r="349" stroke="#f6f7f9" stroke-opacity="0.11"/>
-    <circle cx="512" cy="512" r="349" stroke="#40db83" stroke-linecap="round" stroke-dasharray="1805 390" transform="rotate(-90 512 512)"/>
+    <circle cx="512" cy="512" r="349" stroke="url(#green)" stroke-linecap="round" stroke-dasharray="1805 390" transform="rotate(-90 512 512)"/>
+    <circle cx="512" cy="512" r="385" stroke="#e5fff0" stroke-opacity=".42" stroke-width="5" stroke-linecap="round" stroke-dasharray="1991 430" transform="rotate(-90 512 512)"/>
   </g>
 </svg>

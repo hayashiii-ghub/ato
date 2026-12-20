@@ -3,30 +3,22 @@ import UsageCore
 
 struct UsageDisplaySettings: View {
     @ObservedObject var store: UsageStore
-    @Binding var showsMenuBarIcon: Bool
-    @Binding var isExpanded: Bool
 
     var body: some View {
-        SettingsSection {
-            SettingsToggle("Show in menu bar", isOn: $showsMenuBarIcon)
-                .frame(minHeight: 46)
-            SettingsDisclosure(title: "Ring order", value: "Widget preview", isExpanded: $isExpanded)
-            if isExpanded {
-                TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                    UsageRingsView(snapshot: store.snapshot, date: timeline.date)
-                        .frame(height: 118)
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 10)
-                        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 14))
-                        .accessibilityLabel("Widget preview")
-                }
-                .padding(12)
-                ForEach(Array(store.ringOrder.enumerated()), id: \.element) { index, service in
-                    SettingsRow(service.name) {
-                        HStack(spacing: 4) {
-                            moveButton(service, from: index, by: -1)
-                            moveButton(service, from: index, by: 1)
-                        }
+        TimelineView(.periodic(from: .now, by: 30)) { timeline in
+            UsageRingsView(snapshot: store.snapshot, date: timeline.date)
+                .frame(height: 118)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(.primary.opacity(0.05), in: .rect(cornerRadius: 14))
+                .accessibilityLabel("Widget preview")
+        }
+        PreferenceGroup {
+            ForEach(Array(store.ringOrder.enumerated()), id: \.element) { index, service in
+                PreferenceRow(service.name) {
+                    HStack(spacing: 4) {
+                        moveButton(service, from: index, by: -1)
+                        moveButton(service, from: index, by: 1)
                     }
                 }
             }

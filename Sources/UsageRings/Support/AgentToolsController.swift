@@ -11,6 +11,10 @@ final class AgentToolsController: ObservableObject {
 
     private let installer: AgentToolsInstaller
 
+    var visibleClients: [AgentToolClient] {
+        AgentToolClient.setupClients + (reports[.cursor]?.canRemove == true ? [.cursor] : [])
+    }
+
     init(installer: AgentToolsInstaller = AgentToolsInstaller(
         appURL: Bundle.main.bundleURL,
         homeURL: FileManager.default.homeDirectoryForCurrentUser
@@ -23,14 +27,18 @@ final class AgentToolsController: ObservableObject {
         message = nil
         errorMessage = nil
         isWorking = true
-        let installer = installer
-        reports = await Task.detached(priority: .utility) {
-            Dictionary(uniqueKeysWithValues: AgentToolClient.allCases.map { ($0, installer.check(client: $0)) })
-        }.value
+        await loadReports()
         isWorking = false
     }
 
+    private func loadReports() async {
+        reports = await Task.detached(priority: .utility) { [installer] in
+            installer.settingsReports()
+        }.value
+    }
+
     func setUp(_ client: AgentToolClient) async {
+        guard AgentToolClient.setupClients.contains(client) else { return }
         await perform(client, removing: false)
     }
 
@@ -57,9 +65,7 @@ final class AgentToolsController: ObservableObject {
                 return error.localizedDescription
             }
         }.value
-        reports = await Task.detached(priority: .utility) {
-            Dictionary(uniqueKeysWithValues: AgentToolClient.allCases.map { ($0, installer.check(client: $0)) })
-        }.value
+        await loadReports()
         errorMessage = failure
         if failure == nil {
             message = removing

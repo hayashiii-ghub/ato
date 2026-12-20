@@ -25,6 +25,13 @@ final class StatusMenu: NSObject {
         event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
     }
 
+    static func anchor(for button: NSStatusBarButton, event: NSEvent?) -> (frame: NSRect, screen: NSScreen)? {
+        // On a second display the click belongs to a copy of the button's window.
+        let clicked = event?.type == .leftMouseUp ? event?.window : nil
+        guard let window = clicked ?? button.window, let screen = window.screen else { return nil }
+        return (window.frame, screen)
+    }
+
     func show(on item: NSStatusItem) {
         // A permanently attached menu would also intercept the primary click.
         item.menu = menu

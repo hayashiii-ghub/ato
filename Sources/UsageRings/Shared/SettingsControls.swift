@@ -3,114 +3,13 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// A slab of rows with hairlines between them. Its title, if it needs one, sits inside it.
-struct SettingsSection<Accessory: View, Content: View>: View {
-    private let title: String?
-    private let accessory: Accessory
-    private let content: Content
-
-    init(_ title: String? = nil, accessory: Accessory = EmptyView(), @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.accessory = accessory
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let title {
-                HStack(spacing: 8) {
-                    Text(title)
-                        .font(SettingsStyle.heading)
-                        .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    accessory
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-                .padding(.bottom, 2)
-            }
-            Group(subviews: content) { rows in
-                ForEach(rows) { row in
-                    row
-                    if row.id != rows.last?.id {
-                        Divider().padding(.leading, 12)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SettingsStyle.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
 extension View {
-    /// The inset every row of a `SettingsSection` shares.
     func settingsCell() -> some View {
         padding(.horizontal, 12)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             // A minimum-height frame may be squeezed below its content; rows must keep their text.
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// One setting per row: its name on the left, its control on the right edge.
-/// The second line is for a state or a problem, not for explaining the setting.
-struct SettingsRow<Control: View>: View {
-    private let title: String
-    private let detail: String?
-    private let isWarning: Bool
-    private let control: Control
-
-    init(
-        _ title: String,
-        detail: String? = nil,
-        isWarning: Bool = false,
-        @ViewBuilder control: () -> Control = { EmptyView() }
-    ) {
-        self.title = title
-        self.detail = detail
-        self.isWarning = isWarning
-        self.control = control()
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                if let detail {
-                    Text(detail)
-                        .font(SettingsStyle.caption)
-                        .foregroundStyle(isWarning ? Color.orange : Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-            control
-        }
-        .settingsCell()
-    }
-}
-
-struct SettingsToggle: View {
-    private let title: String
-    private let detail: String?
-    @Binding private var isOn: Bool
-
-    init(_ title: String, detail: String? = nil, isOn: Binding<Bool>) {
-        self.title = title
-        self.detail = detail
-        _isOn = isOn
-    }
-
-    var body: some View {
-        SettingsRow(title, detail: detail) {
-            Toggle(title, isOn: $isOn)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-        }
     }
 }
 
@@ -157,14 +56,16 @@ enum LaunchAtLogin {
 struct SettingsWordmark: View {
     @Environment(\.colorScheme) private var scheme
     let punctuationWidth: CGFloat
+    let scale: CGFloat
     let light: Color
     let dark: Color
 
     private static let image = Bundle.main.url(forResource: "SettingsWordmark", withExtension: "svg")
         .flatMap { NSImage(contentsOf: $0) }
 
-    init?(punctuationWidth: CGFloat, light: Color, dark: Color) {
+    init?(punctuationWidth: CGFloat, scale: CGFloat, light: Color, dark: Color) {
         guard Self.image != nil else { return nil }
+        self.scale = scale
         self.punctuationWidth = punctuationWidth
         self.light = light
         self.dark = dark
@@ -175,143 +76,49 @@ struct SettingsWordmark: View {
             // The color boundary falls in the gap before the punctuation.
             HStack(spacing: 0) {
                 Color.primary
-                (scheme == .dark ? dark : light).frame(width: punctuationWidth)
+                (scheme == .dark ? dark : light).frame(width: punctuationWidth * scale)
             }
-            .frame(width: image.size.width, height: image.size.height)
+            .frame(width: image.size.width * scale, height: image.size.height * scale)
             .mask(Image(nsImage: image).resizable())
             .padding(.leading, 1.5)
         }
     }
 }
 
-extension Binding {
-    func disclosure<Section: Equatable>(_ section: Section) -> Binding<Bool> where Value == Section? {
-        Binding<Bool>(
-            get: { wrappedValue == section },
-            set: { wrappedValue = $0 ? section : nil }
-        )
+struct PanelLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            configuration.title
+        }
     }
 }
 
-struct SettingsDisclosure: View {
-    let title: String
-    var value: String? = nil
-    var version: String? = nil
-    var detail: String? = nil
-    var isWarning = false
-    @Binding var isExpanded: Bool
+struct ClipIconButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    var size: CGFloat = 32
+    var iconSize: CGFloat = 14
 
-    var body: some View {
-        Button { isExpanded.toggle() } label: {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                    if let detail {
-                        Text(detail)
-                            .font(.system(size: 12))
-                            .foregroundStyle(isWarning ? Color.orange : Color.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                if let version {
-                    Text(version)
-                        .font(.system(size: 12).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("Version \(version)")
-                }
-                Spacer(minLength: 0)
-                if let value {
-                    Text(value).font(SettingsStyle.body).foregroundStyle(.secondary)
-                }
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(SettingsStyle.statusSymbol)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 46)
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: iconSize, weight: .medium))
+            .frame(width: size, height: size)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-        .padding(.horizontal, 12)
-    }
-}
-
-struct SystemSettingsSection: View {
-    @ObservedObject var updates: AppUpdateController
-    @Binding var showsUpdates: Bool
-    let isBusy: Bool
-    @State private var opensAtLogin = LaunchAtLogin.isEnabled
-    @State private var loginError: String?
-
-    private var version: String? {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            .modifier(Highlight(pressed: configuration.isPressed, enabled: enabled))
+            .opacity(enabled ? 1 : 0.4)
     }
 
-    private var updateSummary: String {
-        if !updates.checksAutomatically { return "Manual" }
-        return updates.installsAutomatically ? "Automatic" : "Check only"
-    }
+    // Each icon tracks its own hover, even when the style is applied to a whole toolbar.
+    private struct Highlight: ViewModifier {
+        let pressed: Bool
+        let enabled: Bool
+        @State private var hovered = false
 
-    var body: some View {
-        SettingsSection {
-            SettingsToggle("Open at login", isOn: Binding(
-                get: { opensAtLogin },
-                set: { enabled in
-                    do {
-                        try LaunchAtLogin.setEnabled(enabled)
-                        loginError = nil
-                    } catch {
-                        loginError = error.localizedDescription
-                    }
-                    opensAtLogin = LaunchAtLogin.isEnabled
-                }
-            ))
-            .frame(minHeight: 46)
-            if let loginError {
-                SettingsNote(loginError, isWarning: true)
-            }
-            if updates.isConfigured {
-                SettingsDisclosure(title: "Updates", value: updateSummary, version: version, isExpanded: $showsUpdates)
-                if showsUpdates {
-                    SettingsToggle("Check for updates automatically", isOn: $updates.checksAutomatically)
-                    if updates.checksAutomatically {
-                        SettingsToggle("Install updates automatically", isOn: $updates.installsAutomatically)
-                            .help("Downloads in the background and installs when you quit.")
-                    }
-                    Button("Check for Updates…", action: updates.checkForUpdates)
-                        .buttonStyle(.link)
-                        .disabled(!updates.canCheckForUpdates || isBusy)
-                        .settingsCell()
-                }
-            } else if let version {
-                SettingsRow("Version") { Text(version).monospacedDigit().foregroundStyle(.secondary) }
-                    .frame(minHeight: 46)
-            }
+        func body(content: Content) -> some View {
+            content
+                .background(Color.primary.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.09 : 0) : 0), in: Circle())
+                .onHover { hovered = $0 }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            opensAtLogin = LaunchAtLogin.isEnabled
-        }
-    }
-}
-
-struct SettingsActions: View {
-    let appName: String
-    let helpURL: URL
-    let isBusy: Bool
-
-    var body: some View {
-        HStack {
-            Link(destination: helpURL) { Label("Help", systemImage: "questionmark.circle") }
-            Spacer()
-            Button("Quit \(appName)") { NSApp.terminate(nil) }
-                .disabled(isBusy)
-        }
-        .font(SettingsStyle.body)
-        .foregroundStyle(.secondary)
-        .buttonStyle(.plain)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 26)
     }
 }
 
@@ -325,5 +132,77 @@ struct ShortcutResetButton: View {
             .buttonStyle(.link)
             .accessibilityLabel("Reset shortcut to \(spokenShortcut)")
             .settingsCell()
+    }
+}
+
+struct LoginPreference: View {
+    @State private var opensAtLogin = LaunchAtLogin.isEnabled
+    @State private var loginError: String?
+
+    var body: some View {
+        Group {
+            PreferenceSwitch("Open at login", isOn: Binding(
+                get: { opensAtLogin },
+                set: { requested in
+                    do {
+                        try LaunchAtLogin.setEnabled(requested)
+                        loginError = nil
+                    } catch { loginError = error.localizedDescription }
+                    opensAtLogin = LaunchAtLogin.isEnabled
+                }
+            ))
+            if let loginError { SettingsNote(loginError, isWarning: true) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            opensAtLogin = LaunchAtLogin.isEnabled
+        }
+    }
+}
+
+struct AppAbout<Mark: View>: View {
+    @ObservedObject var updates: AppUpdateController
+    let helpURL: URL
+    let releasesURL: URL
+    var isBusy = false
+    @ViewBuilder var wordmark: () -> Mark
+
+    var body: some View {
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
+                wordmark().frame(height: 24)
+                Text(SettingsStyle.version).font(SettingsStyle.note).foregroundStyle(.secondary)
+            }
+            .fixedSize()
+            Spacer(minLength: 0)
+            AppUpdateView(updates: updates, isBusy: isBusy)
+        }
+        .padding(.horizontal, 12).frame(minHeight: 55)
+        if updates.isConfigured {
+            PreferenceGroup("Updates") {
+                PreferenceSwitch("Check for updates automatically", isOn: $updates.checksAutomatically)
+                if updates.checksAutomatically {
+                    PreferenceSwitch("Install updates automatically", detail: "Downloads in the background and installs when you quit.",
+                                     isOn: $updates.installsAutomatically)
+                }
+            }
+            .disabled(updates.status == .askingPermission)
+        }
+        PreferenceGroup("Support") {
+            PreferenceRow("Help") {
+                Link(destination: helpURL) { Label("GitHub", systemImage: "arrow.up.right") }
+            }
+            PreferenceRow("Release notes") {
+                Link(destination: updates.status.releaseNotes ?? releasesURL) {
+                    Label(updates.status.releaseNotes == nil ? "Releases" : "What’s new", systemImage: "arrow.up.right")
+                }
+            }
+        }
+    }
+}
+
+extension SettingsStyle {
+    static var version: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return version.flatMap { $0 == "0.0.0" ? nil : $0 } ?? "Development"
     }
 }

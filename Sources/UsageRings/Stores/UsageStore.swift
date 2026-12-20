@@ -59,22 +59,11 @@ final class UsageStore: ObservableObject {
         if enabled { start() } else { stop() }
     }
 
-    func selectRing(_ service: UsageService, at index: Int) {
-        guard ringOrder.indices.contains(index), let previousIndex = ringOrder.firstIndex(of: service) else { return }
-        var order = ringOrder
-        order.swapAt(index, previousIndex)
-        setRingOrder(order)
-    }
-
     func moveRing(from index: Int, to destination: Int) {
         guard ringOrder.indices.contains(index), ringOrder.indices.contains(destination) else { return }
         var order = ringOrder
         let service = order.remove(at: index)
         order.insert(service, at: destination)
-        setRingOrder(order)
-    }
-
-    private func setRingOrder(_ order: [UsageService]) {
         guard order != ringOrder else { return }
         ringOrder = order
         defaults.set(order.map(\.rawValue), forKey: Self.ringOrderKey)

@@ -1,22 +1,12 @@
 .demo {
   grid-column: 2;
   grid-row: 1 / 3;
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 0;
   min-height: clamp(350px, 31vw, 490px);
-}
-.demo::before {
-  content: "";
-  position: absolute;
-  inset: -30% -32%;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(closest-side, var(--halo), transparent 92%);
 }
 .previewControls,
 .segmented {
@@ -110,6 +100,9 @@
   white-space: nowrap;
 }
 .widget-stage {
+  --green-start: #73eda6;
+  --green-mid: #40db82;
+  --green-end: #21b866;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +110,6 @@
   aspect-ratio: 360/170;
 }
 .widget {
-  --ring-color: #30d158;
   --ring-track: #ffffff21;
   --low: #ffd60a;
   --critical: #ff7875;
@@ -128,19 +120,21 @@
   flex-shrink: 0;
   border-radius: 5.7% / 12%;
   color: #f1f1ef;
-  background: linear-gradient(155deg, #343935, #242825 65%, #292c29);
+  background: linear-gradient(155deg, #37373a, #252527 65%, #2a2a2c);
   box-shadow:
     inset 0 1px 1px #ffffff38,
-    inset 0 0 0 1px #ffffff12,
-    0 4px 8px #0004,
-    0 22px 34px -8px #0008;
+    inset 0 0 0 1px #ffffff12;
+}
+.preview-light .widget-stage {
+  --green-start: #4aca82;
+  --green-mid: #1fb566;
+  --green-end: #0f9954;
 }
 .preview-light .widget {
-  --ring-color: #28c455;
   --ring-track: #0002;
   --low: #915200;
   --critical: #b81f24;
-  background: linear-gradient(155deg, #fff, #ebf0ed);
+  background: linear-gradient(155deg, #fff, #eeeef0);
   color: #161916;
 }
 [data-widget="medium"] {
@@ -201,18 +195,24 @@
   stroke: var(--ring-track);
 }
 .ring-value {
-  stroke: var(--ring-color);
+  stroke: url("#normal");
 }
 .ring-value.is-low {
-  stroke: #ffd60a;
+  stroke: url("#low");
 }
 .ring-value.is-critical {
-  stroke: #ff453a;
+  stroke: url("#critical");
+}
+.ring-glint {
+  stroke: url("#glint");
+  stroke-width: 1.17;
+  transform-origin: 50% 50%;
+  scale: 1.067;
 }
 .ring-wrap img {
   width: 57%;
   height: 57%;
-  opacity: 0.75;
+  opacity: 0.94;
 }
 .preview-light .ring-wrap img {
   filter: invert(1);

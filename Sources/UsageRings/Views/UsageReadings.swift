@@ -67,33 +67,3 @@ struct UsageReadings: View {
             + (column.countdown.map { ", resets in \($0)" } ?? ""))
     }
 }
-
-struct UsageReadingDetails: View {
-    let usage: ServiceUsage
-    let date: Date
-
-    var body: some View {
-        VStack(spacing: 8) {
-            if let updated = usage.updatedAt {
-                LabeledContent("Last reading", value: updated.formatted(date: .abbreviated, time: .shortened))
-            }
-            ForEach(usage.windows) { window in
-                let remaining = usage.remainingPercent(for: window, at: date)
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(window.title)
-                    Spacer(minLength: 0)
-                    Text(remaining.map { "\(Int($0.rounded()))%" } ?? "–")
-                        .fontWeight(.medium)
-                    if remaining != nil, let reset = window.resetsAt {
-                        Text("Resets \(reset.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .font(.system(size: 12))
-        .monospacedDigit()
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

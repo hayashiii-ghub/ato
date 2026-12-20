@@ -73,14 +73,14 @@ struct WindowSelectionTests {
             #expect(usage.headline == session)
             #expect(usage.remainingPercent(for: session, at: now) == 80)
             #expect(usage.remainingPercent(at: now) == 0)
-            #expect(usage.isRingBlockedByWeeklyLimit(at: now))
+            #expect(usage.isFiveHourArcBlocked(at: now))
             #expect(usage.remainingPercent(at: reset) == nil)
-            #expect(!usage.isRingBlockedByWeeklyLimit(at: reset))
+            #expect(!usage.isFiveHourArcBlocked(at: reset))
             usage.windows = [session, UsageWindow(id: weekID, title: "Week", usedPercent: 5,
                                                   resetsAt: reset.addingTimeInterval(3600), period: exhausted.period)]
             usage.updatedAt = reset
             #expect(usage.remainingPercent(at: reset) == 80)
-            #expect(!usage.isRingBlockedByWeeklyLimit(at: reset))
+            #expect(!usage.isFiveHourArcBlocked(at: reset))
         }
     }
 
@@ -91,7 +91,7 @@ struct WindowSelectionTests {
         let usage = ServiceUsage(service: .claude, state: .ready, windows: [session, modelWeek],
                                  updatedAt: now, preferredPeriod: .fiveHours)
         #expect(usage.remainingPercent(at: now) == 80)
-        #expect(!usage.isRingBlockedByWeeklyLimit(at: now))
+        #expect(!usage.isFiveHourArcBlocked(at: now))
     }
 
     @Test func manualRingsAndDetailRowsStillRequireACurrentSuccessfulReading() {

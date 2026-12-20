@@ -39,19 +39,36 @@ export const demoProviders: readonly Provider[] = [
   },
 ];
 
-const topArc = "M 6.96 40.85 A 44 44 0 0 1 93.04 40.85";
+export const ringGradients = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="normal" x2="100%" y2="100%">
+      <stop stop-color="var(--green-start)"/><stop offset=".5" stop-color="var(--green-mid)"/><stop offset="1" stop-color="var(--green-end)"/>
+    </linearGradient>
+    <linearGradient id="low" x2="100%" y2="100%">
+      <stop stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9500"/>
+    </linearGradient>
+    <linearGradient id="critical" x2="100%" y2="100%">
+      <stop stop-color="#ff695e"/><stop offset=".5" stop-color="#ff453a"/><stop offset="1" stop-color="#db342d"/>
+    </linearGradient>
+    <linearGradient id="glint" x2="0" y2="100%">
+      <stop stop-color="white" stop-opacity=".52"/><stop offset="1" stop-color="white" stop-opacity=".08"/>
+    </linearGradient>
+  </defs>
+</svg>`;
 
 function tone(value: number): string {
   return value <= 10 ? " is-critical" : value <= 20 ? " is-low" : "";
 }
 
-function renderArc(value: number, split: boolean): string {
+function renderArc(value: number, split: boolean, bottom: boolean): string {
+  const y = bottom ? 59.15 : 40.85;
   const shape = split
-    ? `path d="${topArc}"`
-    : 'circle cx="50" cy="50" r="44" transform="rotate(-90 50 50)"';
+    ? `path d="M 6.96 ${y} A 44 44 0 0 ${bottom ? 0 : 1} 93.04 ${y}"`
+    : 'path d="M 50 6 A 44 44 0 1 1 50 94 A 44 44 0 1 1 50 6"';
   const track = `<${shape} class="ring-track"/>`;
   if (value === 0) return track;
-  return `${track}<${shape} class="ring-value${tone(value)}" pathLength="100" stroke-dasharray="${value} 100"/>`;
+  const length = `pathLength="100" stroke-dasharray="${value} 100"`;
+  return `${track}<${shape} class="ring-value${tone(value)}" ${length}/><${shape} class="ring-glint" ${length}/>`;
 }
 
 export function describeDemoRing(
@@ -76,10 +93,7 @@ export function renderDemoRing(
 ): string {
   const split = provider.allowances.length === 2;
   const arcs = provider.allowances
-    .map((allowance, index) => {
-      const arc = renderArc(reading(allowance, state), split);
-      return index === 0 ? arc : `<g transform="translate(0 100) scale(1 -1)">${arc}</g>`;
-    })
+    .map((allowance, index) => renderArc(reading(allowance, state), split, index === 1))
     .join("");
   const rows = provider.allowances
     .map((allowance) => {

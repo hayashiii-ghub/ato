@@ -21,6 +21,8 @@ test("changes the Codex five-hour allowance without changing the other readings"
   const [codex, , grok] = demoProviders;
   const split = renderDemoRing(codex!, "normal", "en", true);
   expect(split.match(/class="ring-track"/g)).toHaveLength(2);
+  expect(split.match(/class="ring-glint"/g)).toHaveLength(2);
+  expect(split).toContain("0 0 0 93.04 59.15");
   expect(split).toContain('5h</span><span class="ring-percent">76%');
   expect(split).toContain('W</span><span class="ring-percent">64%');
   const low = renderDemoRing(codex!, "low", "ja", true);
@@ -83,6 +85,9 @@ test("ships the English widget and sample values in the initial HTML", () => {
   expect(html.match(/class="ring-unit"/g)).toHaveLength(4);
   expect(html.match(/class="ring-percent\b/g)).toHaveLength(7);
   expect(html).toContain('class="ring-percent is-low">18%');
+  for (const id of ["normal", "low", "critical", "glint"]) {
+    expect(html.split(`<linearGradient id="${id}"`)).toHaveLength(2);
+  }
   expect(html).toContain(siteCopy.en.low);
   expect(html).toContain(siteCopy.en.meta.description);
 });
@@ -123,27 +128,22 @@ test("ships every local HTML asset in the static output", async () => {
   }
 });
 
-test("declares a fixed PNG favicon, then the color-scheme SVG, and keeps legacy paths", async () => {
+test("versions the transparent light and dark icons and keeps legacy paths", () => {
   const html = text(resolve(output, "index.html"));
-  const icons = [...html.matchAll(/<link\b[^>]*rel="icon"[^>]*>/g)].map(([link]) => ({
-    href: link.match(/href="([^"]+)"/)?.[1],
-    type: link.match(/type="([^"]+)"/)?.[1],
-    sizes: link.match(/sizes="([^"]+)"/)?.[1],
-    media: link.match(/media="([^"]+)"/)?.[1],
-  }));
-  const faviconHash = createHash("sha256")
-    .update(bytes(resolve(output, "assets/favicon.svg")))
-    .digest("hex")
-    .slice(0, 12);
-  expect(icons).toEqual([
-    { href: "/assets/favicon-32.png", type: "image/png", sizes: "32x32", media: undefined },
-    {
-      href: `/assets/favicon.svg?v=${faviconHash}`,
-      type: "image/svg+xml",
-      sizes: undefined,
-      media: undefined,
-    },
+  const iconURL = (name: string) => {
+    const asset = `assets/${name}`;
+    const hash = createHash("sha256")
+      .update(bytes(resolve(output, asset)))
+      .digest("hex");
+    return `/${asset}?v=${hash.slice(0, 12)}`;
+  };
+  const links = [...html.matchAll(/<link rel="icon" [^>]*>/g)].map(([tag]) => tag);
+  expect(links).toEqual([
+    `<link rel="icon" href="${iconURL("favicon-32.png")}" type="image/png" sizes="32x32">`,
+    `<link rel="icon" href="${iconURL("favicon-32-dark.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">`,
+    `<link rel="icon" href="${iconURL("favicon.svg")}" type="image/svg+xml">`,
   ]);
+  expect(html).toContain(`rel="apple-touch-icon" href="${iconURL("apple-touch-icon.png")}"`);
   for (const asset of [
     "favicon.ico",
     "assets/favicon.svg",
@@ -155,7 +155,7 @@ test("declares a fixed PNG favicon, then the color-scheme SVG, and keeps legacy 
   ]) {
     expect(existsSync(resolve(output, asset)), asset).toBe(true);
   }
-  expect(bytes(resolve(output, "assets/favicon-32-dark.png"))).toEqual(
+  expect(bytes(resolve(output, "assets/favicon-32-dark.png"))).not.toEqual(
     bytes(resolve(output, "assets/favicon-32.png")),
   );
   const ico = bytes(resolve(output, "favicon.ico"));
@@ -176,22 +176,23 @@ test("declares a fixed PNG favicon, then the color-scheme SVG, and keeps legacy 
   }
 });
 
-test("keeps native geometry on the app icon's tile for each color scheme", async () => {
-  const native = text(resolve(import.meta.dirname, "../../Assets/AppIcon.svg"));
+test("uses the Icon Composer ring and question mark without a background tile", () => {
+  const native = (name: string) =>
+    text(resolve(import.meta.dirname, "../../Assets/AppIcon.icon/Assets", name));
   const favicon = text(resolve(output, "assets/favicon.svg"));
   const geometry = (svg: string) =>
-    svg.match(
-      /\b(?:viewBox|cx|cy|r|d|stroke-width|stroke-linecap|stroke-dasharray|transform)="[^"]*"/g,
+    [...svg.matchAll(/\b(?:cx|cy|r|d|stroke-width|stroke-dasharray|transform)="[^"]+"/g)].map(
+      ([attribute]) => attribute,
     );
-  const artwork = favicon
-    .replace(/<rect\b[^>]*(?:\/>|>\s*<\/rect>)/g, "")
-    .replace(/<g\b[^>]*>/, "");
-  expect(geometry(native)).not.toBeNull();
-  expect(geometry(artwork)).toEqual(geometry(native));
-  expect(favicon).toMatch(/@media \(prefers-color-scheme: light\)[^}]*#tile \{ fill: #f2f3f1; \}/);
-  expect(favicon).toMatch(/<rect\b[^>]*rx="224\.0"[^>]*fill="#0b0b0d"/);
-  expect(favicon).toContain("scale(0.84)");
-  expect(favicon).toMatch(/<path\b[^>]*id="question"[^>]*fill="rgb\(255\.0+,255\.0+,255\.0+\)"/);
+  expect(favicon).not.toMatch(/<rect\b|#tile|#edge/);
+  expect(favicon).toContain("@media (prefers-color-scheme: dark)");
+  expect(favicon).toContain('stroke="url(#green)"');
+  for (const mode of ["light", "dark"]) {
+    const ring = native("ring-" + mode + ".svg");
+    const mark = native("mark-" + mode + ".svg");
+    expect(geometry(favicon)).toEqual([...geometry(ring), ...geometry(mark)]);
+    for (const [color] of (ring + mark).matchAll(/#[\da-f]{6}/gi)) expect(favicon).toContain(color);
+  }
 });
 
 test("lets visitors switch one widget between small and medium", () => {
@@ -218,6 +219,8 @@ test("features AI integration and links directly to setup in the README", () => 
   }
   for (const language of ["ja", "en"] as const) {
     const copy = siteCopy[language];
+    expect(copy.toolsNote).toContain("Usage monitoring");
+    expect(copy.toolsNote).toContain("Notifications");
     expect(copy.toolsNote).toContain("AI Tools");
     expect(copy.heroLead[1]).toMatch(/20%.*10%/);
     for (const state of ["normal", "low", "critical"] as const)
@@ -233,12 +236,7 @@ test("publishes only referenced site assets and required app files", () => {
     .map((file) => readFileSync(`${assets}/assets/${file}`, "utf8"))
     .join("\n");
   const rendered = readFileSync(`${assets}/index.html`, "utf8") + "\n" + jsAndCSS;
-  const appFiles = new Set([
-    "LICENSE.txt",
-    "AppIcon.png",
-    "AppIcon-dark.png",
-    "favicon-32-dark.png",
-  ]);
+  const appFiles = new Set(["LICENSE.txt", "AppIcon.png", "AppIcon-dark.png"]);
   for (const file of readdirSync(`${import.meta.dirname}/../public/${folder}`)) {
     if (appFiles.has(file)) continue;
     expect(rendered, file).toContain(file);
