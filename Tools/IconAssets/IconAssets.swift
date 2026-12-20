@@ -5,11 +5,24 @@ import SwiftUI
 @main
 @MainActor
 struct IconAssets {
-    private static let faviconScale = 0.84
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     static func main() throws {
+        var outputs = try webAssets()
+        if !CommandLine.arguments.contains("--web-only") {
+            outputs += try nativeAssets()
+        }
+        for (path, data) in outputs {
+            let destination = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try data.write(to: destination, options: .atomic)
+            print(path)
+        }
+    }
+
+    private static func nativeAssets() throws -> [(String, Data)] {
         let source = try Data(contentsOf: root.appendingPathComponent("Assets/AppIcon.svg"))
         let document = try XMLDocument(data: source)
         guard let svg = document.rootElement(), svg.name == "svg",
@@ -23,15 +36,8 @@ struct IconAssets {
             result[id] = shape
         }
         let light = try Palette(scheme: .light)
-        let dark = try Palette(scheme: .dark)
         let ids = ["track", "ring", "question", "dot"]
         let lightSVG = try svgData(svg, shapes: shapes, ids: ids, palette: light)
-        let darkSVG = try svgData(svg, shapes: shapes, ids: ids, palette: dark)
-        let faviconSVG = try faviconData(svgData(svg, shapes: shapes, ids: ids, palette: dark,
-                                                 scale: faviconScale), light: light)
-        let faviconPNG = try png(faviconSVG, size: 32)
-        // The Icon Composer layers use different artwork from the web icon.
-        var outputs: [(String, Data)] = []
         let icon: [String: Any] = [
             // An explicit dark specialization renders a flat fill; dark as the default keeps the system's gradient.
             "fill-specializations": [
@@ -46,26 +52,10 @@ struct IconAssets {
         ]
         var metadata = try JSONSerialization.data(withJSONObject: icon, options: [.prettyPrinted, .sortedKeys])
         metadata.append(0x0A)
-        outputs.append(("Assets/AppIcon.icon/icon.json", metadata))
-
-        let lightPNG = try png(lightSVG, size: 1024)
-        outputs += [
-            ("Assets/AppIcon.png", lightPNG),
-            ("site/public/assets/AppIcon.png", lightPNG),
-            ("site/public/assets/AppIcon-dark.png", try png(darkSVG, size: 1024)),
-            ("site/public/assets/apple-touch-icon.png", try png(lightSVG, size: 180)),
-            ("site/public/assets/favicon-32.png", faviconPNG),
-            ("site/public/assets/favicon-32-dark.png", faviconPNG),
-            ("site/public/assets/favicon.svg", faviconSVG),
-            ("site/public/favicon.ico", try ico(faviconSVG))
+        return [
+            ("Assets/AppIcon.icon/icon.json", metadata),
+            ("Assets/AppIcon.png", try png(lightSVG, size: 1024))
         ]
-        for (path, data) in outputs {
-            let destination = root.appendingPathComponent(path)
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            try data.write(to: destination, options: .atomic)
-            print(path)
-        }
     }
 
     private static func nativeGroup(_ name: String, shadow: Double, opacity: Double) -> [String: Any] {
@@ -129,34 +119,18 @@ struct IconAssets {
     }
 
     private static func svgData(_ original: XMLElement, shapes: [String: XMLElement], ids: [String],
-                                palette: Palette, scale: Double = 1) throws -> Data {
+                                palette: Palette) throws -> Data {
         let svg = original.copy() as! XMLElement
         for child in svg.children ?? [] { child.detach() }
         set("width", "1024", on: svg)
         set("height", "1024", on: svg)
-        let content: XMLElement
-        if scale == 1 {
-            content = svg
-        } else {
-            let box = (svg.attribute(forName: "viewBox")?.stringValue ?? "")
-                .split { $0.isWhitespace || $0 == "," }.compactMap { Double($0) }
-            guard box.count == 4, box.allSatisfy(\.isFinite), box[2] > 0, box[3] > 0 else {
-                throw AssetError.invalidSVG
-            }
-            let x = box[0] + box[2] / 2
-            let y = box[1] + box[3] / 2
-            content = XMLElement(name: "g")
-            // The native enclosure needs an inset; transparent web marks keep their original size.
-            set("transform", "translate(\(x) \(y)) scale(\(scale)) translate(\(-x) \(-y))", on: content)
-            svg.addChild(content)
-        }
         for id in ids {
             guard let shape = shapes[id]?.copy() as? XMLElement else { throw AssetError.invalidSVG }
             let color = palette.color(for: id)
             let channel = id == "track" || id == "ring" ? "stroke" : "fill"
             set(channel, color.svgColor, on: shape)
             set(channel + "-opacity", color.svgOpacity, on: shape)
-            content.addChild(shape)
+            svg.addChild(shape)
         }
         return XMLDocument(rootElement: svg).xmlData(options: [.nodePrettyPrint])
     }
@@ -166,52 +140,58 @@ struct IconAssets {
         element.addAttribute(XMLNode.attribute(withName: name, stringValue: value) as! XMLNode)
     }
 
-    private static func faviconData(_ darkSVG: Data, light: Palette) throws -> Data {
-        let document = try XMLDocument(data: darkSVG)
-        guard let svg = document.rootElement() else { throw AssetError.invalidSVG }
-        let box = (svg.attribute(forName: "viewBox")?.stringValue ?? "")
-            .split { $0.isWhitespace || $0 == "," }.compactMap { Double($0) }
-        guard box.count == 4, box.allSatisfy(\.isFinite), box[2] > 0, box[2] == box[3] else {
-            throw AssetError.invalidSVG
-        }
-        // The tile, edge, and inset match the app icon and the cc: and nee favicons. A tab's background can
-        // differ from its preferred color scheme; the edge keeps either tile visible on any tab. Renderers
-        // without media queries, such as the PNG and ICO export, keep the dark tile.
+    private static func webAssets() throws -> [(String, Data)] {
+        // Reuse the two foreground layers. Icon Composer adds the square background separately.
+        let light = try webIcon("light")
+        let dark = try webIcon("dark")
+        let lightSVG = light.xmlData()
+        let darkSVG = dark.xmlData()
         let style = XMLElement(name: "style", stringValue: """
-            @media (prefers-color-scheme: light) {
-              #tile { fill: #f2f3f1; }
-              #edge { stroke: #000; stroke-opacity: 0.14; }
-              #track { stroke: \(light.track.svgColor); }
-              #ring { stroke: \(light.ring.svgColor); }
-              #question, #dot { fill: \(light.mark.svgColor); }
+            @media (prefers-color-scheme: dark) {
+              #track { stroke: \(try color(dark, "//*[@id='track']/@stroke")); }
+              #question { fill: \(try color(dark, "//*[@id='question']/@fill")); }
+              #green stop:nth-child(1) { stop-color: \(try color(dark, "//*[local-name()='stop'][1]/@stop-color")); }
+              #green stop:nth-child(2) { stop-color: \(try color(dark, "//*[local-name()='stop'][2]/@stop-color")); }
+              #green stop:nth-child(3) { stop-color: \(try color(dark, "//*[local-name()='stop'][3]/@stop-color")); }
             }
             """)
-        let unit = box[2] / 32
-        let tile = XMLElement(name: "rect")
-        let edge = XMLElement(name: "rect")
-        for (name, value) in [("x", box[0]), ("y", box[1]), ("width", box[2]), ("height", box[3]), ("rx", 7 * unit)] {
-            set(name, String(value), on: tile)
-        }
-        for (name, value) in [("x", box[0] + unit / 2), ("y", box[1] + unit / 2), ("width", box[2] - unit),
-                              ("height", box[3] - unit), ("rx", 6.5 * unit), ("stroke-width", unit)] {
-            set(name, String(value), on: edge)
-        }
-        set("id", "tile", on: tile)
-        set("fill", "#0b0b0d", on: tile)
-        set("id", "edge", on: edge)
-        set("stroke", "#fff", on: edge)
-        set("stroke-opacity", "0.22", on: edge)
+        guard let svg = light.rootElement() else { throw AssetError.invalidSVG }
         svg.insertChild(style, at: 0)
-        svg.insertChild(tile, at: 1)
-        svg.insertChild(edge, at: 2)
-        // At 16 px the track and mark need more contrast than the app icon's palette gives.
-        for case let track as XMLElement in try svg.nodes(forXPath: ".//*[@id='track']") {
-            set("stroke-opacity", "0.32", on: track)
+        return [
+            ("site/public/assets/AppIcon.png", try png(lightSVG, size: 1024)),
+            ("site/public/assets/AppIcon-dark.png", try png(darkSVG, size: 1024)),
+            ("site/public/assets/apple-touch-icon.png", try png(lightSVG, size: 180)),
+            ("site/public/assets/favicon-32.png", try png(lightSVG, size: 32)),
+            ("site/public/assets/favicon-32-dark.png", try png(darkSVG, size: 32)),
+            ("site/public/assets/favicon.svg", light.xmlData(options: [.nodePrettyPrint])),
+            ("site/public/favicon.ico", try ico(lightSVG))
+        ]
+    }
+
+    private static func color(_ document: XMLDocument, _ xpath: String) throws -> String {
+        guard let value = try document.nodes(forXPath: xpath).first?.stringValue else {
+            throw AssetError.invalidSVG
         }
-        for case let mark as XMLElement in try svg.nodes(forXPath: ".//*[@id='question' or @id='dot']") {
-            set("fill-opacity", "1", on: mark)
+        return value
+    }
+
+    private static func webIcon(_ appearance: String) throws -> XMLDocument {
+        let folder = root.appendingPathComponent("Assets/AppIcon.icon/Assets")
+        let ring = try XMLDocument(contentsOf: folder.appendingPathComponent("ring-\(appearance).svg"))
+        let mark = try XMLDocument(contentsOf: folder.appendingPathComponent("mark-\(appearance).svg"))
+        guard let svg = ring.rootElement(),
+              let track = try ring.nodes(forXPath: "//*[local-name()='circle'][1]").first as? XMLElement,
+              let question = try mark.nodes(forXPath: "//*[local-name()='path']").first as? XMLElement else {
+            throw AssetError.invalidSVG
         }
-        return document.xmlData(options: [.nodePrettyPrint])
+        // Leave half a pixel of breathing room at 16px while retaining the native proportions.
+        set("viewBox", "96 96 832 832", on: svg)
+        set("id", "track", on: track)
+        set("stroke-opacity", "0.24", on: track)
+        set("id", "question", on: question)
+        question.detach()
+        svg.addChild(question)
+        return ring
     }
 
     private static func png(_ svg: Data, size: Int) throws -> Data {

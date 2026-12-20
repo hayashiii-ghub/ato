@@ -21,14 +21,14 @@ export function renderDocument(
   assets: Assets,
   language: SiteLanguage = "en",
   imageURL = `${siteURL}/assets/ato-og.png`,
-  faviconURL = "/assets/favicon.svg",
+  iconPath: (file: string) => string = (file) => `/assets/${file}`,
 ): string {
   const meta = siteCopy[language].meta;
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
   const imageAlt = escapeHtml(meta.imageAlt);
   const image = escapeHtml(imageURL);
-  const favicon = escapeHtml(faviconURL);
+  const icon = (file: string) => escapeHtml(iconPath(file));
   const styles = assets.styles
     .map((url) => `<link rel="stylesheet" href="${escapeHtml(url)}">`)
     .join("\n");
@@ -44,9 +44,10 @@ export function renderDocument(
 <title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${siteURL}/">
-<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="${favicon}" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="${icon("favicon-32.png")}" type="image/png" sizes="32x32">
+<link rel="icon" href="${icon("favicon-32-dark.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="${icon("favicon.svg")}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${icon("apple-touch-icon.png")}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:type" content="website">
@@ -78,6 +79,6 @@ export function renderSiteDocument(publicDirectory: string): string {
     { scripts: ["/src/client.ts"], styles: [] },
     "en",
     `${siteURL}${versionedPath(publicDirectory, "assets/ato-og.png")}`,
-    versionedPath(publicDirectory, "assets/favicon.svg"),
+    (file) => versionedPath(publicDirectory, `assets/${file}`),
   );
 }

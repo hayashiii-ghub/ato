@@ -2,7 +2,7 @@
 
 AIサービスの利用枠があとどれだけ残っているかを、Macのアプリやウィジェットで確認できます。
 
-**macOS 26以降・Apple Silicon** · [サイトで試す](https://ato.shigoto.dev) · [最新版をダウンロード](https://github.com/hayashiii-ghub/ato/releases/latest) · [更新履歴](https://github.com/hayashiii-ghub/ato/releases)
+**macOS 26以降・Apple Silicon** · [サイトで試す](https://ato.shigoto.dev) · [最新版をダウンロード（DMG）](https://github.com/hayashiii-ghub/ato/releases/latest/download/usage-rings-macos.dmg) · [更新履歴](https://github.com/hayashiii-ghub/ato/releases)
 
 <a name="install-and-use"></a>
 
@@ -137,6 +137,10 @@ docker compose run --rm --service-ports dev bun run dev
 
 [プレビュー](http://localhost:8796)を確認したら、Control + Cで終了します。同じサービスで `bun run cf:check` と `bun run cf:check:production` を実行すると、公開せずに検査できます。公開手順は [AGENTS.md](AGENTS.md#site) にあります。
 
-## ライセンス
+<a name="ライセンス"></a>
+
+## ライセンスとクレジット
+
+Codexの利用状況を読み取る処理は[CodexIsland](https://github.com/ericjypark/codex-island)を参考にしています。独立したプロジェクトです。
 
 [MIT](LICENSE) · [第三者ライセンス](THIRD_PARTY_NOTICES.md)

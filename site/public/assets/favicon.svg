@@ -1,18 +1,23 @@
 <?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="114 96 1024 1024" fill="none" width="1024" height="1024">
-    <style>@media (prefers-color-scheme: light) {
-  #tile { fill: #f2f3f1; }
-  #edge { stroke: #000; stroke-opacity: 0.14; }
-  #track { stroke: rgb(0.000000000,0.000000000,0.000000000); }
-  #ring { stroke: rgb(51.999985501,199.000003338,88.999994695); }
-  #question, #dot { fill: rgb(0.000000000,0.000000000,0.000000000); }
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="96 96 832 832">
+    <style>@media (prefers-color-scheme: dark) {
+  #track { stroke: #f6f7f9; }
+  #question { fill: #f6f7f9; }
+  #green stop:nth-child(1) { stop-color: #74eda7; }
+  #green stop:nth-child(2) { stop-color: #40db83; }
+  #green stop:nth-child(3) { stop-color: #22b867; }
 }</style>
-    <rect x="114.0" y="96.0" width="1024.0" height="1024.0" rx="224.0" id="tile" fill="#0b0b0d"></rect>
-    <rect x="130.0" y="112.0" width="992.0" height="992.0" rx="208.0" stroke-width="32.0" id="edge" stroke="#fff" stroke-opacity="0.22"></rect>
-    <g transform="translate(626.0 608.0) scale(0.84) translate(-626.0 -608.0)">
-        <circle id="track" cx="626" cy="608" r="443.5" stroke-width="93" stroke="rgb(255.000000000,255.000000000,255.000000000)" stroke-opacity="0.32"></circle>
-        <circle id="ring" cx="626" cy="608" r="443.5" stroke-width="93" stroke-linecap="round" stroke-dasharray="2293.366 493.227" transform="rotate(-91.5 626 608)" stroke="rgb(48.000000939,209.000002742,87.999994755)" stroke-opacity="1.000000000"></circle>
-        <path id="question" d="M469 511C451 511 443 501 443 484C443 400 513 328 627 328C738 328 813 385 813 483C813 565 768 601 711 633C678 654 660 671 660 698V705C660 720 650 729 633 729H584C567 729 558 718 558 701V684C558 622 592 591 650 558C692 533 710 515 710 486C710 450 677 426 628 426C581 426 550 451 545 487C543 503 534 511 516 511H469Z" fill="rgb(255.000000000,255.000000000,255.000000000)" fill-opacity="1"></path>
-        <circle id="dot" cx="613" cy="823" r="62" fill="rgb(255.000000000,255.000000000,255.000000000)" fill-opacity="1"></circle>
+    <defs>
+        <linearGradient id="green" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0" stop-color="#4aca82"></stop>
+            <stop offset=".5" stop-color="#1eb566"></stop>
+            <stop offset="1" stop-color="#109854"></stop>
+        </linearGradient>
+    </defs>
+    <g fill="none" stroke-width="82">
+        <circle cx="512" cy="512" r="349" stroke="#16171c" id="track" stroke-opacity="0.24"></circle>
+        <circle cx="512" cy="512" r="349" stroke="url(#green)" stroke-linecap="round" stroke-dasharray="1805 390" transform="rotate(-90 512 512)"></circle>
+        <circle cx="512" cy="512" r="385" stroke="#e5fff0" stroke-opacity=".42" stroke-width="5" stroke-linecap="round" stroke-dasharray="1991 430" transform="rotate(-90 512 512)"></circle>
     </g>
+    <path transform="translate(512 519) scale(36.5 39) translate(-36.04 -10.18)" fill="#16171c" d="M36.07 12.30Q35.55 12.30 35.32 12.17Q35.09 12.03 35.04 11.80Q35.00 11.57 35.00 11.29L35.00 10.64Q35.00 10.19 35.25 9.93Q35.49 9.67 35.89 9.50Q36.28 9.34 36.71 9.21Q37.15 9.07 37.54 8.90Q37.93 8.73 38.18 8.46Q38.43 8.19 38.43 7.75Q38.43 7.09 37.85 6.74Q37.27 6.39 35.98 6.39Q35.22 6.39 34.76 6.53Q34.29 6.67 34.06 6.87Q33.82 7.07 33.71 7.28Q33.53 7.62 33.36 7.82Q33.19 8.01 32.96 8.05Q32.73 8.08 32.32 7.92Q31.94 7.77 31.76 7.62Q31.59 7.48 31.55 7.30Q31.52 7.11 31.58 6.86Q31.61 6.51 31.83 6.15Q32.05 5.79 32.45 5.45Q32.84 5.12 33.38 4.85Q33.91 4.58 34.57 4.42Q35.23 4.26 35.98 4.26Q37.41 4.26 38.44 4.73Q39.46 5.19 40.01 5.97Q40.55 6.75 40.55 7.70Q40.55 8.33 40.30 8.83Q40.04 9.32 39.63 9.69Q39.22 10.05 38.74 10.30Q38.26 10.55 37.81 10.69Q37.36 10.84 37.03 10.89L37.18 10.70L37.18 11.42Q37.18 11.67 37.12 11.87Q37.06 12.07 36.82 12.19Q36.59 12.30 36.07 12.30ZM36.04 16.09Q35.26 16.09 35.02 15.80Q34.78 15.50 34.78 14.80Q34.78 14.50 34.83 14.20Q34.88 13.91 35.15 13.72Q35.42 13.53 36.05 13.53Q36.85 13.53 37.09 13.83Q37.33 14.13 37.33 14.83Q37.33 15.13 37.28 15.42Q37.22 15.72 36.96 15.91Q36.69 16.09 36.04 16.09Z" id="question"></path>
 </svg>
