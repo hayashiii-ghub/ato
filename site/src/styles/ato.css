@@ -18,7 +18,6 @@
 
 .page {
   --accent: #76df9a;
-  --link: color-mix(in srgb, var(--accent), white 45%);
   --button-hover: color-mix(in srgb, var(--accent) 20%, white);
   --gutter: clamp(40px, 10vw - 54px, 64px);
   --note-size: 13px;
@@ -35,7 +34,6 @@
 @media (prefers-color-scheme: light) {
   [data-page] {
     --accent: #087044;
-    --link: var(--accent);
     --button-hover: color-mix(in srgb, var(--accent) 45%, var(--fg));
   }
 }
@@ -243,6 +241,7 @@
 }
 .setup ol {
   display: grid;
+  align-items: start;
   grid-template-columns: 1.03fr 1fr;
   column-gap: 24px;
   counter-reset: step;
@@ -266,13 +265,6 @@
 .setup li > * {
   grid-column: 2;
 }
-@media (min-width: 761px) {
-  .setup li {
-    /* Align actions even if just one description wraps. */
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-  }
-}
 .setup h2 {
   font-size: clamp(20px, 1.8vw, 24px);
   margin: 0;
@@ -287,26 +279,6 @@
   font-size: var(--body-size);
   line-height: 1.7;
   text-wrap: balance;
-}
-.setup a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0;
-  margin: 8px 0 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  color: var(--link);
-  font: inherit;
-  font-size: var(--body-size);
-  font-weight: 500;
-}
-.setup a:hover {
-  color: var(--emphasis);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .footer .brand {
   font-size: 24px;

@@ -90,12 +90,10 @@ function renderSetup(language: SiteLanguage): string {
       <li id="first-launch">
         <h2>${escapeHtml(copy.installTitle)}</h2>
         <p>${escapeHtml(copy.installNote)}</p>
-        <a data-download="dmg" href="${downloadUrl}">${escapeHtml(copy.downloadDmg)} <span aria-hidden="true">↓</span></a>
       </li>
       <li id="ai-tools">
         <h2>${escapeHtml(copy.toolsTitle)}</h2>
         <p>${escapeHtml(copy.toolsNote)}</p>
-        <a href="${repositoryUrl}#cli-and-ai-skill" id="ai-tools-setup">${escapeHtml(copy.toolsGuide)} <span aria-hidden="true">↗</span></a>
       </li>
     </ol>
   </section>`;
@@ -121,7 +119,7 @@ export function renderPage(
        <p class="lead">${copy.heroLead.map(escapeHtml).join("<br>")}</p></div>`,
     renderInteractivePreview(language, state),
     `<div class="heroDownload">
-      <a class="button" href="#install">
+      <a class="button" data-download="dmg" href="${downloadUrl}">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v2.5A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>
         ${escapeHtml(copy.downloadForMac)}
       </a>
