@@ -25,6 +25,41 @@ struct AgentBudgetHookTests {
         #expect(AgentBudgetHook.sessionKey(client: .claude, payload: payload) == nil)
     }
 
+    @Test func grokEnvironmentOnlySuppressesTheDuplicateClaudeRegistration() {
+        let grokID = "grok-session"
+        let payload = json(["sessionId": grokID, "session_id": grokID,
+                            "hookEventName": "post_tool_use", "hook_event_name": "PostToolUse"])
+        #expect(AgentBudgetHook.sessionKey(client: .grok, payload: payload, grokSessionID: grokID) != nil)
+        #expect(AgentBudgetHook.sessionKey(client: .claude, payload: payload, grokSessionID: grokID) == nil)
+        for client in [AgentBudgetHookClient.codex, .claude, .antigravity] {
+            let separate = json(event(client: client, session: "separate-session"))
+            #expect(AgentBudgetHook.sessionKey(client: client, payload: separate, grokSessionID: grokID) != nil)
+        }
+    }
+
+    @Test func grokHookCallsTheCLIOnceForRepeatedEvents() throws {
+        let now = Date()
+        let fixture = try Fixture(now: now)
+        let cli = fixture.root.appendingPathComponent("usage-rings")
+        let script = """
+        #!/bin/sh
+        echo "$@" >> "$0.calls"
+        /bin/cat "$0.json"
+        """
+        try script.write(to: cli, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: cli.path)
+        let sample = report(client: .grok, now: now, reset: now.addingTimeInterval(3600))
+        try json(sample).write(to: cli.appendingPathExtension("json"))
+        let options = AgentBudgetHookOptions(client: .grok, cli: cli, stateDirectory: fixture.state)
+        let payload = json(event(client: .grok))
+        let first = AgentBudgetHook.run(options: options, payload: payload)
+        let second = AgentBudgetHook.run(options: options, payload: payload)
+        #expect(try notice(object(first), client: .grok).contains("below 10%"))
+        #expect(second == AgentBudgetHook.quiet)
+        #expect(try String(contentsOf: cli.appendingPathExtension("calls"), encoding: .utf8)
+                == "status --json --provider grok\n")
+    }
+
     @Test func thresholdsAreStrictAndAnInitialReadingEmitsOnlyTheLowestCrossedStage() throws {
         let fixture = try Fixture(now: instant)
         for (remaining, stage) in [(20.0, nil), (19.9, 20), (10, 20), (9.9, 10), (5, 10), (4, 10), (0, 10)] {
@@ -317,8 +352,12 @@ struct AgentBudgetHookTests {
         let fixture = try Fixture(now: instant)
         let link = fixture.root.appendingPathComponent("usage ' $(no-shell) rings")
         try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "/bin/echo")
-        let data = try #require(AgentBudgetHookProcess.report(cli: link, provider: "gemini"))
-        #expect(String(decoding: data, as: UTF8.self) == "status --json --provider gemini\n")
+        for provider in ["codex", "claude", "grok", "gemini"] {
+            let data = try #require(AgentBudgetHookProcess.report(cli: link, provider: provider))
+            #expect(String(decoding: data, as: UTF8.self) == "status --json --provider \(provider)\n")
+        }
+        #expect(AgentBudgetHookProcess.report(cli: link, provider: "cursor") == nil)
+        #expect(AgentBudgetHookProcess.report(cli: link, provider: "unknown") == nil)
         #expect(AgentBudgetHookProcess.report(cli: URL(fileURLWithPath: "/usr/bin/false"), provider: "codex") == nil)
         #expect(AgentBudgetHookProcess.report(cli: URL(fileURLWithPath: "/usr/bin/yes"), provider: "codex") == nil)
         #expect(AgentBudgetHookProcess.report(cli: link, provider: "codex", timeout: 0) == nil)
