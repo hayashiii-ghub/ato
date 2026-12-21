@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import UsageCore
 
 enum AgentToolClient: String, CaseIterable, Identifiable, Sendable {
     case codex, claude, grok, cursor, antigravity
@@ -21,19 +22,19 @@ enum AgentToolClient: String, CaseIterable, Identifiable, Sendable {
         case .codex: ".codex/hooks.json"
         case .claude: ".claude/settings.json"
         // A file of its own: Grok loads every ~/.grok/hooks/*.json, and Disconnect can delete it whole.
-        case .grok: ".grok/hooks/usage-rings-budget.json"
+        case .grok: ".grok/hooks/ato-budget.json"
         case .cursor: ".cursor/hooks.json"
         case .antigravity: ".gemini/config/hooks.json"
         }
     }
     fileprivate var skillDirectories: [String] {
         switch self {
-        case .codex: [".agents/skills/usage-rings-budget"]
-        case .claude: [".claude/skills/usage-rings-budget"]
+        case .codex: [".agents/skills/ato-budget"]
+        case .claude: [".claude/skills/ato-budget"]
         // Grok deduplicates skills by name, so this copy shadows the Codex/Claude ones it also scans.
-        case .grok: [".grok/skills/usage-rings-budget"]
-        case .cursor: [".cursor/skills/usage-rings-budget"]
-        case .antigravity: [".gemini/antigravity-cli/skills/usage-rings-budget", ".gemini/config/skills/usage-rings-budget"]
+        case .grok: [".grok/skills/ato-budget"]
+        case .cursor: [".cursor/skills/ato-budget"]
+        case .antigravity: [".gemini/antigravity-cli/skills/ato-budget", ".gemini/config/skills/ato-budget"]
         }
     }
 }
@@ -63,8 +64,11 @@ struct AgentToolsInstaller: Sendable {
     let appURL: URL
     let homeURL: URL
     private static let lock = NSLock()
-    private static let manifestPath = "Library/Application Support/Usage Rings/agent-tools-v1.json"
-    private static let cliPath = ".local/bin/usage-rings"
+    private static let manifestPath = "Library/Application Support/ato/agent-tools-v1.json"
+    private static let oldManifestPath = "Library/Application Support/Usage Rings/agent-tools-v1.json"
+    private static let cliPath = ".local/bin/ato"
+    private static let oldCLIPath = ".local/bin/usage-rings"
+    private static let oldGrokHook = ".grok/hooks/usage-rings-budget.json"
 
     init(appURL: URL, homeURL: URL) {
         self.appURL = appURL.standardizedFileURL
@@ -74,7 +78,7 @@ struct AgentToolsInstaller: Sendable {
     func settingsReports() -> [AgentToolClient: AgentToolsReport] {
         var reports = Dictionary(uniqueKeysWithValues: AgentToolClient.setupClients.map { ($0, check(client: $0)) })
         // Only a previous registration by ato? warrants inspecting Cursor's own settings.
-        if let data = try? AgentToolsSafeHome(homeURL).read(Self.manifestPath),
+        if let data = try? manifest(in: AgentToolsSafeHome(homeURL)),
            let ownership = try? readOwnership(data), ownership.clients[AgentToolClient.cursor.rawValue] != nil {
             let legacy = check(client: .cursor)
             if legacy.canRemove { reports[.cursor] = legacy }
@@ -101,9 +105,9 @@ struct AgentToolsInstaller: Sendable {
         try change(client: client, removing: true)
     }
 
-    private var cliTarget: String { appURL.appendingPathComponent("Contents/Helpers/usage-rings").path }
-    private var hookTarget: String { appURL.appendingPathComponent("Contents/Helpers/UsageRingsBudgetHook").path }
-    private var sourceSkill: URL { appURL.appendingPathComponent("Contents/Resources/Skills/usage-rings-budget", isDirectory: true) }
+    private var cliTarget: String { appURL.appendingPathComponent("Contents/Helpers/ato").path }
+    private var hookTarget: String { appURL.appendingPathComponent("Contents/Helpers/ato-budget-hook").path }
+    private var sourceSkill: URL { appURL.appendingPathComponent("Contents/Resources/Skills/ato-budget", isDirectory: true) }
     private func command(_ client: AgentToolClient) -> String {
         quote(hookTarget) + " --client " + client.rawValue + " --cli " + quote(cliTarget)
     }
@@ -114,6 +118,7 @@ struct AgentToolsInstaller: Sendable {
     private struct Ownership: Codable {
         var version = 1
         var cliTarget: String?
+        var oldCLITarget: String?
         var clients: [String: Registration] = [:]
     }
     private struct Registration: Codable {
@@ -136,6 +141,15 @@ struct AgentToolsInstaller: Sendable {
         let report: AgentToolsReport
     }
 
+    private func manifest(in home: AgentToolsSafeHome) throws -> Data? {
+        let current = try home.read(Self.manifestPath)
+        let old = try home.read(Self.oldManifestPath)
+        guard current == nil || old == nil else {
+            throw Failure("Two AI Tools setup records exist. Review them before updating.")
+        }
+        return current ?? old
+    }
+
     private func readOwnership(_ data: Data?) throws -> Ownership {
         guard let data else { return Ownership() }
         let ownership: Ownership
@@ -150,7 +164,7 @@ struct AgentToolsInstaller: Sendable {
 
     private func inspect(client: AgentToolClient) throws -> Inspection {
         let home = try AgentToolsSafeHome(homeURL)
-        let manifestData = try home.read(Self.manifestPath)
+        let manifestData = try manifest(in: home)
         let ownership = try readOwnership(manifestData)
         let registration = ownership.clients[client.rawValue]
         let source = try sourceFiles()
@@ -172,6 +186,8 @@ struct AgentToolsInstaller: Sendable {
             } else {
                 cliState = .conflict; cliMessage = "An existing CLI file needs review."
             }
+        } else if ownership.cliTarget?.hasSuffix("/Contents/Helpers/usage-rings") == true {
+            cliState = .outdated; cliMessage = "Update the CLI to ato."
         } else {
             cliState = .notInstalled; cliMessage = "CLI is not configured."
         }
@@ -184,7 +200,7 @@ struct AgentToolsInstaller: Sendable {
             if files.isEmpty {
                 skillStates.append(.notInstalled)
             } else if let registration, current == registration.skillHashes {
-                skillStates.append(current == desiredHashes ? .installed : .outdated)
+                skillStates.append(current == desiredHashes && skillDirectories == client.skillDirectories ? .installed : .outdated)
             } else if registration == nil, current == desiredHashes {
                 skillStates.append(.notInstalled)
             } else {
@@ -201,7 +217,16 @@ struct AgentToolsInstaller: Sendable {
         case .outdated: skillMessage = "Update the bundled skill."
         case .conflict: skillMessage = "An existing or edited skill needs review."
         }
-        let configurationPath = try home.resolvingLink(client.configuration)
+        var configurationPath = try home.resolvingLink(client.configuration)
+        if client == .grok, let oldData = try home.read(Self.oldGrokHook) {
+            let old = try HookDocument(data: oldData, client: client, registration: registration, desiredCommand: command(client))
+            if old.hasBudgetCommand {
+                guard configurationPath == client.configuration, try home.node(configurationPath) == nil else {
+                    throw Failure("Two Grok hook paths need review before updating.")
+                }
+                configurationPath = Self.oldGrokHook
+            }
+        }
         let configurationData = try home.read(configurationPath)
         let hook = try HookDocument(data: configurationData, client: client, registration: registration, desiredCommand: command(client))
         let report = AgentToolsReport(client: client,
@@ -217,7 +242,11 @@ struct AgentToolsInstaller: Sendable {
         Self.lock.lock()
         defer { Self.lock.unlock() }
         let lockingHome = try AgentToolsSafeHome(homeURL)
-        let fileLock = try lockingHome.acquireLock("Library/Application Support/Usage Rings/agent-tools.lock")
+        AtoStorage.migrateAgentDirectory(home: homeURL)
+        guard try lockingHome.node(Self.oldManifestPath) == nil else {
+            throw Failure("The previous AI Tools folder needs review. No registrations were changed.")
+        }
+        let fileLock = try lockingHome.acquireLock("Library/Application Support/ato/agent-tools.lock")
         defer { flock(fileLock, LOCK_UN); close(fileLock) }
         var inspection = try inspect(client: client)
         var result = inspection.report
@@ -232,14 +261,28 @@ struct AgentToolsInstaller: Sendable {
             try inspection.home.require(Self.manifestPath, equals: inspection.manifestData)
             for (index, directory) in inspection.skillDirectories.enumerated() {
                 let previous = inspection.skillFiles[index]
-                let desired: [String: Data] = removing ? [:] : inspection.source
+                let moving = directory != client.skillDirectories[index]
+                if moving && !removing {
+                    for (file, data) in inspection.source {
+                        try transaction.file(client.skillDirectories[index] + "/" + file, previous: nil, desired: data, backup: false)
+                    }
+                }
+                let desired: [String: Data] = removing || moving ? [:] : inspection.source
                 for file in Set(previous.keys).union(desired.keys).sorted() {
                     try transaction.file(directory + "/" + file, previous: previous[file], desired: desired[file], backup: false)
                 }
             }
-            let nextConfiguration = try inspection.hook.updated(removing: removing)
+            let movingHook = inspection.configurationPath == Self.oldGrokHook && client == .grok
+            let nextConfiguration = try inspection.hook.updated(removing: removing || movingHook)
             if nextConfiguration != inspection.configurationData {
                 try transaction.file(inspection.configurationPath, previous: inspection.configurationData, desired: nextConfiguration, backup: true)
+            }
+            if movingHook && !removing {
+                let new = try HookDocument(data: nil, client: client, registration: nil, desiredCommand: command(client))
+                try transaction.file(client.configuration, previous: nil, desired: new.updated(removing: false), backup: false)
+            }
+            if let target = inspection.ownership.cliTarget, target.hasSuffix("/Contents/Helpers/usage-rings") {
+                inspection.ownership.oldCLITarget = target
             }
             if removing {
                 inspection.ownership.clients.removeValue(forKey: client.rawValue)
@@ -254,8 +297,16 @@ struct AgentToolsInstaller: Sendable {
                 try transaction.link(Self.cliPath, previous: inspection.cli, desired: cliTarget)
                 inspection.ownership.cliTarget = cliTarget
                 inspection.ownership.clients[client.rawValue] = Registration(
-                    skillDirectories: inspection.skillDirectories, skillHashes: inspection.source.mapValues(hash),
+                    skillDirectories: client.skillDirectories, skillHashes: inspection.source.mapValues(hash),
                     hookHash: hash(try canonical(hookHandler(client, command(client)))), command: command(client))
+            }
+            // Other clients can still be running a skill that invokes the old shared link.
+            if let old = inspection.ownership.oldCLITarget,
+               !inspection.ownership.clients.values.contains(where: { $0.skillDirectories.contains { $0.hasSuffix("/usage-rings-budget") } }) {
+                if try inspection.home.node(Self.oldCLIPath) == .link(old) {
+                    try transaction.link(Self.oldCLIPath, previous: .link(old), desired: nil)
+                }
+                inspection.ownership.oldCLITarget = nil
             }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
@@ -265,7 +316,8 @@ struct AgentToolsInstaller: Sendable {
             if removing {
                 guard readback.ownership.clients[client.rawValue] == nil,
                       readback.report.skill.state == .notInstalled,
-                      readback.configurationData == nextConfiguration, !readback.hook.hasBudgetCommand,
+                      (movingHook ? try inspection.home.read(Self.oldGrokHook) : readback.configurationData) == nextConfiguration,
+                      !readback.hook.hasBudgetCommand,
                       readback.report.cli.state != .conflict else {
                     throw Failure("The removed setup could not be verified. Earlier changes were restored.")
                 }
@@ -278,7 +330,8 @@ struct AgentToolsInstaller: Sendable {
             transaction.finish()
             // After commit, best effort: rmdir removes only folders this change emptied, never content.
             for (index, directory) in inspection.skillDirectories.enumerated() {
-                let removed = Set(inspection.skillFiles[index].keys).subtracting(removing ? [] : Array(inspection.source.keys))
+                let emptied = removing || directory != client.skillDirectories[index]
+                let removed = Set(inspection.skillFiles[index].keys).subtracting(emptied ? [] : Array(inspection.source.keys))
                 let folders = Set(removed.flatMap { file in
                     var parts = file.split(separator: "/").dropLast().map(String.init)
                     var result: [String] = []
@@ -288,7 +341,7 @@ struct AgentToolsInstaller: Sendable {
                 for folder in folders.sorted(by: { $0.count > $1.count }) {
                     inspection.home.removeEmptyDirectory(directory + "/" + folder)
                 }
-                if removing { inspection.home.removeEmptyDirectory(directory) }
+                if emptied { inspection.home.removeEmptyDirectory(directory) }
             }
         } catch {
             let restored = transaction.rollback()
@@ -299,29 +352,23 @@ struct AgentToolsInstaller: Sendable {
     }
 
     private func selectedSkillDirectories(_ client: AgentToolClient, home: AgentToolsSafeHome, registration: Registration?) throws -> [String] {
-        if client != .codex {
-            guard registration == nil || registration?.skillDirectories == client.skillDirectories else {
-                throw Failure("ato? setup records contain an unsupported skill location.")
+        let current = client.skillDirectories
+        let previous = current.map { $0.replacingOccurrences(of: "/ato-budget", with: "/usage-rings-budget") }
+        var allowed = [current, previous]
+        if client == .codex {
+            allowed.append([".codex/skills/usage-rings-budget"])
+            allowed.append([".codex/skills/ato-budget"])
+        }
+        let selected = registration?.skillDirectories ?? current
+        guard allowed.contains(selected) else {
+            throw Failure("ato? setup records contain an unsupported skill location.")
+        }
+        for other in allowed where other != selected {
+            for path in other where !(try home.tree(path)).isEmpty {
+                throw Failure("An existing or duplicate budget skill needs review before setup.")
             }
-            return client.skillDirectories
         }
-        let legacy = ".codex/skills/usage-rings-budget"
-        let standard = client.skillDirectories[0]
-        let legacyFiles = try home.tree(legacy)
-        let standardFiles = try home.tree(standard)
-        if let registration {
-            guard registration.skillDirectories == [legacy] || registration.skillDirectories == [standard] else {
-                throw Failure("ato? setup records contain an unsupported skill location.")
-            }
-            let alternate = registration.skillDirectories == [legacy] ? standardFiles : legacyFiles
-            guard alternate.isEmpty else { throw Failure("Multiple Codex budget skills need review before setup.") }
-            return registration.skillDirectories
-        }
-        if !legacyFiles.isEmpty {
-            guard standardFiles.isEmpty else { throw Failure("Multiple Codex budget skills need review before setup.") }
-            return [legacy]
-        }
-        return [standard]
+        return selected
     }
 
     private func sourceFiles() throws -> [String: Data] {
@@ -465,7 +512,7 @@ struct AgentToolsInstaller: Sendable {
             return true
         }
         private static func isBudgetCommand(_ value: String) -> Bool {
-            value.contains("usage_hook.py") || value.contains("UsageRingsBudgetHook") || value.contains("usage-rings-budget")
+            value.contains("usage_hook.py") || value.contains("UsageRingsBudgetHook") || value.contains("ato-budget-hook") || value.contains("usage-rings-budget")
         }
         private static func budgetCommandCount(_ value: Any) -> Int {
             if let dictionary = value as? [String: Any] {

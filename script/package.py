@@ -14,11 +14,16 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+LEGACY_HELPERS = {"usage-rings": "ato", "UsageRingsBudgetHook": "ato-budget-hook", "UsageRingsStatusline": "ato-statusline"}
 METADATA_KEYS = (
     "CFBundleShortVersionString", "CFBundleVersion", "LSMinimumSystemVersion",
     "UsageRingsSourceRevision", "UsageRingsSourceDirty", "UsageRingsBuildConfiguration",
 )
 SPARKLE_NAMESPACE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
+RELEASE_CERT = (ROOT / "script/release-cert.sha1").read_text().strip()
+if not re.fullmatch(r"[0-9A-F]{40}", RELEASE_CERT):
+    raise ValueError("Invalid release certificate fingerprint.")
+RELEASE_REQUIREMENT = f'=certificate leaf = H"{RELEASE_CERT}"'
 
 
 def read_sparkle_configuration():
@@ -91,10 +96,14 @@ def inspect_bundle(app, mode):
     components = {
         "app": (app, app / "Contents/MacOS/ato?"),
         "widget": (widget, widget / "Contents/MacOS/ato? Widget"),
-        "statusline": (app / "Contents/Helpers/UsageRingsStatusline",) * 2,
-        "cli": (app / "Contents/Helpers/usage-rings",) * 2,
-        "budget-hook": (app / "Contents/Helpers/UsageRingsBudgetHook",) * 2,
+        "statusline": (app / "Contents/Helpers/ato-statusline",) * 2,
+        "cli": (app / "Contents/Helpers/ato",) * 2,
+        "budget-hook": (app / "Contents/Helpers/ato-budget-hook",) * 2,
     }
+    for alias, target in LEGACY_HELPERS.items():
+        link = app / "Contents/Helpers" / alias
+        if not link.is_symlink() or str(link.readlink()) != target or (link.parent / target).is_symlink():
+            raise ValueError(f"Missing or unexpected compatibility link: {alias}")
     framework = app / "Contents/Frameworks/Sparkle.framework"
     version = framework / "Versions/Current"
     sparkle_components = {
@@ -111,7 +120,7 @@ def inspect_bundle(app, mode):
     rpaths = run("/usr/bin/otool", "-l", str(components["app"][1])).stdout
     if "@executable_path/../Frameworks" not in rpaths:
         raise ValueError("The host executable cannot locate embedded Sparkle.framework.")
-    for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/usage-rings-budget/SKILL.md"):
+    for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/ato-budget/SKILL.md"):
         if not (app / "Contents/Resources" / resource).is_file():
             raise ValueError(f"Missing bundled resource: {resource}")
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", str(app))
@@ -150,11 +159,16 @@ def inspect_bundle(app, mode):
         if name == "widget" and (entitlements.get("com.apple.security.app-sandbox") is not True or
                                  entitlements.get("com.apple.security.network.client") is not True):
             raise ValueError("Widget sandbox/network entitlements are missing.")
+        if mode == "unnotarized" and name not in sparkle_components:
+            if signature["type"] == "ad-hoc":
+                raise ValueError(f"Release certificate required: {name} is ad-hoc signed.")
+            run("/usr/bin/codesign", "--verify", "--strict", "-R", RELEASE_REQUIREMENT, str(code))
+            signature.update(type="self-signed", certificate_sha1=RELEASE_CERT)
         if require_notarization:
             if not developer_id or not signature["hardened_runtime"] or not signature["secure_timestamp"]:
                 raise ValueError("Notarized packaging requires Developer ID, hardened runtime, and secure timestamps on all code. Select --unnotarized explicitly for an unnotarized release.")
             run("/usr/bin/codesign", "--verify", "--strict", "-R",
-                "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists", str(code))
+                "=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists", str(code))
             team = re.search(r"^TeamIdentifier=([A-Z0-9]+)$", details, re.MULTILINE)
             if not team:
                 raise ValueError(f"Developer team identifier missing: {name}")
@@ -265,6 +279,8 @@ def create_disk_image(app, staging, destination, mode):
     )
     run("/usr/bin/hdiutil", "create", "-volname", "ato?", "-srcfolder",
         str(contents), "-fs", "HFS+", "-format", "UDZO", str(destination))
+    run("/usr/bin/codesign", "--sign", RELEASE_CERT, str(destination))
+    run("/usr/bin/codesign", "--verify", "-R", RELEASE_REQUIREMENT, str(destination))
     run("/usr/bin/hdiutil", "verify", str(destination))
     mount = staging / "dmg-mount"
     mount.mkdir()

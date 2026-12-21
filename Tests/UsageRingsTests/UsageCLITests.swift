@@ -28,7 +28,7 @@ struct UsageCLITests {
     @Test func helpAndUsageErrorsDoNotContactTheApp() async throws {
         let help = await UsageCLI.run(arguments: ["--help"], fetch: { throw UsageCLIError.appUnavailable })
         #expect(help.exitCode == 0)
-        #expect(help.output.contains("usage-rings status"))
+        #expect(help.output.contains("ato status"))
         let invalid = await UsageCLI.run(arguments: ["refresh", "--json"], fetch: { throw UsageCLIError.appUnavailable })
         #expect(invalid.exitCode == 2)
         #expect(try object(invalid.output)["error"] as? String == "invalidArguments")

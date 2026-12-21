@@ -39,7 +39,7 @@ trap 'rm -rf "$INSTALL_WORK_DIR"' EXIT
 STAGED_APP="$INSTALL_WORK_DIR/ato?.app"
 ditto "$ROOT_DIR/dist/ato?.app" "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
-CLAUDE_SETUP=("$ROOT_DIR/script/claude-statusline-setup.py" --helper "$DESTINATION/Contents/Helpers/UsageRingsStatusline" --skip-existing)
+CLAUDE_SETUP=("$ROOT_DIR/script/claude-statusline-setup.py" --helper "$DESTINATION/Contents/Helpers/ato-statusline" --skip-existing)
 python3 "${CLAUDE_SETUP[@]}" --check
 # Match the literal question mark and the executable shipped through 0.5.3.
 pkill -u "$UID" -x '(UsageRings|ato[?])' >/dev/null 2>&1 || true

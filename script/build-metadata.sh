@@ -3,7 +3,6 @@
 APP_VERSION="${APP_VERSION-0.1.0}"
 APP_BUILD="${APP_BUILD-1}"
 CONFIGURATION="${CONFIGURATION-release}"
-CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY--}"
 SOURCE_REVISION="${SOURCE_REVISION-$(git rev-parse HEAD)}"
 
 metadata_error() { printf 'Build metadata: %s\n' "$1" >&2; exit 1; }
@@ -23,8 +22,19 @@ SOURCE_REVISION="$(printf '%s' "$SOURCE_REVISION" | tr '[:upper:]' '[:lower:]')"
 SOURCE_DIRTY=false
 [[ -z "$(git status --porcelain --untracked-files=normal)" ]] || SOURCE_DIRTY=true
 
+RELEASE_CERT="$(<"$(dirname "${BASH_SOURCE[0]}")/release-cert.sha1")"
+[[ "$RELEASE_CERT" =~ ^[0-9A-F]{40}$ ]] || metadata_error 'Invalid release certificate fingerprint.'
+if [[ -z "${CODE_SIGN_IDENTITY+x}" ]]; then
+  # -v excludes self-signed identities even when the private key is available.
+  if security find-identity -p codesigning | awk -v cert="$RELEASE_CERT" '$2 == cert { found=1 } END { exit !found }'; then
+    CODE_SIGN_IDENTITY="$RELEASE_CERT"
+  else
+    CODE_SIGN_IDENTITY=-
+    echo 'Release certificate unavailable. Using ad-hoc signing for development only.' >&2
+  fi
+fi
 SIGNING_ARGS=(--force --sign "$CODE_SIGN_IDENTITY")
-if [[ "$CODE_SIGN_IDENTITY" != - ]]; then
+if [[ "$CODE_SIGN_IDENTITY" != - && "$CODE_SIGN_IDENTITY" != "$RELEASE_CERT" ]]; then
   [[ "$CODE_SIGN_IDENTITY" =~ ^[0-9a-fA-F]{40}$ ]] || \
     metadata_error 'CODE_SIGN_IDENTITY must be - or an installed Developer ID Application SHA-1 hash.'
   CODE_SIGN_IDENTITY="$(printf '%s' "$CODE_SIGN_IDENTITY" | tr '[:lower:]' '[:upper:]')"

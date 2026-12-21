@@ -30,7 +30,7 @@ def main():
     parser.add_argument("--uninstall", action="store_true")
     parser.add_argument("--skip-existing", action="store_true", help="Leave a custom status line unchanged.")
     parser.add_argument("--check", action="store_true", help="Check settings without writing or requiring an installed helper.")
-    parser.add_argument("--helper", type=Path, default=Path.home()/"Applications/ato?.app/Contents/Helpers/UsageRingsStatusline")
+    parser.add_argument("--helper", type=Path, default=Path.home()/"Applications/ato?.app/Contents/Helpers/ato-statusline")
     args = parser.parse_args()
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR", str(Path.home()/".claude")))
     path = config/"settings.json"

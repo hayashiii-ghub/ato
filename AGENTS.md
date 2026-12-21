@@ -4,13 +4,13 @@ Keep user instructions in `README.md` and repository rules here. Ask before addi
 
 ## App
 
-- `Sources/UsageRings`: host app; `UsageCore`: models/providers/cache; `UsageRingsWidget`: sandboxed widget; `UsageRingsCLI` and `Skills/usage-rings-budget`: read-only agent interface.
+- `Sources/UsageRings`: host app; `UsageCore`: models/providers/cache; `UsageRingsWidget`: sandboxed widget; `UsageRingsCLI` and `Skills/ato-budget`: read-only agent interface.
 - Preserve consent, ring order, and original observation times. Cursor is retired from monitoring. Keep existing Cursor Agent settings intact and keep the legacy Disconnect action for previously installed tools. Unknown, failed, expired, or 20-minute-old readings are unavailable; resets do not imply restored allowance.
 - The legacy Antigravity status-line helper has no observation timestamp. Retain its 256-reading replay filter and preserve custom status lines.
 - Provider CLIs own sign-in and renewal. Claude uses its passive status-line cache. Grok Build and Antigravity use their official usage JSON commands only. Never read credentials directly, log raw output, start sign-in, or fall back to another account or provider. Keep CLI probes noninteractive, time-bounded, and isolated from projects and automatic updates.
 - AI Tools setup belongs to the host. Bundle/sign `UsageRingsBudgetHook`; merge only owned hooks and preserve edited skills, unrelated settings, status lines, and client trust. A settings file that is a symlink is edited at its target, and only when that target is inside the home folder; linked folders and links leaving home stay refused. Setup must not enable monitoring. The CLI must not launch the app, refresh providers, read credentials, or change settings.
 - `Sources/UsageRings/Shared` (settings panel, footer, Sparkle user driver) is mirrored by hand in cc:'s `Sources/CC/Shared`. Keep both copies identical to nee.'s `Sources/Nee/Shared`; `make check` compares them when both checkouts sit side by side. Do not add a dependency between the repositories. Update progress renders inside the settings panel, not in Sparkle's standard windows.
-- App name: `ato?` (`ato?.app`). Preserve bundle IDs, widget kind, CLI/cache paths, and update URLs. Leave the old `usage-rings` repository name unused so installed GitHub redirects work.
+- App name: `ato?` (`ato?.app`). Preserve bundle IDs, widget kind, update URLs and old helper links. Keep the `ato` CLI, `ato-budget` skill and the `ato` folders in Caches and Application Support. Only migrate owned files. Leave the old `usage-rings` repository name unused so installed GitHub redirects work.
 
 ## Development
 
@@ -34,7 +34,8 @@ APP_VERSION="$app_version" APP_BUILD="$app_build" make build
 
 ## Release
 
-- Use a clean committed checkout and validated version/build. `make package-unnotarized` packages ad-hoc signed, unnotarized, macOS 26+/arm64 builds; `make package-draft` creates a review ZIP. Packaging does not install/launch.
+- Use a clean committed checkout and validated version/build. Build on the signing Mac with the login Keychain identity `nee Code Signing` pinned in `script/release-cert.sha1`. Never export its private key. Changing the certificate can reset macOS permissions and needs owner approval. Without it, development builds fall back to ad-hoc signing.
+- `make package-unnotarized` requires that certificate for the app, widget, helpers and DMG. Preserve Sparkle's vendor signatures. `make package-draft` creates a local review ZIP and accepts ad-hoc builds. Packaging does not install or launch.
 - Preserve bundle IDs and Sparkle's nested signatures. Sign host, widget, and helpers. Local packaging is allowed; initial GitHub releases stay drafts, and upload/publication requires explicit approval.
 - Publish matching `usage-rings-macos.{dmg,zip,json,sha256}` and `appcast.xml`; verify checksums/public responses. Keep versioned ZIP URLs immutable. Packaging signs the final ZIP using `script/sparkle-config.json` and Keychain account `work.hayashigoto.UsageRings`; never export/log the private key. Key replacement requires operator approval; a missing public key permits debug builds only.
-- `make package` additionally requires matching Developer ID teams, hardened runtime, secure timestamps, accepted/stapled notarization, and Gatekeeper assessment. `CODE_SIGN_IDENTITY` is the installed Developer ID SHA-1 (`-` means ad-hoc). Never remove quarantine, disable Gatekeeper, or silently downgrade notarized distribution.
+- For `make package`, build with `CODE_SIGN_IDENTITY` set to the installed Developer ID SHA-1. Require matching teams, hardened runtime, secure timestamps, accepted/stapled notarization, and Gatekeeper assessment. Never remove quarantine, disable Gatekeeper, or silently downgrade notarized distribution.

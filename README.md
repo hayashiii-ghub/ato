@@ -10,7 +10,7 @@ AIサービスの利用枠があとどれだけ残っているかを、Macのア
 
 DMGまたはZIPを開き、`ato?.app` を「アプリケーション」に移します。
 
-配布版はアドホック署名です。Appleの公証は受けていません。[初回起動がブロックされたら](https://support.apple.com/102445)、配布元を確認したうえで、システム設定の「プライバシーとセキュリティ」から「このまま開く」を選びます。
+Appleの公証は受けていません。[初回起動がブロックされたら](https://support.apple.com/102445)、配布元を確認したうえで、システム設定の「プライバシーとセキュリティ」から「このまま開く」を選びます。
 
 使うサービスに下記の方法でログインし、ato? を開きます。初回は設定の隣に「Usage monitoring」が開きます。接続の説明を読み、「Enable」で利用状況の取得を始めます。「Done」で残量一覧に戻ります。「Not Now」を選んだ場合は一覧の「Set Up」から再開できます。
 
@@ -34,7 +34,7 @@ DMGまたはZIPを開き、`ato?.app` を「アプリケーション」に移し
 `~/.claude/settings.json`（保存先を変更した場合は `$CLAUDE_CONFIG_DIR/settings.json`）に次の設定を追加します。既存の設定や独自のステータスラインは残してください。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\""}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/ato-statusline\""}}
 ```
 
 ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
@@ -51,7 +51,7 @@ DMGまたはZIPを開き、`ato?.app` を「アプリケーション」に移し
 `~/.gemini/antigravity-cli/settings.json` に、既存の設定やステータスラインを残して追加します。アプリの実際の場所に合わせてパスを変更し、`agy` を実行します。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\" --provider gemini","stack_with_default":true}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/ato-statusline\" --provider gemini","stack_with_default":true}}
 ```
 
 </details>
@@ -76,6 +76,8 @@ DMGまたはZIPを開き、`ato?.app` を「アプリケーション」に移し
 
 旧版の `Usage Rings.app` を更新すると、初回起動時に `/Applications` または `~/Applications` 内で `ato?.app` に改名します。既存の連携が使えるよう、旧名の非表示リンクを残します。すでに同名のアプリがある場合やフォルダに書き込めない場合は、旧名のまま起動します。
 
+更新後に「Open at login」で「Operation not permitted」と出たら、システム設定の「一般 → ログイン項目と機能拡張 → ログイン時に開く」を確認します。以前の「Usage Rings」または「ato?」が残っていれば、その項目だけを「−」で外し、ato? で「Open at login」をオンにし直してください。
+
 ### 残量の通知
 
 「Settings → Notifications」で「Alert at 20% and 10% left」をオンにし、macOSで通知を許可します。以前拒否した場合は「Open Settings…」から変更できます。音を鳴らすには「Alert sound」もオンにします。通知と音は初期設定ではオフです。
@@ -86,12 +88,14 @@ ato? が起動中で監視が有効な間、10分ごとの更新時に主な利�
 
 ### AIツールとの連携
 
-「Settings → AI Tools」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/usage-rings-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+「Settings → AI Tools」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/ato-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+
+v0.6.3から、CLIは `ato`、スキルは `ato-budget` です。旧版をお使いの場合は、連携中のAIごとに「Update」を押してください。すべての移行が済むと旧コマンドの管理対象リンクが外れます。自作のスクリプトでは `usage-rings` を `ato` に置き換えてください。
 
 Codex CLIでは `/hooks` で承認して新しいセッションを開始します。Grok Buildでは信頼済みのフォルダ（`/hooks-trust`）でのみ動きます。
 
 ```sh
-"/Applications/ato?.app/Contents/Helpers/usage-rings" status --json --provider codex
+"/Applications/ato?.app/Contents/Helpers/ato" status --json --provider codex
 ```
 
 AIに「今の残量は？」と聞くと、フックが有効なときも、その都度CLIで1回確認します。CLIは起動中のアプリから値を読み、サービスの更新や設定変更は行いません。オプションは `--help` で確認できます。

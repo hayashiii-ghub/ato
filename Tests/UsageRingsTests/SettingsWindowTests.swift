@@ -126,7 +126,7 @@ struct SettingsWindowTests {
                 try await settle()
                 #expect(!tools.summary.offersSetup && tools.summary.text == "Update available")
                 try render("tools-dark")
-                try fixture.write(".claude/skills/usage-rings-budget/SKILL.md", "user edit")
+                try fixture.write(".claude/skills/ato-budget/SKILL.md", "user edit")
                 await tools.refresh()
                 try await settle()
                 #expect(!tools.summary.offersSetup && tools.summary.text == "Needs review")

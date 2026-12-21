@@ -29,11 +29,26 @@ class BuildMetadataTests(unittest.TestCase):
                            CODE_SIGN_IDENTITY="-", SOURCE_REVISION=revision,
                            SPARKLE_PUBLIC_ED_KEY=PUBLIC_KEY, SPARKLE_FEED_URL=SPARKLE_CONFIGURATION["feed_url"])
         environment.update(overrides)
-        return subprocess.run(["bash", "-euo", "pipefail", "-c", 'source script/build-metadata.sh'],
+        if environment["CODE_SIGN_IDENTITY"] is None:
+            del environment["CODE_SIGN_IDENTITY"]
+        return subprocess.run(["bash", "-euo", "pipefail", "-c",
+                               'source script/build-metadata.sh; echo "${SIGNING_ARGS[*]}"'],
                               cwd=ROOT, env=environment, capture_output=True, text=True)
 
     def test_valid_metadata(self):
         self.assertEqual(self.validate().returncode, 0)
+
+    def test_selects_exact_certificate_even_when_not_a_trusted_anchor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tool = Path(directory) / "security"
+            tool.write_text('#!/bin/bash\n[[ "$*" == "find-identity -p codesigning" ]] || exit 1\n'
+                            'echo "  1) $TEST_CERT \\"nee Code Signing\\" (CSSMERR_TP_NOT_TRUSTED)"\n')
+            tool.chmod(0o755)
+            for cert, expected in [(distribution.RELEASE_CERT, distribution.RELEASE_CERT), ("B" * 40, "-")]:
+                result = self.validate(PATH=directory + ":" + os.environ["PATH"], TEST_CERT=cert,
+                                       CODE_SIGN_IDENTITY=None)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), f"--force --sign {expected}")
 
     def test_rejects_unsafe_or_misleading_inputs_before_build(self):
         for values in ({"APP_VERSION": "0.1.1</string>"}, {"APP_VERSION": ""},
@@ -70,19 +85,21 @@ class PackageTests(unittest.TestCase):
         framework = self.app / "Contents/Frameworks/Sparkle.framework"
         version = framework / "Versions/Current"
         for path in (self.app / "Contents/MacOS/ato?", self.widget / "Contents/MacOS/ato? Widget",
-                     self.app / "Contents/Helpers/UsageRingsStatusline", self.app / "Contents/Helpers/usage-rings",
-                     self.app / "Contents/Helpers/UsageRingsBudgetHook",
+                     self.app / "Contents/Helpers/ato-statusline", self.app / "Contents/Helpers/ato",
+                     self.app / "Contents/Helpers/ato-budget-hook",
                      framework / "Sparkle",
                      version / "Autoupdate", version / "Updater.app/Contents/MacOS/Updater",
                      version / "XPCServices/Downloader.xpc/Contents/MacOS/Downloader",
                      version / "XPCServices/Installer.xpc/Contents/MacOS/Installer"):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture")
-        for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/usage-rings-budget/SKILL.md"):
+        for name, target in distribution.LEGACY_HELPERS.items():
+            (self.app / "Contents/Helpers" / name).symlink_to(target)
+        for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/ato-budget/SKILL.md"):
             path = self.app / "Contents/Resources" / resource
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture")
-        self.details = "Signature=adhoc\nCodeDirectory flags=0x2(adhoc)\nTeamIdentifier=not set\n"
+        self.details = "Authority=nee Code Signing\nCodeDirectory flags=0x0(none)\nTeamIdentifier=not set\n"
         self.details_overrides = {}
         self.architecture_override = None
         self.cli_architecture_override = None
@@ -111,7 +128,7 @@ class PackageTests(unittest.TestCase):
         if args[0].endswith("lipo"):
             if "Sparkle.framework" in args[-1]:
                 stdout = self.sparkle_architecture_override or "arm64 x86_64"
-            elif args[-1].endswith("/Contents/Helpers/usage-rings"):
+            elif args[-1].endswith("/Contents/Helpers/ato"):
                 stdout = self.cli_architecture_override or "arm64"
             else:
                 stdout = self.architecture_override if self.architecture_override and args[-1].endswith("/MacOS/ato? Widget") else "arm64"
@@ -141,6 +158,7 @@ class PackageTests(unittest.TestCase):
                     distribution.read_metadata(self.app)
 
     def test_draft_reports_unnotarized_and_actual_architecture(self):
+        self.details = "Signature=adhoc\n"
         manifest = distribution.inspect_bundle(self.app, "draft-unnotarized")
         self.assertEqual(manifest["distribution"], "draft-unnotarized")
         self.assertEqual(manifest["architectures"], ["arm64"])
@@ -153,10 +171,19 @@ class PackageTests(unittest.TestCase):
         manifest = distribution.inspect_bundle(self.app, "unnotarized")
         self.assertEqual(manifest["distribution"], "unnotarized")
         self.assertEqual(manifest["notarization"], "not-verified")
-        self.assertTrue(all(item["type"] == "ad-hoc" for item in manifest["signatures"].values()))
-        self.failed_command = "--verify"
+        verified = {call.args[-1] for call in self.mock.call_args_list if distribution.RELEASE_REQUIREMENT in call.args}
+        self.assertEqual(verified, {str(self.app), str(self.widget), *(str(path) for path in (self.app / "Contents/Helpers").iterdir() if not path.is_symlink())})
+        self.assertEqual(manifest["signatures"]["app"]["type"], "self-signed")
+        self.assertEqual(manifest["signatures"]["cli"]["certificate_sha1"], distribution.RELEASE_CERT)
+        self.failed_command = distribution.RELEASE_REQUIREMENT
         with self.assertRaisesRegex(ValueError, "trust check"):
             distribution.inspect_bundle(self.app, "unnotarized")
+
+    def test_distribution_rejects_ad_hoc_app_or_helper(self):
+        for component in (self.app, self.widget, self.app / "Contents/Helpers/ato"):
+            self.details_overrides = {str(component): "Signature=adhoc\n"}
+            with self.subTest(component=component), self.assertRaisesRegex(ValueError, "Release certificate"):
+                distribution.inspect_bundle(self.app, "unnotarized")
 
     def test_rejects_unknown_distribution_mode(self):
         with self.assertRaisesRegex(ValueError, "Unknown distribution mode"):
@@ -166,10 +193,11 @@ class PackageTests(unittest.TestCase):
         for flags, expected in (("adhoc,runtime", True), ("runtime,adhoc", True), ("adhoc", False)):
             self.details = f"Signature=adhoc\nCodeDirectory flags=0x10002({flags})\n"
             with self.subTest(flags=flags):
-                manifest = distribution.inspect_bundle(self.app, "unnotarized")
+                manifest = distribution.inspect_bundle(self.app, "draft-unnotarized")
                 self.assertTrue(all(item["hardened_runtime"] == expected for item in manifest["signatures"].values()))
 
     def test_notarized_packaging_rejects_ad_hoc(self):
+        self.details = "Signature=adhoc\n"
         with self.assertRaisesRegex(ValueError, "Developer ID"):
             distribution.inspect_bundle(self.app, "notarized")
 
@@ -199,7 +227,7 @@ class PackageTests(unittest.TestCase):
 
     def test_notarized_packaging_rejects_a_mixed_team_or_unsigned_nested_component(self):
         self.developer_id()
-        for name in ("UsageRingsStatusline", "usage-rings", "UsageRingsBudgetHook"):
+        for name in ("ato-statusline", "ato", "ato-budget-hook"):
             helper = str(self.app / "Contents/Helpers" / name)
             self.details_overrides[helper] = "Signature=adhoc\n"
             with self.subTest(helper=name, signature="ad-hoc"), self.assertRaisesRegex(ValueError, "Developer ID"):
@@ -210,12 +238,12 @@ class PackageTests(unittest.TestCase):
             self.details_overrides.pop(helper)
 
     def test_requires_bundled_cli(self):
-        (self.app / "Contents/Helpers/usage-rings").unlink()
+        (self.app / "Contents/Helpers/ato").unlink()
         with self.assertRaisesRegex(ValueError, "Missing executable: cli"):
             distribution.inspect_bundle(self.app, "unnotarized")
 
     def test_requires_signed_native_budget_hook(self):
-        helper = self.app / "Contents/Helpers/UsageRingsBudgetHook"
+        helper = self.app / "Contents/Helpers/ato-budget-hook"
         self.failed_signature = str(helper)
         with self.assertRaisesRegex(ValueError, "signature check failed"):
             distribution.inspect_bundle(self.app, "unnotarized")
@@ -225,8 +253,8 @@ class PackageTests(unittest.TestCase):
             distribution.inspect_bundle(self.app, "unnotarized")
 
     def test_requires_budget_skill(self):
-        (self.app / "Contents/Resources/Skills/usage-rings-budget/SKILL.md").unlink()
-        with self.assertRaisesRegex(ValueError, "Missing bundled resource: Skills/usage-rings-budget/SKILL.md"):
+        (self.app / "Contents/Resources/Skills/ato-budget/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValueError, "Missing bundled resource: Skills/ato-budget/SKILL.md"):
             distribution.inspect_bundle(self.app, "unnotarized")
 
     def test_requires_appearance_aware_icon_resources_and_metadata(self):
@@ -246,7 +274,7 @@ class PackageTests(unittest.TestCase):
             distribution.inspect_bundle(self.app, "unnotarized")
 
     def test_cli_signature_must_verify(self):
-        self.failed_signature = str(self.app / "Contents/Helpers/usage-rings")
+        self.failed_signature = str(self.app / "Contents/Helpers/ato")
         with self.assertRaisesRegex(ValueError, "signature check failed"):
             distribution.inspect_bundle(self.app, "unnotarized")
 

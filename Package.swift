@@ -8,7 +8,7 @@ let package = Package(
         .executable(name: "UsageRings", targets: ["UsageRings"]),
         .executable(name: "UsageRingsStatusline", targets: ["UsageRingsStatusline"]),
         .executable(name: "UsageRingsBudgetHook", targets: ["UsageRingsBudgetHook"]),
-        .executable(name: "usage-rings", targets: ["UsageRingsCLI"]),
+        .executable(name: "ato", targets: ["UsageRingsCLI"]),
         .executable(name: "UsageRingsWidget", targets: ["UsageRingsWidget"])
     ],
     dependencies: [

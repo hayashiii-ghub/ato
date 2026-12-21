@@ -64,9 +64,8 @@ usage_sign_sparkle() {
   local version="$framework/Versions/Current"
   local component
   [[ -d "$framework" ]] || { echo "Embedded Sparkle.framework is missing." >&2; return 1; }
-  # Official Sparkle code is already signed. Preserve those signatures for
-  # ad-hoc builds, while Developer ID builds re-sign every nested component.
-  if [[ "$CODE_SIGN_IDENTITY" != - ]]; then
+  # Only Developer ID distribution needs Sparkle re-signed with our team.
+  if [[ "$CODE_SIGN_IDENTITY" != - && "$CODE_SIGN_IDENTITY" != "$RELEASE_CERT" ]]; then
     for component in "$version/XPCServices/Downloader.xpc" "$version/XPCServices/Installer.xpc" \
         "$version/Updater.app" "$version/Autoupdate"; do
       [[ -e "$component" ]] || { echo "Sparkle component is missing: $component" >&2; return 1; }
