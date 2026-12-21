@@ -17,7 +17,7 @@ spec.loader.exec_module(module)
 
 
 class SetupTests(unittest.TestCase):
-    helper = Path("/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline")
+    helper = Path("/Applications/ato?.app/Contents/Helpers/ato-statusline")
 
     def run_setup(self, settings, helper, *arguments):
         return subprocess.run(
@@ -55,7 +55,7 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(module.configure(installed, self.helper), installed)
 
     def test_helper_path_is_one_shell_argument(self):
-        helper = Path("/Applications/ato's $(echo wrong).app/Contents/Helpers/UsageRingsStatusline")
+        helper = Path("/Applications/ato's $(echo wrong).app/Contents/Helpers/ato-statusline")
         command = module.configure({}, helper)["statusLine"]["command"]
         self.assertEqual(shlex.split(command), [str(helper), "--provider", "gemini"])
 

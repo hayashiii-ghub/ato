@@ -15,8 +15,7 @@ public struct ClaudeStatuslineCache: Codable, Equatable, Sendable {
 
 public enum ClaudeStatuslineFile {
     public static func url() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Caches/Usage Rings/claude-statusline-v1.json")
+        AtoStorage.cacheDirectory().appendingPathComponent("claude-statusline-v1.json")
     }
 
     public static func read(from location: URL = url()) -> ClaudeStatuslineCache? {

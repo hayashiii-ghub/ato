@@ -1,5 +1,5 @@
 ---
-name: usage-rings-budget
+name: ato-budget
 description: Use ato? on macOS to answer questions about remaining account allowance and reset times, and handle notices below 20% or 10%.
 ---
 
@@ -12,10 +12,10 @@ For automatic notices, rely on registered hooks. Without hooks, read once when s
 Use the task's account (`codex`, `claude`, `grok`, or `gemini` for Antigravity). Ask only if unclear. After AI Tools setup, this example checks Codex.
 
 ```sh
-"$HOME/.local/bin/usage-rings" status --json --provider codex
+"$HOME/.local/bin/ato" status --json --provider codex
 ```
 
-Without AI Tools setup, use `Contents/Helpers/usage-rings` inside the intended `ato?.app` (`~/Applications` or `/Applications`). Select the intended app if both exist. The CLI reads the running app without refreshing providers or changing settings.
+Without AI Tools setup, use `Contents/Helpers/ato` inside the intended `ato?.app` (`~/Applications` or `/Applications`). Select the intended app if both exist. The CLI reads the running app without refreshing providers or changing settings.
 For schema `1`, use each fresh `alerts` entry even when other windows are unknown. Retain provider, window, remaining percentage, and reset countdown. A missing reset is unknown.
 Use strict <20/<10% stages, choosing only the lowest crossed threshold (4% means the 10% stage). In this conversation, remember the lowest noticed stage per provider/window/reset. Do not repeat it after recovery or a hook notice.
 An unchanged or older `observedAt` cannot trigger a new notice. Treat null, stale, disabled, unavailable, expired, or failed readings as unknown. After a reset or `validUntil`, require a new reading before reporting a value. Never infer a refill. Calculate countdowns from the actual read time.

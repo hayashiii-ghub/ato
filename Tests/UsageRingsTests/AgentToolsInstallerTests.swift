@@ -1,6 +1,8 @@
+import CryptoKit
 import Darwin
 import Foundation
 import Testing
+import UsageCore
 @testable import UsageRings
 
 struct AgentToolsInstallerTests {
@@ -19,13 +21,13 @@ struct AgentToolsInstallerTests {
         deinit { try? manager.removeItem(at: root) }
         var installer: AgentToolsInstaller { AgentToolsInstaller(appURL: app, homeURL: home) }
         func bundle(_ app: URL, skill: String) throws {
-            for name in ["usage-rings", "UsageRingsBudgetHook"] {
+            for name in ["ato", "ato-budget-hook"] {
                 let file = app.appendingPathComponent("Contents/Helpers/" + name)
                 try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try Data("not executed".utf8).write(to: file)
                 try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
             }
-            let skillDirectory = app.appendingPathComponent("Contents/Resources/Skills/usage-rings-budget")
+            let skillDirectory = app.appendingPathComponent("Contents/Resources/Skills/ato-budget")
             try manager.createDirectory(at: skillDirectory.appendingPathComponent("scripts"), withIntermediateDirectories: true)
             try Data(skill.utf8).write(to: skillDirectory.appendingPathComponent("SKILL.md"))
             try Data("source runner".utf8).write(to: skillDirectory.appendingPathComponent("scripts/usage_hook.py"))
@@ -40,6 +42,95 @@ struct AgentToolsInstallerTests {
             try #require(JSONSerialization.jsonObject(with: data(path)) as? [String: Any])
         }
         func exists(_ path: String) -> Bool { manager.fileExists(atPath: home.appendingPathComponent(path).path) }
+
+        func installPreviousVersion() throws {
+            let cli = app.appendingPathComponent("Contents/Helpers/usage-rings").path
+            let helper = app.appendingPathComponent("Contents/Helpers/UsageRingsBudgetHook").path
+            let link = home.appendingPathComponent(".local/bin/usage-rings")
+            try manager.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try manager.createSymbolicLink(atPath: link.path, withDestinationPath: cli)
+            func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+            func encode(_ value: Any) throws -> Data { try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) }
+            var clients: [String: Any] = [:]
+            for (client, file, roots) in [
+                ("codex", ".codex/hooks.json", [".agents"]),
+                ("claude", ".claude/settings.json", [".claude"]),
+                ("grok", ".grok/hooks/usage-rings-budget.json", [".grok"]),
+                ("antigravity", ".gemini/config/hooks.json", [".gemini/antigravity-cli", ".gemini/config"])
+            ] {
+                let directories = roots.map { $0 + "/skills/usage-rings-budget" }
+                for directory in directories { try write(directory + "/SKILL.md", "previous skill") }
+                let command = "'\(helper)' --client \(client) --cli '\(cli)'"
+                var handler: [String: Any] = ["type": "command", "timeout": 5, "command": command]
+                if client == "codex" { handler["async"] = true; handler["additionalContextLimit"] = 256 }
+                var config: [String: Any] = ["hooks": ["PostToolUse": [["matcher": ".*", "hooks": [handler]]]]]
+                if client == "antigravity" { config = ["ato-budget": ["PreInvocation": [handler]]] }
+                if client == "claude" { config["statusLine"] = ["command": "custom status"] }
+                try write(file, String(decoding: encode(config), as: UTF8.self))
+                clients[client] = ["skillDirectories": directories, "skillHashes": ["SKILL.md": digest(Data("previous skill".utf8))],
+                                   "hookHash": digest(try encode(handler)), "command": command]
+            }
+            let receipt: [String: Any] = ["clients": clients, "version": 1, "cliTarget": cli]
+            try write("Library/Application Support/Usage Rings/agent-tools-v1.json", String(decoding: encode(receipt), as: UTF8.self))
+        }
+    }
+
+    @Test func previousInstallationMigratesOneClientAtATime() throws {
+        let f = try Fixture()
+        try f.installPreviousVersion()
+        #expect(f.installer.settingsReports().values.allSatisfy { $0.needsUpdate && !$0.hasConflict })
+        #expect(!f.exists("Library/Application Support/ato"))
+        for client in AgentToolClient.setupClients {
+            #expect(try f.installer.install(client: client).isInstalled)
+            #expect(try f.installer.install(client: client).isInstalled)
+            #expect(f.exists("Library/Application Support/ato/agent-tools-v1.json"))
+            #expect(f.exists(".local/bin/ato"))
+            let previous = try? f.manager.destinationOfSymbolicLink(atPath: f.home.appendingPathComponent(".local/bin/usage-rings").path)
+            #expect((previous != nil) == (client != AgentToolClient.setupClients.last))
+        }
+        #expect(!f.exists("Library/Application Support/Usage Rings"))
+        #expect(!f.exists(".grok/hooks/usage-rings-budget.json"))
+        #expect(f.exists(".grok/hooks/ato-budget.json"))
+        #expect(try f.json(".claude/settings.json")["statusLine"] as? [String: String] == ["command": "custom status"])
+        for root in [".agents", ".claude", ".grok", ".gemini/config", ".gemini/antigravity-cli"] {
+            #expect(!f.exists(root + "/skills/usage-rings-budget"))
+            #expect(f.exists(root + "/skills/ato-budget/SKILL.md"))
+        }
+        #expect(f.installer.settingsReports().values.allSatisfy { $0.isInstalled })
+    }
+
+    @Test func migrationKeepsEditedFilesAndRefusesCollisions() throws {
+        let f = try Fixture()
+        try f.installPreviousVersion()
+        let custom = ".claude/skills/usage-rings-budget/SKILL.md"
+        try f.write(custom, "custom")
+        try f.write(".agents/skills/ato-budget/local", "keep")
+        try f.write(".grok/hooks/ato-budget.json", "{}")
+        let hook = try f.data(".grok/hooks/usage-rings-budget.json")
+        for client in [AgentToolClient.claude, .codex, .grok] {
+            #expect(f.installer.check(client: client).hasConflict)
+            #expect(throws: (any Error).self) { try f.installer.install(client: client) }
+        }
+        #expect(try f.data(custom) == Data("custom".utf8))
+        #expect(try f.data(".grok/hooks/usage-rings-budget.json") == hook)
+        #expect(!f.exists(".local/bin/ato"))
+    }
+
+    @Test func oldCacheMovesWithoutRewritingOrReplacingNewData() throws {
+        let f = try Fixture()
+        let old = "Library/Caches/Usage Rings/claude-statusline-v1.json"
+        let current = "Library/Caches/ato/claude-statusline-v1.json"
+        try f.write(old, "first")
+        let before = try f.manager.attributesOfItem(atPath: f.home.appendingPathComponent(old).path)
+        let folder = AtoStorage.cacheDirectory(home: f.home)
+        #expect(folder.lastPathComponent == "ato")
+        #expect(!f.exists(old))
+        let after = try f.manager.attributesOfItem(atPath: f.home.appendingPathComponent(current).path)
+        #expect(before[.modificationDate] as? Date == after[.modificationDate] as? Date)
+        try f.write(old, "second")
+        _ = AtoStorage.cacheDirectory(home: f.home)
+        #expect(try f.data(current) == Data("first".utf8))
+        #expect(try f.data(old) == Data("second".utf8))
     }
 
     @Test(arguments: AgentToolClient.allCases) func installIsIdempotentAndRemovalKeepsUnrelatedSettings(_ client: AgentToolClient) throws {
@@ -48,7 +139,7 @@ struct AgentToolsInstallerTests {
         switch client {
         case .codex: configuration = ".codex/hooks.json"
         case .claude: configuration = ".claude/settings.json"
-        case .grok: configuration = ".grok/hooks/usage-rings-budget.json"
+        case .grok: configuration = ".grok/hooks/ato-budget.json"
         case .cursor: configuration = ".cursor/hooks.json"
         case .antigravity: configuration = ".gemini/config/hooks.json"
         }
@@ -62,15 +153,15 @@ struct AgentToolsInstallerTests {
         #expect(try f.json(configuration)["unrelated"] as? [String: Bool] == ["keep": true])
         #expect(try f.json(configuration)["statusLine"] as? [String: String] == ["command": "existing helper"])
         let firstConfig = try f.data(configuration)
-        let firstManifest = try f.data("Library/Application Support/Usage Rings/agent-tools-v1.json")
+        let firstManifest = try f.data("Library/Application Support/ato/agent-tools-v1.json")
         #expect(try f.installer.install(client: client).isInstalled)
         #expect(try f.data(configuration) == firstConfig)
-        #expect(try f.data("Library/Application Support/Usage Rings/agent-tools-v1.json") == firstManifest)
+        #expect(try f.data("Library/Application Support/ato/agent-tools-v1.json") == firstManifest)
         let removed = try f.installer.remove(client: client)
         #expect(!removed.isInstalled && !removed.canRemove && !removed.hasConflict)
         #expect(try f.json(configuration)["unrelated"] as? [String: Bool] == ["keep": true])
         #expect(try f.json(configuration)["statusLine"] as? [String: String] == ["command": "existing helper"])
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
         let backupNames = try f.manager.contentsOfDirectory(at: f.home.appendingPathComponent(configuration).deletingLastPathComponent(), includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.contains(".ato-backup-") }
         #expect(try backupNames.contains { try Data(contentsOf: $0) == original })
@@ -84,23 +175,23 @@ struct AgentToolsInstallerTests {
         let f = try Fixture()
         let installed = try f.installer.install(client: .grok)
         #expect(installed.isInstalled)
-        let groups = try #require((f.json(".grok/hooks/usage-rings-budget.json")["hooks"] as? [String: Any])?["PostToolUse"] as? [[String: Any]])
+        let groups = try #require((f.json(".grok/hooks/ato-budget.json")["hooks"] as? [String: Any])?["PostToolUse"] as? [[String: Any]])
         #expect(groups.count == 1 && groups[0]["matcher"] as? String == ".*")
-        #expect(f.exists(".grok/skills/usage-rings-budget/SKILL.md"))
+        #expect(f.exists(".grok/skills/ato-budget/SKILL.md"))
         try f.installer.remove(client: .grok)
-        #expect(!f.exists(".grok/hooks/usage-rings-budget.json"))
-        #expect(!f.exists(".grok/skills/usage-rings-budget"))
+        #expect(!f.exists(".grok/hooks/ato-budget.json"))
+        #expect(!f.exists(".grok/skills/ato-budget"))
     }
 
     @Test func updateAndDisconnectRemoveOnlyFoldersTheyEmptied() throws {
         let f = try Fixture()
         try f.installer.install(client: .claude)
         try f.write(".claude/skills/keep/SKILL.md", "unrelated")
-        try f.manager.removeItem(at: f.app.appendingPathComponent("Contents/Resources/Skills/usage-rings-budget/scripts"))
+        try f.manager.removeItem(at: f.app.appendingPathComponent("Contents/Resources/Skills/ato-budget/scripts"))
         #expect(try f.installer.install(client: .claude).isInstalled)
-        #expect(!f.exists(".claude/skills/usage-rings-budget/scripts"))
+        #expect(!f.exists(".claude/skills/ato-budget/scripts"))
         try f.installer.remove(client: .claude)
-        #expect(!f.exists(".claude/skills/usage-rings-budget"))
+        #expect(!f.exists(".claude/skills/ato-budget"))
         #expect(f.exists(".claude/skills/keep/SKILL.md"))
     }
 
@@ -109,32 +200,32 @@ struct AgentToolsInstallerTests {
         try f.installer.install(client: .codex)
         try f.installer.install(client: .claude)
         try f.installer.remove(client: .codex)
-        #expect(f.exists(".local/bin/usage-rings"))
+        #expect(f.exists(".local/bin/ato"))
         #expect(f.installer.check(client: .claude).isInstalled)
         try f.installer.remove(client: .claude)
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
     }
 
     @Test func anEditedOrExtraSkillFilePreventsAllChanges() throws {
         let f = try Fixture()
         try f.installer.install(client: .claude)
         let config = try f.data(".claude/settings.json")
-        try f.write(".claude/skills/usage-rings-budget/SKILL.md", "user edited")
+        try f.write(".claude/skills/ato-budget/SKILL.md", "user edited")
         #expect(f.installer.check(client: .claude).skill.state == .conflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         #expect(throws: (any Error).self) { try f.installer.remove(client: .claude) }
         #expect(try f.data(".claude/settings.json") == config)
-        #expect(try String(data: f.data(".claude/skills/usage-rings-budget/SKILL.md"), encoding: .utf8) == "user edited")
+        #expect(try String(data: f.data(".claude/skills/ato-budget/SKILL.md"), encoding: .utf8) == "user edited")
     }
 
     @Test func identicalUnownedSkillIsAdoptedButExtraFilesAreProtected() throws {
         let f = try Fixture()
-        let source = f.app.appendingPathComponent("Contents/Resources/Skills/usage-rings-budget")
-        let destination = f.home.appendingPathComponent(".claude/skills/usage-rings-budget")
+        let source = f.app.appendingPathComponent("Contents/Resources/Skills/ato-budget")
+        let destination = f.home.appendingPathComponent(".claude/skills/ato-budget")
         try f.manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try f.manager.copyItem(at: source, to: destination)
         #expect(!f.installer.check(client: .claude).hasConflict)
-        try f.write(".claude/skills/usage-rings-budget/extra.txt", "keep me")
+        try f.write(".claude/skills/ato-budget/extra.txt", "keep me")
         #expect(f.installer.check(client: .claude).hasConflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         try f.manager.removeItem(at: destination.appendingPathComponent("extra.txt"))
@@ -144,21 +235,21 @@ struct AgentToolsInstallerTests {
     @Test func codexUsesAgentsForNewSkillsAndProtectsAnExistingLegacySkill() throws {
         let f = try Fixture()
         try f.installer.install(client: .codex)
-        #expect(f.exists(".agents/skills/usage-rings-budget/SKILL.md"))
-        #expect(!f.exists(".codex/skills/usage-rings-budget/SKILL.md"))
+        #expect(f.exists(".agents/skills/ato-budget/SKILL.md"))
+        #expect(!f.exists(".codex/skills/ato-budget/SKILL.md"))
         try f.installer.remove(client: .codex)
-        try f.write(".codex/skills/usage-rings-budget/SKILL.md", "legacy customization")
+        try f.write(".codex/skills/ato-budget/SKILL.md", "legacy customization")
         #expect(f.installer.check(client: .codex).hasConflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .codex) }
-        #expect(!f.exists(".agents/skills/usage-rings-budget/SKILL.md"))
+        #expect(!f.exists(".agents/skills/ato-budget/SKILL.md"))
     }
 
     @Test func antigravityInstallsBothSkillSurfacesAndNamedHook() throws {
         let f = try Fixture()
         try f.write(".gemini/config/hooks.json", "{\"other-hook\":{\"PostInvocation\":[]}}")
         try f.installer.install(client: .antigravity)
-        #expect(f.exists(".gemini/config/skills/usage-rings-budget/SKILL.md"))
-        #expect(f.exists(".gemini/antigravity-cli/skills/usage-rings-budget/SKILL.md"))
+        #expect(f.exists(".gemini/config/skills/ato-budget/SKILL.md"))
+        #expect(f.exists(".gemini/antigravity-cli/skills/ato-budget/SKILL.md"))
         let json = try f.json(".gemini/config/hooks.json")
         #expect(json["hooks"] == nil)
         let own = try #require(json["ato-budget"] as? [String: Any])
@@ -176,7 +267,7 @@ struct AgentToolsInstallerTests {
         #expect(Set(controller.reports.keys) == Set(current))
         await controller.setUp(.cursor)
         #expect(!f.exists(".cursor"))
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
 
         // Reproduce the registration left by a version that supported Cursor.
         try f.installer.install(client: .cursor)
@@ -201,7 +292,7 @@ struct AgentToolsInstallerTests {
         #expect((hooks["stop"] as? [[String: Any]])?.first?["command"] as? String == "stop helper")
     }
 
-    @Test(arguments: ["python3 /old/usage-rings-budget/scripts/usage_hook.py --client claude", "/old/UsageRingsBudgetHook --client claude"])
+    @Test(arguments: ["python3 /old/ato-budget/scripts/usage_hook.py --client claude", "/old/UsageRingsBudgetHook --client claude"])
     func unownedBudgetHooksAreConflicts(_ command: String) throws {
         let f = try Fixture()
         let root: [String: Any] = ["hooks": ["PostToolUse": [["matcher": ".*", "hooks": [["type": "command", "command": command]]]]]]
@@ -210,7 +301,7 @@ struct AgentToolsInstallerTests {
         #expect(f.installer.check(client: .claude).hasConflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         #expect(try f.data(".claude/settings.json") == original)
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
     }
 
     @Test func changedOwnedHandlerIsProtectedAndOtherHandlersSurviveDisconnect() throws {
@@ -244,13 +335,13 @@ struct AgentToolsInstallerTests {
         #expect(report.needsUpdate && !report.hasConflict)
         #expect(report.cli.state == .outdated && report.skill.state == .outdated && report.hook.state == .outdated)
         #expect(try updatedInstaller.install(client: .claude).isInstalled)
-        #expect(try String(data: f.data(".claude/skills/usage-rings-budget/SKILL.md"), encoding: .utf8) == "updated skill")
-        #expect(try f.manager.destinationOfSymbolicLink(atPath: f.home.appendingPathComponent(".local/bin/usage-rings").path) == nextApp.appendingPathComponent("Contents/Helpers/usage-rings").path)
+        #expect(try String(data: f.data(".claude/skills/ato-budget/SKILL.md"), encoding: .utf8) == "updated skill")
+        #expect(try f.manager.destinationOfSymbolicLink(atPath: f.home.appendingPathComponent(".local/bin/ato").path) == nextApp.appendingPathComponent("Contents/Helpers/ato").path)
     }
 
     @Test func unrelatedCLISymlinkAndSymlinkedConfigurationAreNeverFollowed() throws {
         let f = try Fixture()
-        let cli = f.home.appendingPathComponent(".local/bin/usage-rings")
+        let cli = f.home.appendingPathComponent(".local/bin/ato")
         try f.manager.createDirectory(at: cli.deletingLastPathComponent(), withIntermediateDirectories: true)
         try f.manager.createSymbolicLink(atPath: cli.path, withDestinationPath: "/unrelated/cli")
         #expect(f.installer.check(client: .claude).cli.state == .conflict)
@@ -294,7 +385,7 @@ struct AgentToolsInstallerTests {
         #expect(f.installer.check(client: .claude).hasConflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         #expect(try f.manager.contentsOfDirectory(atPath: outside.path).isEmpty)
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
     }
 
     @Test func malformedJSONAndUnsupportedCursorVersionDoNotChangeFiles() throws {
@@ -317,8 +408,8 @@ struct AgentToolsInstallerTests {
         defer { try? f.manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: binaryDirectory.path) }
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         #expect(try String(data: f.data(".claude/settings.json"), encoding: .utf8) == "{\"keep\":true}")
-        #expect(!f.exists(".local/bin/usage-rings"))
-        #expect(!f.exists(".claude/skills/usage-rings-budget/SKILL.md"))
+        #expect(!f.exists(".local/bin/ato"))
+        #expect(!f.exists(".claude/skills/ato-budget/SKILL.md"))
     }
     @Test func checkIsReadOnlyAndOnlyInspectsTheSelectedAssistant() throws {
         let f = try Fixture()
@@ -333,7 +424,7 @@ struct AgentToolsInstallerTests {
 
     @Test func setupLockPreventsConcurrentAppCopiesWithoutChangingAssistantFiles() throws {
         let f = try Fixture()
-        let directory = f.home.appendingPathComponent("Library/Application Support/Usage Rings")
+        let directory = f.home.appendingPathComponent("Library/Application Support/ato")
         try f.manager.createDirectory(at: directory, withIntermediateDirectories: true)
         let lockURL = directory.appendingPathComponent("agent-tools.lock")
         let descriptor = open(lockURL.path, O_CREAT | O_RDWR, 0o600)
@@ -343,7 +434,7 @@ struct AgentToolsInstallerTests {
         #expect(throws: (any Error).self) { try f.installer.install(client: .claude) }
         #expect(!f.exists(".claude"))
         #expect(!f.exists(".local"))
-        #expect(!f.exists("Library/Application Support/Usage Rings/agent-tools-v1.json"))
+        #expect(!f.exists("Library/Application Support/ato/agent-tools-v1.json"))
     }
 
     @Test func deepJSONAndFractionalCursorVersionsAreRejectedWithoutWrites() throws {
@@ -356,7 +447,7 @@ struct AgentToolsInstallerTests {
         try f.write(".cursor/hooks.json", "{\"version\":1.5}")
         #expect(f.installer.check(client: .cursor).hasConflict)
         #expect(throws: (any Error).self) { try f.installer.install(client: .cursor) }
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".local/bin/ato"))
     }
 
     @Test func shellMetacharactersAreQuotedInTheHookButNeverExecuted() throws {
@@ -439,9 +530,9 @@ struct AgentToolsInstallerTests {
         try f.write(".gemini/config/hooks.json", String(decoding: JSONSerialization.data(withJSONObject: root), as: UTF8.self))
         let removed = try f.installer.remove(client: .antigravity)
         #expect(!removed.canRemove && !removed.isInstalled)
-        #expect(!f.exists(".gemini/config/skills/usage-rings-budget/SKILL.md"))
-        #expect(!f.exists(".gemini/antigravity-cli/skills/usage-rings-budget/SKILL.md"))
-        #expect(!f.exists(".local/bin/usage-rings"))
+        #expect(!f.exists(".gemini/config/skills/ato-budget/SKILL.md"))
+        #expect(!f.exists(".gemini/antigravity-cli/skills/ato-budget/SKILL.md"))
+        #expect(!f.exists(".local/bin/ato"))
         root = try f.json(".gemini/config/hooks.json")
         section = try #require(root["ato-budget"] as? [String: Any])
         handlers = try #require(section["PreInvocation"] as? [[String: Any]])

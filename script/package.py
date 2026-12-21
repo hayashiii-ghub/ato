@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+LEGACY_HELPERS = {"usage-rings": "ato", "UsageRingsBudgetHook": "ato-budget-hook", "UsageRingsStatusline": "ato-statusline"}
 METADATA_KEYS = (
     "CFBundleShortVersionString", "CFBundleVersion", "LSMinimumSystemVersion",
     "UsageRingsSourceRevision", "UsageRingsSourceDirty", "UsageRingsBuildConfiguration",
@@ -95,10 +96,14 @@ def inspect_bundle(app, mode):
     components = {
         "app": (app, app / "Contents/MacOS/ato?"),
         "widget": (widget, widget / "Contents/MacOS/ato? Widget"),
-        "statusline": (app / "Contents/Helpers/UsageRingsStatusline",) * 2,
-        "cli": (app / "Contents/Helpers/usage-rings",) * 2,
-        "budget-hook": (app / "Contents/Helpers/UsageRingsBudgetHook",) * 2,
+        "statusline": (app / "Contents/Helpers/ato-statusline",) * 2,
+        "cli": (app / "Contents/Helpers/ato",) * 2,
+        "budget-hook": (app / "Contents/Helpers/ato-budget-hook",) * 2,
     }
+    for alias, target in LEGACY_HELPERS.items():
+        link = app / "Contents/Helpers" / alias
+        if not link.is_symlink() or str(link.readlink()) != target or (link.parent / target).is_symlink():
+            raise ValueError(f"Missing or unexpected compatibility link: {alias}")
     framework = app / "Contents/Frameworks/Sparkle.framework"
     version = framework / "Versions/Current"
     sparkle_components = {
@@ -115,7 +120,7 @@ def inspect_bundle(app, mode):
     rpaths = run("/usr/bin/otool", "-l", str(components["app"][1])).stdout
     if "@executable_path/../Frameworks" not in rpaths:
         raise ValueError("The host executable cannot locate embedded Sparkle.framework.")
-    for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/usage-rings-budget/SKILL.md"):
+    for resource in ("LICENSE", "THIRD_PARTY_NOTICES.md", "AppIcon.icns", "Assets.car", "Skills/ato-budget/SKILL.md"):
         if not (app / "Contents/Resources" / resource).is_file():
             raise ValueError(f"Missing bundled resource: {resource}")
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", str(app))

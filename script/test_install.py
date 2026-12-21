@@ -56,7 +56,7 @@ class InstallTests(unittest.TestCase):
     def make_app(app, version, build, marker):
         (app / "Contents/Helpers").mkdir(parents=True, exist_ok=True)
         (app / "installed.txt").write_text(marker)
-        (app / "Contents/Helpers/UsageRingsStatusline").write_text("fixture")
+        (app / "Contents/Helpers/ato-statusline").write_text("fixture")
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
             "CFBundleIdentifier": "work.hayashigoto.UsageRings",
             "CFBundleShortVersionString": version, "CFBundleVersion": build,
@@ -142,7 +142,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_new_app_opened()
         self.assertEqual(json.loads(self.settings.read_text())["statusLine"]["command"],
-                         shlex.quote(str(self.destination / "Contents/Helpers/UsageRingsStatusline")))
+                         shlex.quote(str(self.destination / "Contents/Helpers/ato-statusline")))
         self.assertFalse(self.gemini_settings.exists())
 
     def test_invalid_settings_are_rejected_before_stopping_the_app(self):

@@ -11,8 +11,7 @@ public struct AntigravityStatuslineCache: Codable, Equatable, Sendable {
 
 public enum AntigravityStatuslineFile {
     public static func url() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Caches/Usage Rings/gemini-statusline-v1.json")
+        AtoStorage.cacheDirectory().appendingPathComponent("gemini-statusline-v1.json")
     }
 
     public static func read(from location: URL = url()) -> AntigravityStatuslineCache? {

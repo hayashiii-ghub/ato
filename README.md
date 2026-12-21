@@ -34,7 +34,7 @@ Appleの公証は受けていません。[初回起動がブロックされた�
 `~/.claude/settings.json`（保存先を変更した場合は `$CLAUDE_CONFIG_DIR/settings.json`）に次の設定を追加します。既存の設定や独自のステータスラインは残してください。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\""}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/ato-statusline\""}}
 ```
 
 ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
@@ -51,7 +51,7 @@ Appleの公証は受けていません。[初回起動がブロックされた�
 `~/.gemini/antigravity-cli/settings.json` に、既存の設定やステータスラインを残して追加します。アプリの実際の場所に合わせてパスを変更し、`agy` を実行します。
 
 ```json
-{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/UsageRingsStatusline\" --provider gemini","stack_with_default":true}}
+{"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/ato-statusline\" --provider gemini","stack_with_default":true}}
 ```
 
 </details>
@@ -88,12 +88,14 @@ ato? が起動中で監視が有効な間、10分ごとの更新時に主な利�
 
 ### AIツールとの連携
 
-「Settings → AI Tools」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/usage-rings-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+「Settings → AI Tools」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/ato-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+
+v0.6.3から、CLIは `ato`、スキルは `ato-budget` です。旧版をお使いの場合は、連携中のAIごとに「Update」を押してください。すべての移行が済むと旧コマンドの管理対象リンクが外れます。自作のスクリプトでは `usage-rings` を `ato` に置き換えてください。
 
 Codex CLIでは `/hooks` で承認して新しいセッションを開始します。Grok Buildでは信頼済みのフォルダ（`/hooks-trust`）でのみ動きます。
 
 ```sh
-"/Applications/ato?.app/Contents/Helpers/usage-rings" status --json --provider codex
+"/Applications/ato?.app/Contents/Helpers/ato" status --json --provider codex
 ```
 
 AIに「今の残量は？」と聞くと、フックが有効なときも、その都度CLIで1回確認します。CLIは起動中のアプリから値を読み、サービスの更新や設定変更は行いません。オプションは `--help` で確認できます。

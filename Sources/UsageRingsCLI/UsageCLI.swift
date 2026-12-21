@@ -53,8 +53,8 @@ struct UsageCLIResult {
 
 enum UsageCLI {
     static let help = """
-    Usage: usage-rings status [--json] [--provider codex|claude|grok|gemini] [--threshold PERCENT]
-           usage-rings --help
+    Usage: ato status [--json] [--provider codex|claude|grok|gemini] [--threshold PERCENT]
+           ato --help
 
     Reads the running ato? app's current usage snapshot.
     Low-remaining alerts default to 20%. Threshold must be above 0 and at most 100.
@@ -110,9 +110,9 @@ enum UsageCLI {
                 ?? #"{"error":"invalidResponse","schemaVersion":1}"#
         }
         switch failure {
-        case .invalidArguments: return "usage-rings: invalid arguments\n\(help)"
-        case .appUnavailable: return "usage-rings: app unavailable. Open ato? and try again."
-        case .invalidResponse: return "usage-rings: invalid app response."
+        case .invalidArguments: return "ato: invalid arguments\n\(help)"
+        case .appUnavailable: return "ato: app unavailable. Open ato? and try again."
+        case .invalidResponse: return "ato: invalid app response."
         }
     }
 
