@@ -76,6 +76,8 @@ Appleの公証は受けていません。[初回起動がブロックされた�
 
 旧版の `Usage Rings.app` を更新すると、初回起動時に `/Applications` または `~/Applications` 内で `ato?.app` に改名します。既存の連携が使えるよう、旧名の非表示リンクを残します。すでに同名のアプリがある場合やフォルダに書き込めない場合は、旧名のまま起動します。
 
+更新後に「Open at login」で「Operation not permitted」と出たら、システム設定の「一般 → ログイン項目と機能拡張 → ログイン時に開く」を確認します。以前の「Usage Rings」または「ato?」が残っていれば、その項目だけを「−」で外し、ato? で「Open at login」をオンにし直してください。
+
 ### 残量の通知
 
 「Settings → Notifications」で「Alert at 20% and 10% left」をオンにし、macOSで通知を許可します。以前拒否した場合は「Open Settings…」から変更できます。音を鳴らすには「Alert sound」もオンにします。通知と音は初期設定ではオフです。
