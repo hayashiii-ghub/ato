@@ -44,7 +44,7 @@ export const siteCopy = {
     toolsNote:
       "Choose Enable in Usage monitoring. For Mac alerts, open Notifications. To share usage and reset times with an AI, choose Set Up in AI Tools.",
     toolsGuide: "Connection guide",
-    guideLabel: "User guide ↗",
+    guideLabel: "User guide",
     footerNotices: "Notices",
   },
   ja: {
@@ -88,7 +88,7 @@ export const siteCopy = {
     toolsNote:
       "「Usage monitoring」で「Enable」を押します。Macへの通知は「Notifications」で設定できます。AIにも残量とリセット時刻を伝えるには「AI Tools」で「Set Up」を選びます。",
     toolsGuide: "AI連携の設定手順",
-    guideLabel: "使い方 ↗",
+    guideLabel: "使い方",
     footerNotices: "権利表記",
   },
 } as const;
