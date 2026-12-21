@@ -19,6 +19,10 @@ METADATA_KEYS = (
     "UsageRingsSourceRevision", "UsageRingsSourceDirty", "UsageRingsBuildConfiguration",
 )
 SPARKLE_NAMESPACE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
+RELEASE_CERT = (ROOT / "script/release-cert.sha1").read_text().strip()
+if not re.fullmatch(r"[0-9A-F]{40}", RELEASE_CERT):
+    raise ValueError("Invalid release certificate fingerprint.")
+RELEASE_REQUIREMENT = f'=certificate leaf = H"{RELEASE_CERT}"'
 
 
 def read_sparkle_configuration():
@@ -150,11 +154,16 @@ def inspect_bundle(app, mode):
         if name == "widget" and (entitlements.get("com.apple.security.app-sandbox") is not True or
                                  entitlements.get("com.apple.security.network.client") is not True):
             raise ValueError("Widget sandbox/network entitlements are missing.")
+        if mode == "unnotarized" and name not in sparkle_components:
+            if signature["type"] == "ad-hoc":
+                raise ValueError(f"Release certificate required: {name} is ad-hoc signed.")
+            run("/usr/bin/codesign", "--verify", "--strict", "-R", RELEASE_REQUIREMENT, str(code))
+            signature.update(type="self-signed", certificate_sha1=RELEASE_CERT)
         if require_notarization:
             if not developer_id or not signature["hardened_runtime"] or not signature["secure_timestamp"]:
                 raise ValueError("Notarized packaging requires Developer ID, hardened runtime, and secure timestamps on all code. Select --unnotarized explicitly for an unnotarized release.")
             run("/usr/bin/codesign", "--verify", "--strict", "-R",
-                "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists", str(code))
+                "=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists", str(code))
             team = re.search(r"^TeamIdentifier=([A-Z0-9]+)$", details, re.MULTILINE)
             if not team:
                 raise ValueError(f"Developer team identifier missing: {name}")
@@ -265,6 +274,8 @@ def create_disk_image(app, staging, destination, mode):
     )
     run("/usr/bin/hdiutil", "create", "-volname", "ato?", "-srcfolder",
         str(contents), "-fs", "HFS+", "-format", "UDZO", str(destination))
+    run("/usr/bin/codesign", "--sign", RELEASE_CERT, str(destination))
+    run("/usr/bin/codesign", "--verify", "-R", RELEASE_REQUIREMENT, str(destination))
     run("/usr/bin/hdiutil", "verify", str(destination))
     mount = staging / "dmg-mount"
     mount.mkdir()

@@ -34,7 +34,8 @@ APP_VERSION="$app_version" APP_BUILD="$app_build" make build
 
 ## Release
 
-- Use a clean committed checkout and validated version/build. `make package-unnotarized` packages ad-hoc signed, unnotarized, macOS 26+/arm64 builds; `make package-draft` creates a review ZIP. Packaging does not install/launch.
+- Use a clean committed checkout and validated version/build. Build on the signing Mac with the login Keychain identity `nee Code Signing` pinned in `script/release-cert.sha1`. Never export its private key. Changing the certificate can reset macOS permissions and needs owner approval. Without it, development builds fall back to ad-hoc signing.
+- `make package-unnotarized` requires that certificate for the app, widget, helpers and DMG. Preserve Sparkle's vendor signatures. `make package-draft` creates a local review ZIP and accepts ad-hoc builds. Packaging does not install or launch.
 - Preserve bundle IDs and Sparkle's nested signatures. Sign host, widget, and helpers. Local packaging is allowed; initial GitHub releases stay drafts, and upload/publication requires explicit approval.
 - Publish matching `usage-rings-macos.{dmg,zip,json,sha256}` and `appcast.xml`; verify checksums/public responses. Keep versioned ZIP URLs immutable. Packaging signs the final ZIP using `script/sparkle-config.json` and Keychain account `work.hayashigoto.UsageRings`; never export/log the private key. Key replacement requires operator approval; a missing public key permits debug builds only.
-- `make package` additionally requires matching Developer ID teams, hardened runtime, secure timestamps, accepted/stapled notarization, and Gatekeeper assessment. `CODE_SIGN_IDENTITY` is the installed Developer ID SHA-1 (`-` means ad-hoc). Never remove quarantine, disable Gatekeeper, or silently downgrade notarized distribution.
+- For `make package`, build with `CODE_SIGN_IDENTITY` set to the installed Developer ID SHA-1. Require matching teams, hardened runtime, secure timestamps, accepted/stapled notarization, and Gatekeeper assessment. Never remove quarantine, disable Gatekeeper, or silently downgrade notarized distribution.
