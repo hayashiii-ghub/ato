@@ -221,7 +221,13 @@ test("describes AI integration without repeating the settings screen", () => {
   expect(html).not.toContain("ai-tools-setup");
   for (const language of ["ja", "en"] as const) {
     const copy = siteCopy[language];
-    expect(copy.toolsNote).not.toMatch(/Usage monitoring|Notifications|AI Tools|Set Up|Enable/);
+    const html = renderPage(language);
+    const setup = html.slice(html.indexOf('<section id="install"'), html.indexOf("</main>"));
+    expect(setup.match(/<li\b/g)).toHaveLength(2);
+    expect(setup).toContain(escapeHtml(copy.toolsTitle));
+    expect(setup).not.toMatch(
+      /<a\b|<button\b|Usage monitoring|Notifications|AI Tools|Set up|Enable/i,
+    );
     expect(copy.toolsNote).toMatch(/reset|リセット時刻/);
     expect(copy.toolsNote).toContain("AI");
     expect(copy.heroLead[1]).toMatch(/20%.*10%/);
