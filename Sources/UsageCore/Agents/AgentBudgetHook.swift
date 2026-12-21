@@ -79,9 +79,7 @@ public enum AgentBudgetHook {
     }
 
     public static func run(options: AgentBudgetHookOptions, payload: Data) -> Data {
-        // Grok also runs Claude's settings hooks; only the Grok registration may report inside Grok.
-        guard options.client != .cursor,
-              options.client == .grok || ProcessInfo.processInfo.environment["GROK_HOOK_EVENT"] == nil else { return quiet }
+        guard options.client != .cursor else { return quiet }
         return run(options: options, payload: payload, now: Date.init) { cli, client in
             AgentBudgetHookProcess.report(cli: cli, provider: client.provider)
         }
@@ -125,10 +123,13 @@ public enum AgentBudgetHook {
         }
     }
 
-    static func sessionKey(client: AgentBudgetHookClient, payload: Data) -> String? {
+    static func sessionKey(client: AgentBudgetHookClient, payload: Data,
+                           grokSessionID: String? = ProcessInfo.processInfo.environment["GROK_SESSION_ID"]) -> String? {
         guard let object = object(payload, limit: maximumInputBytes),
               let session = object[client.sessionField] as? String,
               (1...512).contains(session.unicodeScalars.count) else { return nil }
+        // Grok also invokes Claude's hooks. A separate Claude session can inherit Grok's environment.
+        if client == .claude, session == grokSessionID { return nil }
         let event = object["hook_event_name"] ?? object["hookEventName"]
         if let event {
             guard event as? String == client.event else { return nil }

@@ -34,7 +34,7 @@ enum AgentBudgetHookProcess {
 
     static func report(cli: URL, provider: String, timeout: TimeInterval = 2) -> Data? {
         guard AgentBudgetHook.absolutePath(cli.path), isExecutableFile(cli),
-              ["codex", "claude", "cursor", "gemini"].contains(provider) else { return nil }
+              AgentBudgetHookClient.allCases.contains(where: { $0 != .cursor && $0.provider == provider }) else { return nil }
         var descriptors: [Int32] = [-1, -1]
         guard pipe(&descriptors) == 0 else { return nil }
         defer { close(descriptors[0]); if descriptors[1] >= 0 { close(descriptors[1]) } }
