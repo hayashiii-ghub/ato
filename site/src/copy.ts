@@ -39,11 +39,9 @@ export const siteCopy = {
     installTitle: "Install ato?",
     installNote:
       "Open the DMG and drag ato? to Applications. Not notarized by Apple. macOS may ask for approval on first launch.",
-    downloadDmg: "Download DMG",
     toolsTitle: "Set up monitoring",
     toolsNote:
-      "Choose Enable in Usage monitoring. For Mac alerts, open Notifications. To share usage and reset times with an AI, choose Set Up in AI Tools.",
-    toolsGuide: "Connection guide",
+      "Check how much you have left and when your limits reset. You can also share both with your AI.",
     guideLabel: "User guide",
     footerNotices: "Notices",
   },
@@ -83,11 +81,9 @@ export const siteCopy = {
     installTitle: "ato? を入れる",
     installNote:
       "DMGを開き、ato? を「アプリケーション」に移します。Apple未公証のため、初回起動時に確認が出る場合があります。",
-    downloadDmg: "DMGをダウンロード",
     toolsTitle: "残量を確認する",
     toolsNote:
-      "「Usage monitoring」で「Enable」を押します。Macへの通知は「Notifications」で設定できます。AIにも残量とリセット時刻を伝えるには「AI Tools」で「Set Up」を選びます。",
-    toolsGuide: "AI連携の設定手順",
+      "サービスごとの残量とリセット時刻を確認できます。連携したAIにも、この情報を伝えられます。",
     guideLabel: "使い方",
     footerNotices: "権利表記",
   },

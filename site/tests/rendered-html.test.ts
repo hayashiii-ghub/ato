@@ -212,19 +212,18 @@ test("lets visitors switch one widget between small and medium", () => {
   }
 });
 
-test("features AI integration and links directly to setup in the README", () => {
+test("describes AI integration without repeating the settings screen", () => {
   const html = text(resolve(output, "index.html"));
-  expect(html).toContain('href="#install"');
-  expect(html).toContain('id="install"');
-  expect(html).not.toContain("<details");
-  for (const fragment of ["cli-and-ai-skill", "install-and-use"]) {
-    expect(html).toContain(`hayashiii-ghub/ato#${fragment}`);
-  }
+  expect(html).toContain(
+    'class="button" data-download="dmg" href="https://github.com/hayashiii-ghub/ato/releases/latest/download/usage-rings-macos.dmg"',
+  );
+  expect(html).toContain("hayashiii-ghub/ato#install-and-use");
+  expect(html).not.toContain("ai-tools-setup");
   for (const language of ["ja", "en"] as const) {
     const copy = siteCopy[language];
-    expect(copy.toolsNote).toContain("Usage monitoring");
-    expect(copy.toolsNote).toContain("Notifications");
-    expect(copy.toolsNote).toContain("AI Tools");
+    expect(copy.toolsNote).not.toMatch(/Usage monitoring|Notifications|AI Tools|Set Up|Enable/);
+    expect(copy.toolsNote).toMatch(/reset|リセット時刻/);
+    expect(copy.toolsNote).toContain("AI");
     expect(copy.heroLead[1]).toMatch(/20%.*10%/);
     for (const state of ["normal", "low", "critical"] as const)
       expect(copy[state]).toContain("Codex");
