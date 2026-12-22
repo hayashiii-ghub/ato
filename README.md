@@ -75,7 +75,7 @@ ato? が起動中で監視が有効な間、10分ごとの更新時に主な利�
 
 ### AIツールとの連携
 
-「Settings → Integrations」でCodex、Claude Code、Grok Build、Antigravityの「Set Up」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/ato-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。以前のCursor Agent連携はここで解除できます。
+「Settings → Integrations」でCodex、Claude Code、Grok Build、Antigravityの「Connect」または「Update」を選びます。既存の設定や編集済みファイルを保ちながら、読み取り専用CLI、[スキル](Skills/ato-budget/SKILL.md)、残量を伝えるフックを導入します。監視の有効化とステータスラインの接続は別途行います。「Connected」（更新がある場合や以前のCursor Agent連携は「…」）から「Disconnect…」を選ぶと、確認後に解除します。
 
 Codex CLIでは `/hooks` で承認して新しいセッションを開始します。Grok Buildでは信頼済みのフォルダ（`/hooks-trust`）でのみ動きます。
 

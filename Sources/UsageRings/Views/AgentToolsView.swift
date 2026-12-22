@@ -17,94 +17,32 @@ extension AgentToolClient {
 @MainActor
 struct AgentToolsView: View {
     @ObservedObject var controller: AgentToolsController
-    @State private var removingClient: AgentToolClient?
     private static let codexApprovalHint = "If not yet approved, open /hooks in Codex CLI and trust ato?. Check in a new session."
 
     var body: some View {
-        SetupIntro(title: "Usage reports", detail: controller.errorMessage ?? controller.message ?? controller.guidance,
-                   isWarning: controller.errorMessage != nil)
+        SetupIntro(title: "Usage reports", detail: controller.guidance)
         PreferenceGroup {
             ForEach(controller.visibleClients) { client in
                 clientRow(client)
             }
         }
-        .confirmationDialog("Disconnect \(removingClient?.displayName ?? "assistant")?",
-                            isPresented: Binding(
-                                get: { removingClient != nil },
-                                set: { if !$0 { removingClient = nil } }
-                            ), titleVisibility: .visible) {
-            if let client = removingClient {
-                Button("Disconnect", role: .destructive) {
-                    removingClient = nil
-                    Task { await controller.remove(client) }
-                }
-            }
-            Button("Cancel", role: .cancel) { removingClient = nil }
-        } message: {
-            Text("Remove the skill and budget hook installed by ato?. Other assistant settings are preserved. The shared CLI stays while another assistant uses it.")
+        .disabled(controller.isWorking)
+        if let message = controller.errorMessage ?? controller.message {
+            SettingsNote(message, isWarning: controller.errorMessage != nil)
         }
     }
 
     private func clientRow(_ client: AgentToolClient) -> some View {
         let report = controller.reports[client]
-        let blocker = report.flatMap(blocker)
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
-                mark(client)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
-                Text(client.displayName)
-                Spacer(minLength: 0)
-                if controller.workingClient == client || report == nil {
-                    ProgressView().controlSize(.small)
-                        .accessibilityLabel(controller.workingClient == client ? "Working" : "Checking")
-                } else if let report, blocker == nil {
-                    if report.isInstalled {
-                        ConnectedLabel()
-                    } else if AgentToolClient.setupClients.contains(client) {
-                        let title = report.needsUpdate ? "Update" : "Set Up"
-                        Button(title) { Task { await controller.setUp(client) } }
-                            .buttonStyle(SettingsActionButton())
-                            .disabled(controller.isWorking)
-                            .accessibilityLabel("\(title) \(client.displayName)")
-                    }
-                } else {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(.orange).accessibilityLabel("Needs attention")
-                }
-                if report?.canRemove == true {
-                    IntegrationMenu(name: client.displayName) {
-                        Button("Disconnect…", role: .destructive) { removingClient = client }
-                    }
-                    .disabled(controller.isWorking)
-                } else if controller.reports.values.contains(where: \.canRemove) {
-                    Color.clear.frame(width: 24, height: 1)
-                }
-            }
-            .frame(minHeight: 34)
-            if let blocker {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(blocker.message).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !blocker.path.isEmpty {
-                        Text((blocker.path as NSString).abbreviatingWithTildeInPath)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle).help(blocker.path)
-                        Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: blocker.path)])
-                        }
-                        .buttonStyle(.link).foregroundStyle(UsageDetailsView.accent)
-                    }
-                }
-                .font(SettingsStyle.note).padding(.leading, 32)
-            } else if let report, report.isInstalled && report.requiresTrustReview {
-                Text("If Codex asks, trust ato? under /hooks.")
-                    .font(SettingsStyle.note).foregroundStyle(.secondary).padding(.leading, 32)
-            }
+        let hint = report?.isInstalled == true && report?.requiresTrustReview == true
+            ? "If Codex asks, trust ato? under /hooks." : nil
+        return IntegrationRow(name: client.displayName, state: controller.state(for: client), hint: hint,
+                              connect: { Task { await controller.setUp(client) } },
+                              disconnect: report?.canRemove == true ? { Task { await controller.remove(client) } } : nil,
+                              removalMessage: "Remove the skill and budget hook for this tool. The shared command stays while another tool uses it.") {
+            mark(client)
         }
-        .padding(.horizontal, 12).padding(.vertical, 6)
         .help(details(report))
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private func mark(_ client: AgentToolClient) -> some View {
@@ -122,10 +60,6 @@ struct AgentToolsView: View {
         }
     }
 
-    private func blocker(_ report: AgentToolsReport) -> AgentToolsComponentReport? {
-        [report.cli, report.skill, report.hook].first { $0.state == .conflict }
-    }
-
     private func details(_ report: AgentToolsReport?) -> String {
         guard let report else { return "Checking…" }
         var text = "CLI: \(report.cli.message)\nSkill: \(report.skill.message)\nHook: \(report.hook.message)"
@@ -137,6 +71,17 @@ struct AgentToolsView: View {
 }
 
 extension AgentToolsController {
+    func state(for client: AgentToolClient) -> IntegrationState {
+        if workingClient == client { return .working }
+        guard let report = reports[client] else { return .checking }
+        if let blocker = [report.cli, report.skill, report.hook].first(where: { $0.state == .conflict }) {
+            return .review(blocker.message, blocker.path.isEmpty ? nil : URL(fileURLWithPath: blocker.path))
+        }
+        if client == .cursor { return .legacy }
+        if report.isInstalled { return .connected }
+        return report.needsUpdate ? .update : .connect
+    }
+
     private var setupReports: [AgentToolsReport] {
         AgentToolClient.setupClients.compactMap { reports[$0] }
     }
@@ -155,6 +100,6 @@ extension AgentToolsController {
         if errorMessage != nil || clients.contains(where: \.hasConflict) { return ("Needs attention", false) }
         if clients.contains(where: \.needsUpdate) { return ("Update available", false) }
         let count = clients.filter(\.isInstalled).count
-        return count == 0 ? ("Set Up", true) : ("\(count) connected", false)
+        return count == 0 ? ("Connect", true) : ("\(count) connected", false)
     }
 }

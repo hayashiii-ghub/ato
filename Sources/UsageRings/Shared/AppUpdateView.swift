@@ -60,7 +60,6 @@ struct AppUpdateView: View {
                     }
                     Button(informationOnly ? "Learn More" : "Install", action: updates.install)
                 }
-                .buttonStyle(SettingsActionButton(primary: true))
                 .disabled(isBusy)
             case .downloading(let fraction):
                 progress("Downloading", fraction)

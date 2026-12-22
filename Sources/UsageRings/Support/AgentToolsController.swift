@@ -70,7 +70,7 @@ final class AgentToolsController: ObservableObject {
         if failure == nil {
             message = removing
                 ? "Disconnected \(client.displayName)."
-                : "Configured \(client.displayName). Start a new session in your assistant."
+                : "Connected \(client.displayName). Start a new session."
         }
         workingClient = nil
         isWorking = false

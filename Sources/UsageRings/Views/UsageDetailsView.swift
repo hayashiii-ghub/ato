@@ -132,11 +132,10 @@ struct UsageDetailsView: View {
             }
         } actions: { page in
             if page == .tools {
-                Button { Task { await agentTools.refresh() } } label: {
-                    Image(systemName: "arrow.clockwise")
+                IntegrationRefresh(checking: agentTools.isWorking && agentTools.workingClient == nil,
+                                   busy: agentTools.isWorking) {
+                    Task { await agentTools.refresh() }
                 }
-                .disabled(agentTools.isWorking)
-                .accessibilityLabel("Check integrations").help("Check integrations")
             }
         } detail: { page in
             switch page {
@@ -170,7 +169,7 @@ struct UsageDetailsView: View {
 
     private var notificationSummary: String {
         if notifications.isRequestingAuthorization { return "Waiting…" }
-        if notifications.authorizationStatus == .denied || notifications.errorMessage != nil { return "Needs review" }
+        if notifications.authorizationStatus == .denied || notifications.errorMessage != nil { return "Needs attention" }
         return notifications.isEnabled ? "20% and 10%" : "Off"
     }
 
@@ -187,7 +186,7 @@ private struct UsageShortcutView: View {
     var body: some View {
         if compact {
             Text(shortcut.binding.displayString).accessibilityLabel(shortcut.binding.accessibilityString)
-            if shortcut.error != nil { Image(systemName: "exclamationmark.circle").foregroundStyle(.orange) }
+            if shortcut.error != nil { ShortcutWarning() }
         } else {
             PreferenceGroup {
                 PreferenceRow("Show or hide usage") {

@@ -68,7 +68,7 @@ private struct MonitoringInfo: View {
                 Image(systemName: "arrow.up.right").font(SettingsStyle.caption).accessibilityHidden(true)
             }.foregroundStyle(UsageDetailsView.accent)
         }
-        .buttonStyle(.plain).font(SettingsStyle.note)
+        .buttonStyle(SettingsLinkStyle()).font(SettingsStyle.action)
         .padding(.horizontal, 13).frame(maxWidth: .infinity, alignment: .leading)
     }
 
