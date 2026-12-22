@@ -38,10 +38,10 @@ struct UsageSummary: View {
     let inlinePeriods: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
-            UsageRingView(usage: usage, date: date, size: 34, compact: true)
+        HStack(spacing: 10) {
+            UsageRingView(usage: usage, date: date, size: 40, compact: true)
                 .accessibilityHidden(true)
-            Text(usage.service.name).fontWeight(.medium)
+            Text(usage.service.name).font(.system(size: 14, weight: .medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
             if columns.isEmpty {
                 Text("Unavailable").font(SettingsStyle.note).foregroundStyle(.secondary)
@@ -56,6 +56,7 @@ struct UsageSummary: View {
 struct ServiceDetails: View {
     let usage: ServiceUsage
     let date: Date
+    let columns: [UsageColumn]
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -64,22 +65,61 @@ struct ServiceDetails: View {
         }
         if !usage.windows.isEmpty {
             PreferenceGroup("Remaining") {
-                ForEach(usage.windows) { window in
-                    let remaining = usage.remainingPercent(for: window, at: date)
-                    let reset = window.resetsAt.map { "Resets \(timestamp($0))" }
-                    PreferenceRow(window.title, detail: remaining == nil ? nil : reset) {
-                        Text(remaining.map { "\(Int($0.rounded()))%" } ?? "–")
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(UsageLevel(remaining: remaining).textColor(in: scheme))
-                    }
-                }
+                ForEach(usage.windows) { window in reading(window) }
             }
         }
         if let updated = usage.updatedAt {
-            LabeledContent("Last reading", value: timestamp(updated))
-                .font(SettingsStyle.note).foregroundStyle(.secondary)
-                .padding(.horizontal, 13)
+            HStack {
+                Text("Last reading")
+                Spacer()
+                Text(timestamp(updated))
+            }
+            .font(SettingsStyle.note).foregroundStyle(.secondary)
+            .padding(.horizontal, 13)
+            .accessibilityElement(children: .combine)
         }
+    }
+
+    @ViewBuilder private func reading(_ window: UsageWindow) -> some View {
+        let column = columns.first { $0.id == window.id }
+        let reported = usage.remainingPercent(for: window, at: date)
+        if column?.blockedByWeek == true {
+            PreferenceRow(window.title, detail: reported.map { "\(Int($0.rounded()))% unused in this window" }) {
+                Label("Blocked", systemImage: "lock.fill").font(SettingsStyle.note).foregroundStyle(.secondary)
+            }
+        } else {
+            // A missing main reading must stay missing until the weekly limit is refreshed.
+            let remaining = if let column { column.remaining } else { reported }
+            allowance(window, remaining: remaining)
+        }
+    }
+
+    private func allowance(_ window: UsageWindow, remaining: Double?) -> some View {
+        let level = UsageLevel(remaining: remaining)
+        let color = level.textColor(in: scheme)
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(window.title)
+                Spacer()
+                Text(remaining.map { "\(Int($0.rounded()))%" } ?? "–")
+                    .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(color)
+                    .fixedSize()
+                    .accessibilityLabel(remaining.map { "\(Int($0.rounded()))% remaining" } ?? "Unavailable")
+            }
+            if let remaining {
+                ProgressView(value: remaining, total: 100)
+                    .progressViewStyle(.linear).controlSize(.small)
+                    .tint(level == .normal ? UsageDetailsView.accent : color)
+                    .accessibilityHidden(true)
+                if let reset = window.resetsAt {
+                    Text("Resets \(timestamp(reset))")
+                        .font(SettingsStyle.note).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.horizontal, 13).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
     private func timestamp(_ date: Date) -> String {

@@ -4,6 +4,7 @@ import SwiftUI
 struct UsageNotificationSettings: View {
     @ObservedObject var controller: UsageNotificationController
     let monitoringEnabled: Bool
+    let service: String
 
     var body: some View {
         PreferenceGroup {
@@ -40,5 +41,36 @@ struct UsageNotificationSettings: View {
                 SettingsNote(error, isWarning: true)
             }
         }
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Preview").foregroundStyle(.secondary).padding(.leading, 13)
+                .accessibilityAddTraits(.isHeader)
+            preview
+        }
+    }
+
+    static func previewText(service: String) -> UsageAlertText {
+        UsageAlertText(service: service, threshold: 10, period: "Week", remaining: 6, countdown: "5d 13h")
+    }
+
+    private var preview: some View {
+        let text = Self.previewText(service: service)
+        return HStack(spacing: 10) {
+            Image(nsImage: SettingsStyle.appIcon)
+                .resizable().interpolation(.high).scaledToFit()
+                .frame(width: 36, height: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(text.title).font(SettingsStyle.body.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Text("now").font(SettingsStyle.note).foregroundStyle(.secondary).fixedSize()
+                }
+                Text(text.body).font(SettingsStyle.body)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .padding(.vertical, 11).padding(.leading, 11).padding(.trailing, 14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 21))
     }
 }

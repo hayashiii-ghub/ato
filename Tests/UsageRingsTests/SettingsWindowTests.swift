@@ -14,12 +14,52 @@ struct SettingsWindowTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = UsageStore(defaults: defaults, onPublish: {})
         let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
-        #expect(navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
-        #expect(navigation.page == .monitoring)
+        #expect(navigation.showSetupOnce(needed: store.needsConsent))
+        #expect(navigation.setupStep == 0 && navigation.page == nil)
         #expect(!store.isEnabled && store.needsConsent)
-        navigation.page = nil
-        #expect(!navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
+        navigation.setupStep = nil
+        #expect(!navigation.showSetupOnce(needed: store.needsConsent))
         #expect(defaults.object(forKey: "usageMonitoringConsentVersion") == nil)
+    }
+
+    @Test func usageShortcutDefaultsToOptionAAndRestoresTheChosenKey() throws {
+        let suite = "ato.shortcut.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shortcut = AppShortcut(defaults: defaults, onDown: {})
+        #expect(shortcut.binding == ShortcutBinding(keyCode: UInt32(kVK_ANSI_A), modifiers: UInt32(optionKey)))
+        let other = ShortcutBinding(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(controlKey | optionKey))
+        defaults.set(try JSONEncoder().encode(other), forKey: "usageShortcut")
+        #expect(AppShortcut(defaults: defaults, onDown: {}).binding == other)
+        defaults.set(Data("invalid".utf8), forKey: "usageShortcut")
+        #expect(AppShortcut(defaults: defaults, onDown: {}).binding == .standard)
+    }
+
+    @Test func onlyCurrentZeroReadingsLeaveRedDots() throws {
+        let now = Date()
+        func reds(_ age: TimeInterval, split: Bool) throws -> (Int, Int) {
+            var windows = [UsageWindow(id: "primary", title: "5h", usedPercent: 100, resetsAt: nil, period: .fiveHours)]
+            if split { windows.append(UsageWindow(id: "secondary", title: "Week", usedPercent: 100, resetsAt: nil, period: .week)) }
+            let usage = ServiceUsage(service: .codex, state: .ready, windows: windows, updatedAt: now.addingTimeInterval(-age))
+            let renderer = ImageRenderer(content: UsageRingView(usage: usage, date: now, size: 64, compact: true, isWidget: true))
+            let image = try #require(renderer.cgImage)
+            let bitmap = NSBitmapImageRep(cgImage: image)
+            var top = 0, bottom = 0
+            for y in 0..<bitmap.pixelsHigh {
+                for x in 0..<bitmap.pixelsWide {
+                    guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                          c.alphaComponent > 0.7, c.redComponent > 0.75, c.greenComponent < 0.5 else { continue }
+                    if y < bitmap.pixelsHigh / 2 { top += 1 } else { bottom += 1 }
+                }
+            }
+            return (top, bottom)
+        }
+        let full = try reds(0, split: false)
+        let halves = try reds(0, split: true)
+        let stale = try reds(UsageSnapshot.maximumAge, split: true)
+        #expect(full.0 + full.1 > 4)
+        #expect(halves.0 > 4 && halves.1 > 4)
+        #expect(stale.0 + stale.1 == 0)
     }
 
     @Test func agentMarksMatchTheUsageList() {
@@ -83,11 +123,19 @@ struct SettingsWindowTests {
         }
         try await settle()
         let screen = try #require(window.screen).visibleFrame
-        #expect(navigation.showSetupOnce(.monitoring, needed: store.needsConsent))
+        #expect(navigation.showSetupOnce(needed: store.needsConsent))
         try await settle()
-        #expect(window.frame.width == 698 && !store.isEnabled)
+        #expect(window.frame.width == 342 && !store.isEnabled)
         try render("first-setup")
+        for step in 1...2 {
+            navigation.setupStep = step
+            try await settle()
+            try render("first-setup-\(step)")
+        }
         try await press(kVK_Escape)
+        #expect(navigation.setupStep == nil && !store.isEnabled && !panel.showsSettings)
+        panel.showsSettings = true
+        try await settle()
         #expect(window.frame.size == CGSize(width: 342, height: 400))
         window.setFrameOrigin(CGPoint(x: screen.minX + 36, y: window.frame.minY))
         let home = window.frame
@@ -104,6 +152,12 @@ struct SettingsWindowTests {
             #expect(window.frame.size == CGSize(width: 698, height: 400))
             #expect(window.frame.minX == home.minX)
             try render("detail-\(index)")
+            if [.general, .monitoring, .about, .notifications].contains(page) {
+                window.appearance = NSAppearance(named: .darkAqua)
+                try await settle()
+                try render("\(page.rawValue)-dark")
+                window.appearance = NSAppearance(named: .aqua)
+            }
             if page == .about {
                 updates.showDownloadInitiated {}
                 updates.showDownloadDidReceiveExpectedContentLength(100)
@@ -129,7 +183,7 @@ struct SettingsWindowTests {
                 try fixture.write(".claude/skills/ato-budget/SKILL.md", "user edit")
                 await tools.refresh()
                 try await settle()
-                #expect(!tools.summary.offersSetup && tools.summary.text == "Needs review")
+                #expect(!tools.summary.offersSetup && tools.summary.text == "Needs attention")
                 try render("tools-review")
                 window.appearance = NSAppearance(named: .aqua)
             }
@@ -180,6 +234,7 @@ struct SettingsWindowTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(2, forKey: "usageMonitoringConsentVersion")
         defaults.set(true, forKey: "usageMonitoringEnabled")
+        defaults.set(true, forKey: "usageNotificationsEnabled")
         let panel = UsagePanelState(defaults: defaults)
         let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
         let store = UsageStore(defaults: defaults, fetch: { service in
@@ -188,7 +243,7 @@ struct SettingsWindowTests {
                                    title: "Week", usedPercent: 23,
                                    resetsAt: now.addingTimeInterval(456000), period: .week)
             let short = UsageWindow(id: service == .gemini ? "gemini-5h" : "five_hour",
-                                    title: "5 hours", usedPercent: 83,
+                                    title: "5 hours", usedPercent: service == .gemini ? 100 : 83,
                                     resetsAt: now.addingTimeInterval(11000), period: .fiveHours)
             return ServiceUsage(service: service, state: .ready, windows: service == .grokBot ? [week] : [short, week],
                                 updatedAt: service == .claude ? now.addingTimeInterval(-1800) : now)
@@ -207,6 +262,7 @@ struct SettingsWindowTests {
         controller.toggleMenu(below: button, on: display)
         let window = try #require(NSApp.windows.first { $0.delegate === controller })
         defer { controller.closeMenu() }
+        window.appearance = NSAppearance(named: .darkAqua)
         let host = try #require(window.contentView)
         func render(_ name: String) throws {
             host.layoutSubtreeIfNeeded()
@@ -233,11 +289,28 @@ struct SettingsWindowTests {
         #expect(window.frame.size == CGSize(width: 698, height: 400))
         #expect(window.frame.minX == home.minX)
         try render("usage-detail")
+        window.appearance = NSAppearance(named: .aqua)
+        try await Task.sleep(for: .milliseconds(180))
+        try render("usage-detail-light")
         try await press(kVK_DownArrow)
         try render("usage-stale")
+        try await press(kVK_DownArrow)
+        try render("usage-week")
+        try await press(kVK_DownArrow)
+        try render("usage-zero")
+        #expect(window.frame.size == CGSize(width: 698, height: 400))
         panel.showsSettings = true
         try await Task.sleep(for: .milliseconds(220))
         #expect(window.frame == home)
+        window.appearance = NSAppearance(named: .darkAqua)
+        navigation.page = .monitoring
+        try await Task.sleep(for: .milliseconds(220))
+        try render("monitoring-on")
+        navigation.page = .notifications
+        try await Task.sleep(for: .milliseconds(220))
+        try render("notification-preview")
+        #expect(sound.isEnabled && !sound.soundEnabled && store.isEnabled)
+        try await press(kVK_Escape)
         try await press(kVK_Escape)
         #expect(!panel.showsSettings && window.frame == home)
         window.setFrameOrigin(CGPoint(x: screen.maxX - 366, y: home.minY))
@@ -260,7 +333,7 @@ struct SettingsWindowTests {
     @MainActor
     private final class Client: UsageNotificationClient {
         var onOpen: (() -> Void)?
-        func authorizationStatus() async -> UNAuthorizationStatus { .notDetermined }
+        func authorizationStatus() async -> UNAuthorizationStatus { .authorized }
         func requestAuthorization() async throws -> Bool { false }
         func add(_ request: UNNotificationRequest) async throws {}
         func removePending() {}

@@ -11,29 +11,31 @@ struct UsageDetailsView: View {
     @ObservedObject var navigation: SettingsNavigation<Details>
     let onClose: () -> Void
     enum Details: String, CaseIterable {
-        case monitoring = "Usage monitoring"
         case order = "Ring order"
+        case monitoring = "Monitoring"
         case notifications = "Notifications"
-        case tools = "AI Tools"
-        case about = "About ato?"
+        case shortcuts = "Shortcuts"
+        case tools = "Integrations"
+        case general = "General"
+        case about = "Version"
     }
 
     @State private var service: UsageService?
     static let accent = SettingsStyle.adaptive(light: 0x168648, dark: 0x54D982)
     static let helpURL = URL(string: "https://github.com/hayashiii-ghub/ato#readme")!
-    private static let mark = SettingsWordmark(
-        punctuationWidth: 9.5, scale: 1.25,
-        light: Color(red: 0.09, green: 0.61, blue: 0.31),
-        dark: Color(red: 0.33, green: 0.85, blue: 0.51)
-    )
-
     @ViewBuilder private var wordmark: some View {
-        if let mark = Self.mark { mark }
-        else { Text("ato?").font(SettingsStyle.title) }
+        if let mark = SettingsWordmark(punctuationWidth: 9.5, width: 51,
+                                       light: Color(red: 0.09, green: 0.61, blue: 0.31),
+                                       dark: Color(red: 0.33, green: 0.85, blue: 0.51)) {
+            mark.padding(.leading, 1.5).accessibilityLabel("ato?")
+        } else { Text("ato?").font(SettingsStyle.title) }
     }
 
     var body: some View {
-        if panel.showsSettings {
+        if let step = navigation.setupStep {
+            UsageFirstRun(store: store, step: step, changeStep: { navigation.setupStep = $0 },
+                          finish: { navigation.setupStep = nil; showUsage() }) { wordmark }
+        } else if panel.showsSettings {
             settings
         } else {
             TimelineView(.periodic(from: .now, by: 30)) { timeline in
@@ -45,8 +47,8 @@ struct UsageDetailsView: View {
     private func usage(at date: Date) -> some View {
         let table = UsageTable(snapshot: store.snapshot, date: date)
         return PanelWorkspace(
-            appName: "ato?", helpURL: Self.helpURL, pages: store.isEnabled ? store.ringOrder : [],
-            title: \.name, selected: $service, accent: Self.accent, isBusy: agentTools.isWorking, onClose: onClose
+            appName: "ato?", sections: store.isEnabled ? [store.ringOrder] : [],
+            title: \.name, selected: $service, accent: Self.accent, onClose: onClose
         ) {
             wordmark
         } toolbar: {
@@ -77,15 +79,17 @@ struct UsageDetailsView: View {
                 SettingsNote("Restart ato? to reconnect the widget.", isWarning: true)
             }
             if !store.isEnabled {
-                PreferenceGroup {
-                    PreferenceRow("Usage monitoring is off", detail: "Enable it to see remaining usage.") {
-                        Button("Set Up") {
-                            navigation.page = .monitoring
-                            panel.showsSettings = true
-                        }
-                        .buttonStyle(SettingsActionButton(primary: true))
+                VStack(spacing: 16) {
+                    RingStrip(snapshot: store.snapshot, date: date).accessibilityHidden(true)
+                    FirstRunTitle(title: "Monitoring is off")
+                    Button("Set Up") {
+                        navigation.page = .monitoring
+                        panel.showsSettings = true
                     }
+                    .buttonStyle(SettingsActionButton(primary: true))
                 }
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.85 }
             } else {
                 UsageHeadings(inlinePeriods: table.inlinePeriods)
                     .padding(.leading, 13).padding(.trailing, 31).padding(.top, 5)
@@ -93,32 +97,33 @@ struct UsageDetailsView: View {
         } rowContent: { service in
             UsageSummary(usage: store.snapshot.usage(for: service), date: date,
                          columns: table.columns[service] ?? [], inlinePeriods: table.inlinePeriods)
-                .frame(minHeight: 64)
+                .frame(minHeight: store.sharingError ? 61 : 73)
         } actions: { _ in
             EmptyView()
         } detail: { service in
-            ServiceDetails(usage: store.snapshot.usage(for: service), date: date)
+            ServiceDetails(usage: store.snapshot.usage(for: service), date: date, columns: table.columns[service] ?? [])
         }
     }
 
     private var settings: some View {
         SettingsWorkspace(
-            appName: "ato?", helpURL: Self.helpURL, pages: Details.allCases,
+            appName: "ato?", sections: [[.order, .monitoring, .notifications], [.shortcuts, .tools], [.general, .about]],
             selected: $navigation.page, accent: Self.accent,
-            isBusy: agentTools.isWorking,
             onBack: showUsage, onClose: onClose
         ) {
             wordmark
         } basics: {
-            PreferenceGroup {
-                PreferenceSwitch(menuBar: $panel.showsMenuBarIcon, hiddenHint: "Reopen ato? and click the gear.")
-                LoginPreference()
-            }
+            EmptyView()
         } value: { page in
             switch page {
             case .monitoring:
-                if store.isEnabled { Text("On") } else { Text("Set Up").foregroundStyle(.tint) }
-            case .order: Text("Widget preview")
+                Text(store.isEnabled ? "On" : "Off")
+            case .order:
+                TimelineView(.periodic(from: .now, by: 30)) { clock in
+                    RingStrip(snapshot: store.snapshot, date: clock.date).frame(minHeight: 50)
+                }
+            case .shortcuts: UsageShortcutView(shortcut: panel.shortcut, compact: true)
+            case .general: EmptyView()
             case .notifications: Text(notificationSummary)
             case .tools:
                 let summary = agentTools.summary
@@ -131,20 +136,24 @@ struct UsageDetailsView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .disabled(agentTools.isWorking)
-                .accessibilityLabel("Check AI Tools").help("Check AI Tools")
+                .accessibilityLabel("Check integrations").help("Check integrations")
             }
         } detail: { page in
             switch page {
             case .monitoring:
-                UsageConsentView(store: store, dismiss: { navigation.page = nil }, done: showUsage)
+                UsageConsentView(store: store)
             case .order: UsageDisplaySettings(store: store)
             case .notifications:
-                UsageNotificationSettings(controller: notifications, monitoringEnabled: store.isEnabled)
+                UsageNotificationSettings(controller: notifications, monitoringEnabled: store.isEnabled, service: store.ringOrder.first?.name ?? "Codex")
+            case .shortcuts: UsageShortcutView(shortcut: panel.shortcut)
+            case .general:
+                GeneralSettings(appName: "ato?", helpURL: Self.helpURL, menuVisible: $panel.showsMenuBarIcon,
+                                hiddenHint: "Reopen ato? and click the gear.", isBusy: agentTools.isWorking)
             case .tools: AgentToolsView(controller: agentTools)
             case .about:
-                AppAbout(updates: updateController, helpURL: Self.helpURL,
-                         releasesURL: URL(string: "https://github.com/hayashiii-ghub/ato/releases")!,
-                         isBusy: agentTools.isWorking) { wordmark }
+                AppVersion(appName: "ato?", updates: updateController,
+                           releasesURL: URL(string: "https://github.com/hayashiii-ghub/ato/releases")!,
+                           isBusy: agentTools.isWorking)
             }
         }
         .onAppear { service = nil }
@@ -171,36 +180,25 @@ struct UsageDetailsView: View {
     }
 }
 
-struct UsageConsentView: View {
-    @ObservedObject var store: UsageStore
-    let dismiss: () -> Void
-    let done: () -> Void
+private struct UsageShortcutView: View {
+    @ObservedObject var shortcut: AppShortcut
+    var compact = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SetupIntro(title: store.isEnabled ? "Monitoring is on" : "See your remaining usage",
-                       detail: "Every 10 minutes, ato? runs the Codex, Grok Build and Antigravity CLIs and reads Claude Code’s local status line. Each CLI manages its own sign-in.")
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Usage and reset times are shared with the widget and can be read by other apps on this Mac. Nothing is sent to the developer.")
-                Text("Quit to stop monitoring. Disconnect status-line helpers separately.")
-            }
-            .font(SettingsStyle.body)
-            .lineSpacing(2)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 12)
-            Spacer(minLength: 0)
-            HStack {
-                Link("Privacy", destination: URL(string: "https://github.com/hayashiii-ghub/ato#security-and-data-faq")!)
-                    .buttonStyle(.link)
-                if store.isEnabled {
-                    Spacer()
-                    Button("Turn Off") { store.setEnabled(false) }.buttonStyle(SettingsActionButton())
-                    Button("Done", action: done).buttonStyle(SettingsActionButton(primary: true))
-                } else {
-                    SetupFooter(dismiss: dismiss, actionTitle: "Enable", action: store.enableAfterConsent)
+        if compact {
+            Text(shortcut.binding.displayString).accessibilityLabel(shortcut.binding.accessibilityString)
+            if shortcut.error != nil { Image(systemName: "exclamationmark.circle").foregroundStyle(.orange) }
+        } else {
+            PreferenceGroup {
+                PreferenceRow("Show or hide usage") {
+                    ShortcutRecorder(binding: shortcut.binding, isRecording: shortcut.isEditing, actionName: "Show or hide usage",
+                                     onBegin: shortcut.beginEditing, onCancel: shortcut.cancelEditing, onRecord: shortcut.apply)
                 }
+                if shortcut.binding != .standard {
+                    ShortcutResetButton(shortcut: "⌥A", spokenShortcut: "Option A") { shortcut.apply(.standard) }
+                }
+                if let error = shortcut.error { SettingsNote(error, isWarning: true) }
             }
-            .padding(.leading, 12)
         }
     }
 }

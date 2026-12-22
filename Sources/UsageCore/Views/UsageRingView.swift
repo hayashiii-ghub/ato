@@ -142,7 +142,17 @@ private struct UsageArc: View {
             arc(1)
                 .stroke(LinearGradient(colors: [track, track.opacity(0.68)], startPoint: .top, endPoint: .bottom),
                         style: stroke)
-            if let remaining, remaining > 0 {
+            if remaining == 0 {
+                // A zero-length trimmed path has no round cap. Keep the start visible only for a known zero.
+                GeometryReader { frame in
+                    let radius = min(frame.size.width, frame.size.height) / 2
+                    let angle = rotation * .pi / 180
+                    Circle().fill(.red)
+                        .frame(width: width, height: width)
+                        .position(x: frame.size.width / 2 + radius * cos(angle) * (mirrored ? -1 : 1),
+                                  y: frame.size.height / 2 + radius * sin(angle))
+                }
+            } else if let remaining, remaining > 0 {
                 let fill = arc(CGFloat(remaining / 100))
                 let level = UsageLevel(remaining: remaining)
                 if isWidget && level == .normal {

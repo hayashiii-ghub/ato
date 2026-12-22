@@ -60,12 +60,12 @@ struct SettingsWordmark: View {
     let light: Color
     let dark: Color
 
-    private static let image = Bundle.main.url(forResource: "SettingsWordmark", withExtension: "svg")
+    private static let image = SettingsStyle.resources.url(forResource: "SettingsWordmark", withExtension: "svg")
         .flatMap { NSImage(contentsOf: $0) }
 
-    init?(punctuationWidth: CGFloat, scale: CGFloat, light: Color, dark: Color) {
-        guard Self.image != nil else { return nil }
-        self.scale = scale
+    init?(punctuationWidth: CGFloat, width: CGFloat, light: Color, dark: Color) {
+        guard let image = Self.image, image.size.width > 0 else { return nil }
+        self.scale = width / image.size.width
         self.punctuationWidth = punctuationWidth
         self.light = light
         self.dark = dark
@@ -79,8 +79,7 @@ struct SettingsWordmark: View {
                 (scheme == .dark ? dark : light).frame(width: punctuationWidth * scale)
             }
             .frame(width: image.size.width * scale, height: image.size.height * scale)
-            .mask(Image(nsImage: image).resizable())
-            .padding(.leading, 1.5)
+            .mask(Image(nsImage: image).resizable().interpolation(.high))
         }
     }
 }
@@ -91,6 +90,20 @@ struct PanelLabelStyle: LabelStyle {
             configuration.icon
             configuration.title
         }
+    }
+}
+
+struct PanelToolbarButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .medium))
+            .frame(width: 30, height: 30)
+            .glassEffect(.regular.interactive(enabled), in: .circle)
+            .frame(width: 32, height: 32)
+            .contentShape(Rectangle())
+            .opacity(enabled ? 1 : 0.4)
     }
 }
 
@@ -159,50 +172,129 @@ struct LoginPreference: View {
     }
 }
 
-struct AppAbout<Mark: View>: View {
-    @ObservedObject var updates: AppUpdateController
+struct GeneralSettings: View {
+    let appName: String
     let helpURL: URL
-    let releasesURL: URL
+    @Binding var menuVisible: Bool
+    let hiddenHint: String
     var isBusy = false
-    @ViewBuilder var wordmark: () -> Mark
+
+    var body: some View {
+        PreferenceGroup {
+            PreferenceSwitch(menuBar: $menuVisible, hiddenHint: hiddenHint)
+            LoginPreference()
+        }
+        PreferenceGroup {
+            external("Help", url: helpURL)
+            license("App license", filename: "LICENSE")
+            license("Third-party notices", filename: "THIRD_PARTY_NOTICES.md")
+        }
+        PreferenceGroup {
+            Button { NSApp.terminate(nil) } label: {
+                PreferenceRow("Quit \(appName)") { Text("⌘Q").foregroundStyle(.secondary) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(isBusy)
+        }
+    }
+
+    @ViewBuilder private func license(_ title: String, filename: String) -> some View {
+        if let file = SettingsStyle.resources.url(forResource: filename, withExtension: nil) {
+            Button {
+                NSWorkspace.shared.open([file], withApplicationAt:
+                    URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: .init())
+            } label: {
+                PreferenceRow(title) { Image(systemName: "arrow.up.right").foregroundStyle(.secondary) }
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain)
+        }
+    }
+}
+
+private func external(_ title: String, url: URL) -> some View {
+    Button { NSWorkspace.shared.open(url) } label: {
+        PreferenceRow(title) { Image(systemName: "arrow.up.right").foregroundStyle(.secondary) }
+            .contentShape(Rectangle())
+    }.buttonStyle(.plain)
+}
+
+struct ConnectedLabel: View {
+    var title = "Connected"
 
     var body: some View {
         HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 6) {
-                wordmark().frame(height: 24)
-                Text(SettingsStyle.version).font(SettingsStyle.note).foregroundStyle(.secondary)
+            Circle().fill(.green).frame(width: 7, height: 7).accessibilityHidden(true)
+            Text(title).font(SettingsStyle.note).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct IntegrationMenu<Content: View>: View {
+    let name: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Menu(content: content) {
+            Image(systemName: "ellipsis").frame(width: 24, height: 28).contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden)
+        .frame(width: 24).tint(.secondary)
+        .accessibilityLabel("More for \(name)")
+    }
+}
+
+struct AppVersion: View {
+    let appName: String
+    @ObservedObject var updates: AppUpdateController
+    let releasesURL: URL
+    var isBusy = false
+
+    var body: some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 2) {
+                Image(nsImage: SettingsStyle.appIcon)
+                    .resizable().interpolation(.high).scaledToFit()
+                    .frame(width: 84, height: 84)
+                    .accessibilityHidden(true)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(appName).font(.system(size: 14, weight: .semibold))
+                    Text(SettingsStyle.version).font(SettingsStyle.action).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             }
-            .fixedSize()
-            Spacer(minLength: 0)
             AppUpdateView(updates: updates, isBusy: isBusy)
         }
-        .padding(.horizontal, 12).frame(minHeight: 55)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 4)
         if updates.isConfigured {
-            PreferenceGroup("Updates") {
-                PreferenceSwitch("Check for updates automatically", isOn: $updates.checksAutomatically)
+            PreferenceGroup {
+                PreferenceSwitch("Check automatically", isOn: $updates.checksAutomatically)
                 if updates.checksAutomatically {
-                    PreferenceSwitch("Install updates automatically", detail: "Downloads in the background and installs when you quit.",
+                    PreferenceSwitch("Install automatically", detail: "Downloads in the background and installs when you quit.",
                                      isOn: $updates.installsAutomatically)
                 }
             }
             .disabled(updates.status == .askingPermission)
         }
-        PreferenceGroup("Support") {
-            PreferenceRow("Help") {
-                Link(destination: helpURL) { Label("GitHub", systemImage: "arrow.up.right") }
-            }
-            PreferenceRow("Release notes") {
-                Link(destination: updates.status.releaseNotes ?? releasesURL) {
-                    Label(updates.status.releaseNotes == nil ? "Releases" : "What’s new", systemImage: "arrow.up.right")
-                }
-            }
-        }
+        PreferenceGroup { external("Release Notes", url: updates.status.releaseNotes ?? releasesURL) }
     }
 }
 
 extension SettingsStyle {
+    @MainActor static let appIcon = NSWorkspace.shared.icon(forFile: resources.bundlePath)
+
+    static let resources: Bundle = {
+        #if DEBUG
+        // SwiftPM's test host has no app resources. Render tests can use the signed bundle.
+        if let path = ProcessInfo.processInfo.environment["SETTINGS_TEST_BUNDLE"], let bundle = Bundle(path: path) {
+            return bundle
+        }
+        #endif
+        return .main
+    }()
+
     static var version: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let version = resources.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return version.flatMap { $0 == "0.0.0" ? nil : $0 } ?? "Development"
     }
 }

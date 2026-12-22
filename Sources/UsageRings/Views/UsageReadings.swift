@@ -7,6 +7,7 @@ struct UsageColumn: Identifiable {
     let title: String
     let remaining: Double?
     let countdown: String?
+    let blockedByWeek: Bool
 
     static func columns(for usage: ServiceUsage, at date: Date) -> [UsageColumn] {
         usage.ringReadings(at: date).map { window, reading in
@@ -16,7 +17,7 @@ struct UsageColumn: Identifiable {
             let blocked = period == .fiveHours && usage.isFiveHourArcBlocked(at: date)
             let countdown = window.resetsAt.flatMap { UsageDisplayText.countdown(until: $0, from: date) }
             return UsageColumn(id: window.id, period: period, title: title, remaining: reading.remaining,
-                               countdown: reading.remaining == nil || blocked ? nil : countdown)
+                               countdown: reading.remaining == nil || blocked ? nil : countdown, blockedByWeek: blocked)
         }
     }
 }
@@ -28,7 +29,7 @@ struct UsageReadings: View {
     static let width: CGFloat = 76
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             if inlinePeriods {
                 ForEach(columns) { column in
                     reading(column)
@@ -47,16 +48,18 @@ struct UsageReadings: View {
     }
 
     private func reading(_ column: UsageColumn) -> some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .trailing, spacing: 3) {
             if inlinePeriods {
-                Text(column.title).font(SettingsStyle.caption).foregroundStyle(.secondary)
+                Text(column.title).font(SettingsStyle.caption).foregroundStyle(.secondary).minimumScaleFactor(0.85)
             }
             Text(column.remaining.map { "\(Int($0.rounded()))%" } ?? "–")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(UsageLevel(remaining: column.remaining).textColor(in: scheme))
-            if let countdown = column.countdown {
+            if column.blockedByWeek {
+                Text("Weekly limit").font(SettingsStyle.note).foregroundStyle(.secondary)
+            } else if let countdown = column.countdown {
                 Text("in \(countdown)")
-                    .font(.system(size: 11.5))
+                    .font(SettingsStyle.note)
                     .foregroundStyle(.secondary)
             }
         }
@@ -64,6 +67,6 @@ struct UsageReadings: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(column.period?.title ?? column.title)
         .accessibilityValue((column.remaining.map { "\(Int($0.rounded()))% remaining" } ?? "Unavailable")
-            + (column.countdown.map { ", resets in \($0)" } ?? ""))
+            + (column.blockedByWeek ? ", weekly limit reached" : column.countdown.map { ", resets in \($0)" } ?? ""))
     }
 }

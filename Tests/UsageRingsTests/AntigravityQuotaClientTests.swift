@@ -18,11 +18,9 @@ struct AntigravityQuotaClientTests {
           {"name":"Claude and GPT models","buckets":[{"id":"3p-weekly","window":"weekly","remaining_fraction":0}]}
         ]}}}
         """#.utf8)
-        var usage = try AntigravityQuotaResponse.usage(data, now: now)
+        let usage = try AntigravityQuotaResponse.usage(data, now: now)
         #expect(usage.windows.map(\.id) == ["gemini-5h", "gemini-weekly", "gemini-argon-weekly", "3p-weekly"])
         #expect(usage.windows.first?.resetsAt == nil)
-        #expect(usage.remainingPercent(at: now) == 75)
-        usage.preferredPeriod = .week
         #expect(usage.remainingPercent(at: now) == 75)
         let report = UsageStatusReport(snapshot: UsageSnapshot(services: [usage]), provider: .gemini, now: now)
         #expect(report.services[0].windows.map(\.isMain) == [true, true, false, false])

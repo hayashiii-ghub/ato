@@ -125,16 +125,11 @@ final class UsageNotificationController: ObservableObject {
 
     private func request(for notice: UsageNotificationTracker.Notice) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = "\(notice.service.name): \(notice.thresholdPercent)% or less remaining"
-        let remaining = notice.remainingPercent.formatted(.number.precision(.fractionLength(0...1)))
-        let reset: String
-        if let resetsAt = notice.resetsAt,
-           let countdown = UsageDisplayText.countdown(until: resetsAt, from: now()) {
-            reset = "Resets in \(countdown)."
-        } else {
-            reset = "Reset time unavailable."
-        }
-        content.body = "\(notice.title): \(remaining)% remaining. \(reset)"
+        let text = UsageAlertText(service: notice.service.name, threshold: notice.thresholdPercent,
+                                  period: notice.title, remaining: notice.remainingPercent,
+                                  countdown: notice.resetsAt.flatMap { UsageDisplayText.countdown(until: $0, from: now()) })
+        content.title = text.title
+        content.body = text.body
         content.threadIdentifier = "ato-usage-\(notice.service.rawValue)"
         if soundEnabled { content.sound = .default }
         return UNNotificationRequest(identifier: SystemUsageNotificationClient.identifierPrefix + UUID().uuidString,
@@ -144,5 +139,18 @@ final class UsageNotificationController: ObservableObject {
     private func saveHistory() {
         guard let data = try? JSONEncoder().encode(tracker) else { return }
         defaults.set(data, forKey: Self.trackerKey)
+    }
+}
+
+struct UsageAlertText {
+    let title: String
+    let body: String
+
+    init(service: String, threshold: Int, period: String, remaining: Double, countdown: String?) {
+        let percent = remaining.formatted(.number.precision(.fractionLength(0...1)))
+        let reset = countdown.map { "Resets in \($0)." } ?? "Reset time unavailable."
+        // A polling interval can skip past the threshold. Only show both numbers when they differ.
+        title = remaining == Double(threshold) ? "\(service) · \(period)" : "\(service) · \(period) · \(threshold)% alert"
+        body = "\(percent)% remaining. \(reset)"
     }
 }

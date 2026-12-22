@@ -41,8 +41,7 @@ ditto "$ROOT_DIR/dist/ato?.app" "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
 CLAUDE_SETUP=("$ROOT_DIR/script/claude-statusline-setup.py" --helper "$DESTINATION/Contents/Helpers/ato-statusline" --skip-existing)
 python3 "${CLAUDE_SETUP[@]}" --check
-# Match the literal question mark and the executable shipped through 0.5.3.
-pkill -u "$UID" -x '(UsageRings|ato[?])' >/dev/null 2>&1 || true
+pkill -u "$UID" -x 'ato[?]' >/dev/null 2>&1 || true
 rm -rf "$DESTINATION"
 mv "$STAGED_APP" "$DESTINATION"
 CLAUDE_SETUP_STATUS=0

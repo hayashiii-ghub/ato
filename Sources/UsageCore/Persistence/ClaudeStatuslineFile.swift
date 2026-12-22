@@ -11,6 +11,14 @@ public struct ClaudeStatuslineCache: Codable, Equatable, Sendable {
         public let apiDurationMilliseconds: Double
         public let expiresAt: Date
     }
+
+    public func displayText(at date: Date) -> String {
+        guard let usage else { return "Claude" }
+        let text = usage.windows.compactMap { window in
+            usage.remainingPercent(for: window, at: date).map { "\(window.title): \(Int($0.rounded()))% left" }
+        }.joined(separator: " · ")
+        return text.isEmpty ? "Claude" : text
+    }
 }
 
 public enum ClaudeStatuslineFile {
@@ -68,14 +76,12 @@ public enum ClaudeStatuslineFile {
         var markers = previous?.responseMarkers ?? []
         let wasSeen = markers.contains(input.responseMarker)
         if input.usage != nil, !wasSeen { markers = Array((markers + [input.responseMarker]).suffix(256)) }
-        var usage = input.usage ?? previous?.usage
         let advanced = previousProgress.map { input.apiDurationMilliseconds > $0.apiDurationMilliseconds } ?? false
-        // An unseen session may be an idle v1 session; establish progress before renewing freshness.
-        if let previousUsage = previous?.usage, wasSeen || !advanced { usage = previousUsage }
-        // Concurrent status-line processes can acquire the lock out of reading order.
-        if let previous, let updatedAt = usage?.updatedAt, let previousUpdatedAt = previous.usage?.updatedAt,
-           updatedAt < previousUpdatedAt {
-            usage = previous.usage
+        // A redraw after cache loss carries no observation time. Only a change in API activity proves freshness.
+        var usage = previous?.usage
+        if advanced, !wasSeen, let reading = input.usage, let date = reading.updatedAt,
+           date >= (usage?.updatedAt ?? .distantPast) {
+            usage = reading
         }
         let cache = ClaudeStatuslineCache(usage: usage, responseMarkers: markers, sessionProgress: progress, version: 1)
         if cache == previous { return cache }
