@@ -131,14 +131,14 @@ struct RingLayoutTests {
         #expect(snapshot.ringOrder == [.codex, .claude, .grokBot, .gemini])
     }
 
-    @Test func splitRingIncludesBothPeriodsDespiteAnOldSelectionAndExpiresEachArcIndependently() {
+    @Test func splitRingIncludesBothPeriodsAndExpiresEachArcIndependently() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let fiveHours = UsageWindow(id: "primary", title: "5 hours", usedPercent: 20,
                                     resetsAt: now.addingTimeInterval(200), period: .fiveHours)
         let week = UsageWindow(id: "secondary", title: "Week", usedPercent: 40,
                                 resetsAt: now.addingTimeInterval(400), period: .week)
         let usage = ServiceUsage(service: .codex, state: .ready, windows: [week, fiveHours],
-                                 updatedAt: now, preferredPeriod: .week)
+                                 updatedAt: now)
         #expect(usage.ringValues(at: now) == .split(top: .init(title: "5h", remaining: 80),
                                                  bottom: .init(title: "Week", remaining: 60)))
         #expect(usage.ringValues(at: now.addingTimeInterval(200)) == .split(

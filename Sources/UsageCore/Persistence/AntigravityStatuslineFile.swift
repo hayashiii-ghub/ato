@@ -87,7 +87,7 @@ public enum AntigravityStatuslineFile {
     }
 
     private static func valid(_ usage: ServiceUsage) -> Bool {
-        guard usage.service == .gemini, usage.preferredPeriod == nil,
+        guard usage.service == .gemini,
               usage.updatedAt?.timeIntervalSinceReferenceDate.isFinite == true else { return false }
         if usage.state == .unavailable { return usage.windows.isEmpty }
         guard usage.state == .ready,

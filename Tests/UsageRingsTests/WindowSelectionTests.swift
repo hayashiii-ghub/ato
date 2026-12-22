@@ -15,49 +15,23 @@ struct WindowSelectionTests {
                     resetsAt: now.addingTimeInterval(3600), period: .week)
     }
 
-    @Test func choosingAPeriodUsesThatAllowanceAndAutoKeepsTheMostConstrainedWindow() {
-        var usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, week], updatedAt: now)
-        #expect(usage.headline?.id == "secondary")
+    @Test func summaryUsesTheMostConstrainedMainWindow() {
+        let usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, week], updatedAt: now)
+        #expect(usage.headline == week)
         #expect(usage.remainingPercent(at: now) == 20)
-        usage.preferredPeriod = .fiveHours
-        #expect(usage.headline?.id == "primary")
-        #expect(usage.remainingPercent(at: now) == 90)
-        usage.preferredPeriod = .week
-        #expect(usage.remainingPercent(at: now) == 20)
-        usage.preferredPeriod = nil
-        #expect(usage.headline?.id == "secondary")
+        #expect(usage.remainingPercent(for: fiveHours, at: now) == 90)
+        #expect(ServiceUsage(service: .codex, state: .ready, windows: [week], updatedAt: now).headline == week)
     }
 
-    @Test func absentOrUnidentifiedPeriodsNeverBecomeAnotherWindowOrFullAllowance() {
-        let weeklyOnly = ServiceUsage(service: .codex, state: .ready, windows: [week], updatedAt: now,
-                                      preferredPeriod: .fiveHours)
-        #expect(weeklyOnly.hasFreshReading(at: now))
-        #expect(weeklyOnly.headline == nil)
-        #expect(!weeklyOnly.isCurrent(at: now))
-        #expect(weeklyOnly.remainingPercent(at: now) == nil)
-        #expect(weeklyOnly.remainingPercent(for: week, at: now) == 20)
-        let unidentified = UsageWindow(id: "primary", title: "5 hours", usedPercent: 0, resetsAt: nil)
-        let unknown = ServiceUsage(service: .codex, state: .ready, windows: [unidentified], updatedAt: now,
-                                   preferredPeriod: .fiveHours)
-        #expect(unknown.headline == nil)
-        #expect(unknown.remainingPercent(at: now) == nil)
-    }
-
-    @Test func manualSelectionAndDetailRowsIgnoreOnlyOtherWindowsResets() {
+    @Test func expiredWindowsAffectTheSummaryButNotValidRows() {
         let expiredWeek = UsageWindow(id: "secondary", title: "Week", usedPercent: 80,
                                      resetsAt: now, period: .week)
-        var usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, expiredWeek], updatedAt: now)
+        let usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, expiredWeek], updatedAt: now)
         #expect(usage.hasFreshReading(at: now))
         #expect(usage.remainingPercent(at: now) == nil)
         #expect(usage.remainingPercent(for: fiveHours, at: now) == 90)
         #expect(usage.remainingPercent(for: expiredWeek, at: now) == nil)
-        usage.preferredPeriod = .fiveHours
-        #expect(usage.isCurrent(at: now))
-        #expect(usage.remainingPercent(at: now) == 90)
         #expect(usage.remainingPercent(at: now.addingTimeInterval(600)) == nil)
-        usage.preferredPeriod = .week
-        #expect(!usage.isCurrent(at: now))
-        #expect(usage.remainingPercent(at: now) == nil)
     }
 
     @Test func exhaustedWeeklyWindowBlocksTheFiveHourRingUntilRefreshed() {
@@ -69,8 +43,8 @@ struct WindowSelectionTests {
             let exhausted = UsageWindow(id: weekID, title: "Week", usedPercent: 100,
                                         resetsAt: reset, period: service == .codex ? .week : nil)
             var usage = ServiceUsage(service: service, state: .ready, windows: [session, exhausted],
-                                     updatedAt: now, preferredPeriod: .fiveHours)
-            #expect(usage.headline == session)
+                                     updatedAt: now)
+            #expect(usage.headline == exhausted)
             #expect(usage.remainingPercent(for: session, at: now) == 80)
             #expect(usage.remainingPercent(at: now) == 0)
             #expect(usage.isFiveHourArcBlocked(at: now))
@@ -89,15 +63,14 @@ struct WindowSelectionTests {
         let modelWeek = UsageWindow(id: "seven_day_opus", title: "Opus week", usedPercent: 100,
                                     resetsAt: nil, period: .week)
         let usage = ServiceUsage(service: .claude, state: .ready, windows: [session, modelWeek],
-                                 updatedAt: now, preferredPeriod: .fiveHours)
+                                 updatedAt: now)
         #expect(usage.remainingPercent(at: now) == 80)
         #expect(!usage.isFiveHourArcBlocked(at: now))
     }
 
-    @Test func manualRingsAndDetailRowsStillRequireACurrentSuccessfulReading() {
+    @Test func ringsAndDetailRowsStillRequireACurrentSuccessfulReading() {
         var usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours],
-                                 updatedAt: now.addingTimeInterval(-UsageSnapshot.maximumAge),
-                                 preferredPeriod: .fiveHours)
+                                 updatedAt: now.addingTimeInterval(-UsageSnapshot.maximumAge))
         #expect(!usage.hasFreshReading(at: now))
         #expect(usage.remainingPercent(at: now) == nil)
         #expect(usage.remainingPercent(for: fiveHours, at: now) == nil)
@@ -111,7 +84,7 @@ struct WindowSelectionTests {
         #expect(!ServiceUsage(service: .codex, state: .ready, updatedAt: now).hasFreshReading(at: now))
     }
 
-    @Test func legacyClaudeStatuslineCacheRemainsSelectableWithoutPeriodMetadata() throws {
+    @Test func claudeWindowIDsIdentifyPeriodsWhenMetadataIsMissing() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
@@ -129,23 +102,16 @@ struct WindowSelectionTests {
             "usage": legacyUsage, "responseMarkers": ["synthetic-marker"], "version": 1
         ])
         try data.write(to: location)
-        var usage = try #require(ClaudeStatuslineFile.read(from: location)?.usage)
-        #expect(usage.preferredPeriod == nil)
+        let usage = try #require(ClaudeStatuslineFile.read(from: location)?.usage)
         #expect(usage.windows.allSatisfy { $0.period == nil })
         #expect(usage.remainingPercent(at: now) == 20)
-        usage.preferredPeriod = .fiveHours
-        #expect(usage.headline?.id == "five_hour")
-        #expect(usage.remainingPercent(at: now) == 90)
-        usage.preferredPeriod = .week
-        #expect(usage.headline?.id == "seven_day")
-        let sameIDsFromAnotherService = ServiceUsage(service: .codex, state: .ready, windows: usage.windows,
-                                                     updatedAt: now, preferredPeriod: .week)
-        #expect(sameIDsFromAnotherService.headline == nil)
+        #expect(usage.windows.map(usage.period(for:)) == [.fiveHours, .week])
+        let other = ServiceUsage(service: .codex, state: .ready, windows: usage.windows, updatedAt: now)
+        #expect(other.windows.allSatisfy { other.period(for: $0) == nil })
     }
 
-    @Test func selectedPeriodAndWindowMetadataRoundTripThroughTheSanitizedWidgetCache() throws {
-        let usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, week], updatedAt: now,
-                                 preferredPeriod: .fiveHours)
+    @Test func windowMetadataRoundTripsThroughTheSanitizedWidgetCache() throws {
+        let usage = ServiceUsage(service: .codex, state: .ready, windows: [fiveHours, week], updatedAt: now)
         let snapshot = UsageSnapshot(services: [usage], ringOrder: [.codex, .gemini, .claude, .grokBot])
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -153,25 +119,24 @@ struct WindowSelectionTests {
         try UsageSnapshotFile.write(snapshot, to: location)
         let restored = UsageSnapshotFile.read(from: location)
         #expect(restored == snapshot)
-        #expect(restored.usage(for: .codex).preferredPeriod == .fiveHours)
-        #expect(restored.usage(for: .codex).remainingPercent(at: now) == 90)
+        #expect(restored.usage(for: .codex).remainingPercent(at: now) == 20)
         let object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: location)) as? [String: Any])
         #expect(Set(object.keys) == ["services", "ringOrder"])
         let services = try #require(object["services"] as? [[String: Any]])
-        #expect(Set(services[0].keys) == ["service", "state", "windows", "updatedAt", "preferredPeriod"])
-        #expect((services[0]["preferredPeriod"] as? String) == "fiveHours")
+        #expect(Set(services[0].keys) == ["service", "state", "windows", "updatedAt"])
+        var old = services[0]
+        old["preferredPeriod"] = "fiveHours"
+        let data = try JSONSerialization.data(withJSONObject: old)
+        #expect(try JSONDecoder().decode(ServiceUsage.self, from: data) == usage)
         let windows = try #require(services[0]["windows"] as? [[String: Any]])
         #expect(windows.map { $0["period"] as? String } == ["fiveHours", "week"])
     }
 
     @Test func codexPeriodsFollowReportedDurationInsteadOfPrimaryAndSecondaryIDs() throws {
         let data = Data(#"{"rateLimits":{"primary":{"usedPercent":60,"windowDurationMins":10080},"secondary":{"usedPercent":20,"windowDurationMins":300}}}"#.utf8)
-        var usage = try UsageResponseParser.codex(data, now: now)
+        let usage = try UsageResponseParser.codex(data, now: now)
         #expect(usage.windows.map(\.period) == [.week, .fiveHours])
-        usage.preferredPeriod = .week
         #expect(usage.headline?.id == "primary")
-        usage.preferredPeriod = .fiveHours
-        #expect(usage.headline?.id == "secondary")
         let unknown = try UsageResponseParser.codex(Data(#"{"rateLimits":{"primary":{"usedPercent":0,"windowDurationMins":1200}}}"#.utf8), now: now)
         #expect(unknown.windows[0].period == nil)
     }

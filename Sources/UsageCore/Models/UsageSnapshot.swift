@@ -55,24 +55,17 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
     public var state: UsageState
     public var windows: [UsageWindow]
     public var updatedAt: Date?
-    public var preferredPeriod: UsagePeriod?
 
     public var id: UsageService { service }
 
-    public init(service: UsageService, state: UsageState, windows: [UsageWindow] = [], updatedAt: Date? = nil,
-                preferredPeriod: UsagePeriod? = nil) {
+    public init(service: UsageService, state: UsageState, windows: [UsageWindow] = [], updatedAt: Date? = nil) {
         self.service = service
         self.state = state
         self.windows = windows
         self.updatedAt = updatedAt
-        self.preferredPeriod = preferredPeriod
     }
 
     public var headline: UsageWindow? {
-        if let preferredPeriod {
-            return windows.filter { period(for: $0) == preferredPeriod && (service != .gemini || isMainWindow($0)) }
-                .min { $0.remainingPercent < $1.remainingPercent }
-        }
         return windows.filter(isMainWindow).min { $0.remainingPercent < $1.remainingPercent }
     }
 
@@ -85,11 +78,6 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
             return !windows.contains { $0.id == "primary" || $0.id == "secondary" }
         default: return true
         }
-    }
-
-    public var ringWindow: UsageWindow? {
-        guard let headline else { return nil }
-        return preferredPeriod == .fiveHours ? exhaustedWeeklyWindow ?? headline : headline
     }
 
     var exhaustedWeeklyWindow: UsageWindow? {
@@ -119,10 +107,6 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
 
     public func isCurrent(at date: Date) -> Bool {
         guard hasFreshReading(at: date) else { return false }
-        if preferredPeriod != nil {
-            guard let ringWindow else { return false }
-            return remainingPercent(for: ringWindow, at: date) != nil
-        }
         // A passed reset requires a new server reading, not an assumed full allowance.
         return !windows.contains { window in
             let isRelevant = (service != .codex && service != .gemini) || isMainWindow(window)
@@ -138,7 +122,8 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
     }
 
     public func remainingPercent(at date: Date) -> Double? {
-        isCurrent(at: date) ? ringWindow?.remainingPercent : nil
+        guard isCurrent(at: date), let headline else { return nil }
+        return remainingPercent(for: headline, at: date)
     }
 }
 

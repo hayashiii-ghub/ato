@@ -5,14 +5,13 @@ import UsageCore
 struct UsageStatusReportTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func reportIncludesAllProvidersAndIgnoresTheRingsSelectedPeriod() {
+    @Test func reportIncludesAllProvidersAndTheirMainPeriods() {
         let windows = [
             UsageWindow(id: "primary", title: "5 hours", usedPercent: 10, resetsAt: nil, period: .fiveHours),
             UsageWindow(id: "secondary", title: "Week", usedPercent: 80, resetsAt: nil, period: .week)
         ]
-        let usage = ServiceUsage(service: .codex, state: .ready, windows: windows, updatedAt: now,
-                                 preferredPeriod: .fiveHours)
-        #expect(usage.remainingPercent(at: now) == 90)
+        let usage = ServiceUsage(service: .codex, state: .ready, windows: windows, updatedAt: now)
+        #expect(usage.remainingPercent(at: now) == 20)
         let snapshot = UsageSnapshot(services: [usage], ringOrder: [.grokBot, .gemini, .claude, .codex])
         let report = UsageStatusReport(snapshot: snapshot, now: now)
         #expect(report.services.map(\.provider) == ["codex", "claude", "grok", "gemini"])
@@ -33,7 +32,7 @@ struct UsageStatusReportTests {
             UsageWindow(id: "primary", title: "5 hours", usedPercent: 10,
                         resetsAt: now.addingTimeInterval(600), period: .fiveHours),
             UsageWindow(id: "secondary", title: "Week", usedPercent: 80, resetsAt: now, period: .week)
-        ], updatedAt: now, preferredPeriod: .fiveHours)
+        ], updatedAt: now)
         let service = status(usage)
         #expect(service.state == "partial")
         #expect(service.limitingRemainingPercent == nil)
@@ -208,7 +207,7 @@ struct UsageStatusReportTests {
             UsageWindow(id: "primary", title: "5 hours", usedPercent: 95, resetsAt: nil, period: .fiveHours),
             UsageWindow(id: "secondary", title: "Week", usedPercent: 100, resetsAt: now, period: .week),
             UsageWindow(id: "invalid", title: "Other window", usedPercent: .nan, resetsAt: nil)
-        ], updatedAt: now, preferredPeriod: .week)
+        ], updatedAt: now)
         let claude = ServiceUsage(service: .claude, state: .ready, windows: [
             UsageWindow(id: "five_hour", title: "5 hours", usedPercent: 10, resetsAt: nil),
             UsageWindow(id: "spend_limit", title: "Spend limit", usedPercent: 100, resetsAt: nil)

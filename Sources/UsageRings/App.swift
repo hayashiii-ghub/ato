@@ -5,7 +5,6 @@ import SwiftUI
 @main
 struct UsageRingsMain {
     @MainActor static func main() {
-        LegacyAppName.runIfNeeded()
         let app = NSApplication.shared
         let delegate = UsageRingsApplication()
         app.delegate = delegate
@@ -22,7 +21,13 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     })
     private let updateController = AppUpdateController()
     private let widgetRecovery = UsageWidgetRecovery()
-    private let panelState = UsagePanelState()
+    private lazy var panelState: UsagePanelState = UsagePanelState { [weak self] in
+        guard let self else { return }
+        self.navigation.setupStep = nil
+        self.navigation.page = nil
+        self.panelState.showsSettings = false
+        self.window.toggle()
+    }
     private let navigation = SettingsNavigation<UsageDetailsView.Details>()
     private var menuBarObservation: AnyCancellable?
     private var statusItem: NSStatusItem?
@@ -35,6 +40,7 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
     private lazy var window = PanelController(
         title: "ato?",
         onClose: { [unowned self] in
+            navigation.setupStep = nil
             navigation.page = nil
             updateController.clearResult()
         }
@@ -53,11 +59,10 @@ final class UsageRingsApplication: NSObject, NSApplicationDelegate {
             self?.window.showForUpdate()
         }
         updateController.start()
+        panelState.shortcut.start()
         store.startIfEnabled()
         if !LaunchAtLogin.wasLaunchedAtLogin {
-            if navigation.showSetupOnce(.monitoring, needed: store.needsConsent) {
-                panelState.showsSettings = true
-            }
+            navigation.showSetupOnce(needed: store.needsConsent)
             showWindow()
         }
         Task { await widgetRecovery.recoverIfNeeded() }

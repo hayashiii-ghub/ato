@@ -21,7 +21,7 @@ struct UsageWidgetRecoveryTests {
                                 userID: userID, client: client, reload: { reloads += 1 })
         }
         await recovery().recoverIfNeeded()
-        #expect(await client.terminatedPIDs == [101, 105])
+        #expect(await client.terminatedPIDs == [101])
         #expect(reloads == 1)
         #expect(await client.enumerations == 1)
         await recovery().recoverIfNeeded()
@@ -33,7 +33,7 @@ struct UsageWidgetRecoveryTests {
     }
 
     @Test(arguments: [true, false])
-    func previousPathMatchesOnlyOurCompatibilityLink(linked: Bool) async throws {
+    func otherAppPathsNeverReceiveSignals(linked: Bool) async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let files = FileManager.default
@@ -48,7 +48,7 @@ struct UsageWidgetRecoveryTests {
         let recovery = UsageWidgetRecovery(defaults: fixture.defaults, appURL: app, version: "0.5.5", build: "136",
                                            userID: userID, client: client, reload: {})
         await recovery.recoverIfNeeded()
-        #expect(await client.terminatedPIDs == (linked ? [101, 102] : []))
+        #expect(await client.terminatedPIDs.isEmpty)
     }
 
     @Test func aPIDWhoseIdentityChangedIsNotSignaled() async throws {

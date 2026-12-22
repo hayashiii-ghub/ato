@@ -48,6 +48,11 @@ final class PanelController: NSObject, NSWindowDelegate, PanelDragHandling {
         show()
     }
 
+    func toggle() {
+        if let window, window.isVisible { window.close() }
+        else { show() }
+    }
+
     func show() {
         if window?.isMenuPanel == true { discardWindow() }
         let window = window ?? makeWindow()

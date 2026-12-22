@@ -47,9 +47,11 @@ struct UsageColumnTests {
         var usage = ServiceUsage(service: .claude, state: .ready, windows: windows, updatedAt: now)
         let blocked = UsageColumn.columns(for: usage, at: now)
         #expect(blocked.map(\.remaining) == [0, 0])
+        #expect(blocked.map(\.blockedByWeek) == [true, false])
         #expect(blocked.map(\.countdown) == [nil, "2h"])
         let stale = UsageColumn.columns(for: usage, at: now.addingTimeInterval(UsageSnapshot.maximumAge))
         #expect(stale.map(\.remaining) == [nil, nil])
+        #expect(stale.allSatisfy { !$0.blockedByWeek })
         #expect(stale.map(\.countdown) == [nil, nil])
         usage.state = .unavailable
         let unavailable = UsageColumn.columns(for: usage, at: now)

@@ -36,7 +36,7 @@ final class UsageWidgetRecovery {
     private let defaults: UserDefaults
     private let client: any UsageWidgetRecoveryClient
     private let userID: uid_t
-    private let executablePaths: Set<String>
+    private let executablePath: String
     private let installationKey: String
     private let build: String?
     private let exitTimeout: Duration
@@ -55,19 +55,7 @@ final class UsageWidgetRecovery {
         self.exitTimeout = exitTimeout
         self.reload = reload
         let appURL = appURL.standardizedFileURL.resolvingSymlinksInPath()
-        // The previous widget can still be running after the app bundle is replaced.
-        var roots = [appURL]
-        let previous = appURL.deletingLastPathComponent().appendingPathComponent(LegacyAppName.previousName)
-        if appURL.lastPathComponent == LegacyAppName.currentName,
-           (try? FileManager.default.destinationOfSymbolicLink(atPath: previous.path)) == LegacyAppName.currentName {
-            roots.append(previous)
-        }
-        executablePaths = Set(roots.flatMap { root in
-            let plugins = root.appendingPathComponent("Contents/PlugIns")
-            return ["ato? Widget", "UsageRingsWidget"].map { name in
-                plugins.appendingPathComponent("\(name).appex/Contents/MacOS/\(name)").path
-            }
-        })
+        executablePath = appURL.appendingPathComponent("Contents/PlugIns/ato? Widget.appex/Contents/MacOS/ato? Widget").path
         installationKey = SHA256.hash(data: Data(appURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
         if appURL.pathExtension == "app", let version, !version.isEmpty, let build, !build.isEmpty {
             self.build = "\(version) (\(build))"
@@ -115,7 +103,7 @@ final class UsageWidgetRecovery {
     }
 
     private func matches(_ process: UsageWidgetProcess, pid: pid_t) -> Bool {
-        process.pid == pid && process.userID == userID && executablePaths.contains(process.executablePath)
+        process.pid == pid && process.userID == userID && executablePath == process.executablePath
     }
 }
 
@@ -123,7 +111,7 @@ enum WidgetRecoveryFailure: Error { case commandFailed, invalidOutput, timedOut,
 
 private struct SystemUsageWidgetRecoveryClient: UsageWidgetRecoveryClient {
     func candidatePIDs() async throws -> [pid_t] {
-        let result = try await command("/usr/bin/pgrep", ["-x", "(ato[?] Widget|UsageRingsWidget)"])
+        let result = try await command("/usr/bin/pgrep", ["-x", "ato[?] Widget"])
         guard result.status == 0 || result.status == 1 else { throw WidgetRecoveryFailure.commandFailed }
         if result.status == 1 { return [] }
         let lines = result.output.split(whereSeparator: \.isNewline)

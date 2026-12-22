@@ -6,7 +6,11 @@ struct UsageDisplaySettings: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
-            UsageRingsView(snapshot: store.snapshot, date: timeline.date)
+            UsageRingsLayout(ringOrder: store.ringOrder) { service, size in
+                UsageRingView(usage: store.snapshot.usage(for: service), date: timeline.date, size: size, isWidget: true)
+                    .contentShape(Rectangle())
+                    .modifier(RingDrag(service: service, store: store))
+            }
                 .frame(height: 118)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -15,12 +19,20 @@ struct UsageDisplaySettings: View {
         }
         PreferenceGroup {
             ForEach(Array(store.ringOrder.enumerated()), id: \.element) { index, service in
-                PreferenceRow(service.name) {
+                HStack(spacing: 9) {
+                    HStack {
+                        Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
+                        Text(service.name)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                    .modifier(RingDrag(service: service, store: store))
                     HStack(spacing: 4) {
                         moveButton(service, from: index, by: -1)
                         moveButton(service, from: index, by: 1)
                     }
                 }
+                .frame(minHeight: 40).padding(.horizontal, 13)
             }
         }
     }
@@ -41,5 +53,25 @@ struct UsageDisplaySettings: View {
         .disabled(!store.ringOrder.indices.contains(index + offset))
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+private struct RingDrag: ViewModifier {
+    let service: UsageService
+    let store: UsageStore
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(.tint.opacity(targeted ? 0.16 : 0), in: .rect(cornerRadius: 10))
+            .draggable("ato-ring:" + service.rawValue)
+            .dropDestination(for: String.self) { strings, _ in
+                guard strings.count == 1,
+                      let source = store.ringOrder.firstIndex(where: { "ato-ring:" + $0.rawValue == strings[0] }),
+                      let target = store.ringOrder.firstIndex(of: service), source != target else { return false }
+                store.moveRing(from: source, to: target)
+                return true
+            } isTargeted: { targeted = $0 }
+            .help("Drag to reorder \(service.name)")
     }
 }

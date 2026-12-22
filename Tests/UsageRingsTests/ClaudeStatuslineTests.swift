@@ -65,11 +65,38 @@ struct ClaudeStatuslineTests {
         #expect(throws: (any Error).self) { try ClaudeStatusline.parse(booleanDuration, now: now) }
     }
 
+    private func establishSession(_ location: URL, session: String = "private-session") throws {
+        let start = try #require(try ClaudeStatusline.parse(startup(session: session), now: now))
+        try ClaudeStatuslineFile.write(start, to: location)
+    }
+
+    @Test func coldCacheAndReplayedResponsesCannotClaimFreshUsage() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let location = folder.appendingPathComponent("usage.json")
+        let first = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        let initial = try ClaudeStatuslineFile.write(first, to: location)
+        #expect(initial.usage == nil)
+        #expect(initial.displayText(at: now) == "Claude")
+        let next = try #require(try ClaudeStatusline.parse(payload(duration: 2000, windows: [
+            "five_hour": ["used_percentage": 88, "resets_at": now.timeIntervalSince1970 + 3600]
+        ]), now: now.addingTimeInterval(1)))
+        let fresh = try ClaudeStatuslineFile.write(next, to: location)
+        let replay = try #require(try ClaudeStatusline.parse(payload(), now: now.addingTimeInterval(2)))
+        let stable = try ClaudeStatuslineFile.write(replay, to: location)
+        #expect(stable.usage == fresh.usage)
+        #expect(stable.displayText(at: now.addingTimeInterval(2)) == "5 hours: 12% left")
+        #expect(stable.displayText(at: now.addingTimeInterval(1201)) == "Claude")
+        try Data("broken".utf8).write(to: location)
+        #expect(try ClaudeStatuslineFile.write(replay, to: location).usage == nil)
+    }
+
     @Test func firstResponseInANewSessionUpdatesAnExistingStaleReading() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let old = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        try establishSession(location)
         let original = try ClaudeStatuslineFile.write(old, to: location)
 
         let start = try #require(try ClaudeStatusline.parse(startup(session: "new-session"),
@@ -119,6 +146,7 @@ struct ClaudeStatuslineTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let old = try #require(try ClaudeStatusline.parse(payload(session: "old-session"), now: now))
+        try establishSession(location, session: "old-session")
         try ClaudeStatuslineFile.write(old, to: location)
         let start = try #require(try ClaudeStatusline.parse(startup(), now: now.addingTimeInterval(1300)))
         try ClaudeStatuslineFile.write(start, to: location)
@@ -137,6 +165,7 @@ struct ClaudeStatuslineTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let first = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        try establishSession(location)
         let original = try ClaudeStatuslineFile.write(first, to: location)
 
         for date in [now.addingTimeInterval(-10), now.addingTimeInterval(1300)] {
@@ -168,6 +197,7 @@ struct ClaudeStatuslineTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let first = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        try establishSession(location)
         try ClaudeStatuslineFile.write(first, to: location)
         let repeated = try #require(try ClaudeStatusline.parse(payload(), now: now.addingTimeInterval(1300)))
         try ClaudeStatuslineFile.write(repeated, to: location)
@@ -199,6 +229,7 @@ struct ClaudeStatuslineTests {
         let location = folder.appendingPathComponent("usage.json")
         #expect(ClaudeStatuslineFile.read(from: location) == nil)
         let input = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        try establishSession(location)
         try ClaudeStatuslineFile.write(input, to: location)
         let saved = try String(contentsOf: location, encoding: .utf8)
         try saved.replacingOccurrences(of: "claude", with: "codex").write(to: location, atomically: true, encoding: .utf8)
@@ -214,6 +245,7 @@ struct ClaudeStatuslineTests {
         let earlierWindows = ["five_hour": ["used_percentage": 90, "resets_at": now.timeIntervalSince1970 + 600]]
         let earlier = try #require(try ClaudeStatusline.parse(payload(duration: 1000, windows: earlierWindows), now: now))
         let later = try #require(try ClaudeStatusline.parse(payload(duration: 2000), now: now.addingTimeInterval(10)))
+        try establishSession(location)
         try ClaudeStatuslineFile.write(later, to: location)
         let cache = try ClaudeStatuslineFile.write(earlier, to: location)
         #expect(cache.usage == later.usage)
@@ -229,7 +261,9 @@ struct ClaudeStatuslineTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let idle = try #require(try ClaudeStatusline.parse(payload(session: "idle-session"), now: now))
+        try establishSession(location, session: "idle-session")
         try ClaudeStatuslineFile.write(idle, to: location)
+        try establishSession(location, session: "active-session")
         let activeWindows = ["five_hour": ["used_percentage": 95, "resets_at": now.timeIntervalSince1970 + 3600]]
         for index in 1...256 {
             let active = try #require(try ClaudeStatusline.parse(
@@ -254,6 +288,7 @@ struct ClaudeStatuslineTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let location = folder.appendingPathComponent("usage.json")
         let first = try #require(try ClaudeStatusline.parse(payload(), now: now))
+        try establishSession(location)
         let original = try ClaudeStatuslineFile.write(first, to: location)
         var legacy = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
         legacy.removeValue(forKey: "sessionProgress")

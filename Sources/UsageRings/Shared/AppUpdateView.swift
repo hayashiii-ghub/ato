@@ -21,6 +21,10 @@ struct AppUpdateView: View {
     let isBusy: Bool
 
     var body: some View {
+        GlassEffectContainer(spacing: 2) { controls }
+    }
+
+    private var controls: some View {
         HStack(spacing: 7) {
             switch updates.status {
             case .idle:

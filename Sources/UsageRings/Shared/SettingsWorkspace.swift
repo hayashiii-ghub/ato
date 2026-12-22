@@ -4,7 +4,10 @@ import SwiftUI
 
 @MainActor
 final class SettingsNavigation<Page>: ObservableObject {
-    @Published var page: Page?
+    @Published var page: Page? {
+        didSet { if page != nil { setupStep = nil } }
+    }
+    @Published var setupStep: Int?
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -12,11 +15,11 @@ final class SettingsNavigation<Page>: ObservableObject {
     }
 
     @discardableResult
-    func showSetupOnce(_ setup: Page, needed: Bool) -> Bool {
+    func showSetupOnce(needed: Bool) -> Bool {
         let key = "didOfferInitialSetup"
         guard !defaults.bool(forKey: key), page == nil else { return false }
         defaults.set(true, forKey: key)
-        if needed { page = setup }
+        if needed { setupStep = 0 }
         return needed
     }
 }
@@ -41,11 +44,9 @@ extension EnvironmentValues {
 struct SettingsWorkspace<Page: Hashable & RawRepresentable, Mark: View, Basics: View, Value: View,
                          Actions: View, Detail: View>: View where Page.RawValue == String {
     let appName: String
-    let helpURL: URL
-    let pages: [Page]
+    let sections: [[Page]]
     @Binding var selected: Page?
     let accent: Color
-    var isBusy = false
     var onBack: (() -> Void)?
     let onClose: () -> Void
     @ViewBuilder let wordmark: () -> Mark
@@ -55,8 +56,8 @@ struct SettingsWorkspace<Page: Hashable & RawRepresentable, Mark: View, Basics: 
     @ViewBuilder let detail: (Page) -> Detail
 
     var body: some View {
-        PanelWorkspace(appName: appName, helpURL: helpURL, pages: pages, title: \.rawValue,
-                       selected: $selected, accent: accent, isBusy: isBusy,
+        PanelWorkspace(appName: appName, sections: sections, title: \.rawValue,
+                       selected: $selected, accent: accent, groupsBasics: true,
                        onBack: onBack, onClose: onClose,
                        wordmark: wordmark, toolbar: { EmptyView() }, basics: basics) { page in
             Text(page.rawValue).fontWeight(page == selected ? .semibold : .medium).layoutPriority(1)
@@ -73,12 +74,11 @@ struct SettingsWorkspace<Page: Hashable & RawRepresentable, Mark: View, Basics: 
 struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, Row: View,
                       Actions: View, Detail: View>: View {
     let appName: String
-    let helpURL: URL
-    let pages: [Page]
+    let sections: [[Page]]
     let title: KeyPath<Page, String>
     @Binding var selected: Page?
     let accent: Color
-    var isBusy = false
+    var groupsBasics = false
     var onBack: (() -> Void)?
     let onClose: () -> Void
     @ViewBuilder let wordmark: () -> Mark
@@ -88,12 +88,12 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
     @ViewBuilder let actions: (Page) -> Actions
     @ViewBuilder let detail: (Page) -> Detail
 
+    var pages: [Page] { sections.flatMap { $0 } }
     @Environment(\.configureSettingsWindow) private var configure
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var detailOnLeft = false
     @FocusState private var focused: Page?
     @State private var hovered: Page?
-    private var iconButtonStyle: ClipIconButton { ClipIconButton(iconSize: 16) }
 
     var body: some View {
         PanelSplitView(detailOnLeft: detailOnLeft, showsDetail: selected != nil) {
@@ -131,7 +131,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
 
     private var home: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            PanelToolbar {
                 if let onBack {
                     Button(action: onBack) { Image(systemName: "chevron.left") }
                         .accessibilityLabel("Back")
@@ -147,19 +147,20 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .accessibilityLabel("Close").help("Close")
             }
-            .buttonStyle(iconButtonStyle)
             .padding(.horizontal, 13).padding(.top, 4).frame(height: 56)
             .background { WindowMoveBackground() }
             ScrollViewReader { reader in
                 PanelScrollView {
                     VStack(spacing: 12) {
-                        basics().id("settings-home")
-                        if !pages.isEmpty {
+                        if !groupsBasics { basics() }
+                        ForEach(sections.indices, id: \.self) { index in
                             PreferenceGroup {
-                                ForEach(pages, id: \.self) { page in row(page).id(page) }
+                                if groupsBasics && index == 0 { basics() }
+                                ForEach(sections[index], id: \.self) { page in row(page).id(page) }
                             }
                         }
                     }
+                    .id("settings-home")
                     .padding(.horizontal, 13).padding(.vertical, 3)
                 }
                 .onChange(of: selected, initial: true) { _, page in
@@ -168,18 +169,6 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                     else { reader.scrollTo("settings-home", anchor: .top) }
                 }
             }
-            HStack {
-                Link(destination: helpURL) { Image(systemName: "questionmark.circle") }
-                    .buttonStyle(ClipIconButton(iconSize: 18))
-                    .accessibilityLabel("Help").help("Help")
-                Spacer()
-                Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                    .accessibilityLabel("Quit \(appName)").help("Quit \(appName)")
-                    .disabled(isBusy)
-            }
-            .buttonStyle(iconButtonStyle)
-            .padding(.horizontal, 13).padding(.bottom, 4).frame(height: 40)
-            .background { WindowMoveBackground() }
         }
         .buttonStyle(.plain).labelStyle(PanelLabelStyle())
     }
@@ -211,14 +200,17 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
 
     private func detailPanel(_ page: Page) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            PanelToolbar {
+                if groupsBasics && page != sections.last?.last {
+                    wordmark().accessibilityHidden(true)
+                    Divider().frame(height: 16).padding(.horizontal, 3)
+                }
                 Text(page[keyPath: title]).font(SettingsStyle.title).accessibilityAddTraits(.isHeader)
                 Spacer()
                 actions(page)
                 Button { selected = nil } label: { Image(systemName: "xmark") }
                     .accessibilityLabel("Close details").help("Close details (Esc)")
             }
-            .buttonStyle(iconButtonStyle)
             .padding(.leading, 4).padding(.bottom, 10)
             .background { WindowMoveBackground() }
             PanelScrollView {
@@ -226,6 +218,17 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                     .padding(.vertical, 3)
             }
             .id(page)
+        }
+    }
+}
+
+private struct PanelToolbar<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        GlassEffectContainer(spacing: 2) {
+            HStack(spacing: 6, content: content)
+                .buttonStyle(PanelToolbarButton())
         }
     }
 }

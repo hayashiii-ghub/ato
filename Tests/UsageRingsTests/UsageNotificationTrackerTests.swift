@@ -98,7 +98,7 @@ struct UsageNotificationTrackerTests {
             window(remaining: 20),
             UsageWindow(id: "secondary", title: "Week", usedPercent: 90,
                         resetsAt: now.addingTimeInterval(604_800), period: .week)
-        ], updatedAt: now, preferredPeriod: .fiveHours)
+        ], updatedAt: now)
         let notices = delivered(&tracker, report: UsageStatusReport(snapshot: UsageSnapshot(services: [gemini, codex]), now: now))
         #expect(notices.map(\.service) == [.codex, .codex])
         #expect(notices.map(\.windowID) == ["primary", "secondary"])

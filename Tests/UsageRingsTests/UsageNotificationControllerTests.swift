@@ -8,6 +8,37 @@ import UserNotifications
 struct UsageNotificationControllerTests {
     private let instant = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test func previewMatchesDeliveredTextWithoutRepeatingPercentages() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let controller = fixture.controller(now: instant)
+        await controller.setEnabled(true)
+        for threshold in [20, 10] {
+            await controller.update(snapshot(remaining: Double(threshold), observedAt: instant.addingTimeInterval(Double(20 - threshold))))?.value
+            let content = try #require(fixture.client.requests.last?.content)
+            let preview = UsageAlertText(service: "Codex", threshold: threshold, period: "5 hours",
+                                         remaining: Double(threshold), countdown: "1h")
+            #expect(content.title == preview.title && content.body == preview.body)
+            #expect(!content.title.contains("%"))
+            #expect(content.body.contains("\(threshold)% remaining"))
+        }
+    }
+
+    @Test func weeklyPreviewMatchesAnAlertBelowTheThreshold() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let controller = fixture.controller(now: instant)
+        await controller.setEnabled(true)
+        let week = UsageWindow(id: "secondary", title: "Week", usedPercent: 94,
+                               resetsAt: instant.addingTimeInterval((5 * 24 + 13) * 3_600), period: .week)
+        let reading = ServiceUsage(service: .codex, state: .ready, windows: [week], updatedAt: instant)
+        await controller.update(UsageSnapshot(services: [reading]))?.value
+        let content = try #require(fixture.client.requests.first?.content)
+        let preview = UsageNotificationSettings.previewText(service: "Codex")
+        #expect(content.title == preview.title && content.body == preview.body)
+        #expect(preview.title.contains("10%") && preview.body.contains("6% remaining"))
+    }
+
     @Test func notificationsAreOptInAndOnlyTheEnableActionRequestsPermission() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
