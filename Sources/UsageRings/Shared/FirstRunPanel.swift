@@ -80,7 +80,7 @@ struct FirstRunTitle: View {
     }
 }
 
-struct SetupOption: View {
+struct SettingsOption: View {
     let title: String
     var subtitle: String?
     var symbol: String?
@@ -91,20 +91,31 @@ struct SetupOption: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
-                if let symbol { Image(systemName: symbol).frame(width: 22).foregroundStyle(.secondary) }
+                if let symbol {
+                    Image(systemName: symbol).frame(width: 22)
+                        .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text(title).lineLimit(1).truncationMode(.middle)
                         if recommended { Text("Recommended").font(SettingsStyle.caption).foregroundStyle(.tint) }
                     }
-                    if let subtitle { Text(subtitle).font(SettingsStyle.note).foregroundStyle(.secondary) }
+                    if let subtitle {
+                        Text(subtitle).font(SettingsStyle.note).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
                 }
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 13).frame(minHeight: subtitle == nil ? 41 : 52).contentShape(Rectangle())
+            .padding(.horizontal, 13).frame(minHeight: subtitle == nil ? 40 : 52)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SettingsRowStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

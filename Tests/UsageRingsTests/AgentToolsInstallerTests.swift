@@ -214,10 +214,32 @@ struct AgentToolsInstallerTests {
         await controller.refresh()
         #expect(controller.visibleClients == current + [.cursor])
         #expect(controller.reports[.cursor]?.canRemove == true)
-        #expect(controller.summary.text == "Set Up" && controller.summary.offersSetup)
+        #expect(controller.state(for: .cursor) == .legacy)
+        #expect(controller.summary.text == "Connect" && controller.summary.offersSetup)
         await controller.remove(.cursor)
         #expect(controller.visibleClients == current)
         #expect(controller.reports[.cursor] == nil)
+    }
+
+    @MainActor @Test func reviewRevealsOnlyTheConflictingAntigravityFolder() async throws {
+        let f = try Fixture()
+        let controller = AgentToolsController(installer: f.installer)
+        await controller.refresh()
+        #expect(controller.state(for: .antigravity) == .connect)
+        await controller.setUp(.antigravity)
+        #expect(controller.state(for: .antigravity) == .connected)
+        try f.bundle(f.app, skill: "updated")
+        await controller.refresh()
+        #expect(controller.state(for: .antigravity) == .update)
+        let folder = ".gemini/config/skills/ato-budget"
+        try f.write(folder + "/SKILL.md", "edited")
+        await controller.refresh()
+        guard case .review(_, let url) = controller.state(for: .antigravity) else {
+            Issue.record("Expected a review link")
+            return
+        }
+        #expect(url?.path == f.home.appendingPathComponent(folder).path)
+        #expect(controller.reports[.antigravity]?.canRemove == false)
     }
 
     @Test func cursorPreservesExistingHandlersOnInstallAndRemove() throws {
@@ -480,7 +502,7 @@ struct AgentToolsInstallerTests {
         #expect(handlers[0]["command"] as? String == "other helper")
         #expect((section["PostInvocation"] as? [[String: Any]])?.first?["command"] as? String == "another helper")
         #expect(root["unrelated"] as? [String: Bool] == ["keep": true])
-        // The remaining user-owned name still requires review before a future Set Up can claim it.
+        // The remaining user-owned name still requires review before a future connection can claim it.
         #expect(f.installer.check(client: .antigravity).hasConflict)
         let disconnectedConfig = try f.data(".gemini/config/hooks.json")
         #expect(throws: (any Error).self) { try f.installer.install(client: .antigravity) }

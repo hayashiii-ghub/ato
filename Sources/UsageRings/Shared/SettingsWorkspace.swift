@@ -201,10 +201,6 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
     private func detailPanel(_ page: Page) -> some View {
         VStack(spacing: 0) {
             PanelToolbar {
-                if groupsBasics && page != sections.last?.last {
-                    wordmark().accessibilityHidden(true)
-                    Divider().frame(height: 16).padding(.horizontal, 3)
-                }
                 Text(page[keyPath: title]).font(SettingsStyle.title).accessibilityAddTraits(.isHeader)
                 Spacer()
                 actions(page)

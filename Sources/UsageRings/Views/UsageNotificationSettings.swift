@@ -32,6 +32,7 @@ struct UsageNotificationSettings: View {
                             NSWorkspace.shared.open(url)
                         }
                     }
+                    .buttonStyle(SettingsLinkStyle())
                 }
             }
             if controller.isEnabled && !monitoringEnabled {

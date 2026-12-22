@@ -135,6 +135,50 @@ struct ClipIconButton: ButtonStyle {
     }
 }
 
+struct SettingsRowStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .panelRowBackground(active: false, hover: enabled && hovered, accent: .primary)
+            .onHover { hovered = $0 }
+    }
+}
+
+struct SettingsLinkStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.tint)
+            .underline(enabled && hovered)
+            .opacity(enabled ? (configuration.isPressed ? 0.65 : 1) : 0.45)
+            .onHover { hovered = $0 }
+    }
+}
+
+struct SettingsAddButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(title, action: action)
+            .buttonStyle(SettingsLinkStyle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 13)
+    }
+}
+
+struct ShortcutWarning: View {
+    var body: some View {
+        Image(systemName: "exclamationmark.circle")
+            .foregroundStyle(.orange)
+            .accessibilityLabel("Shortcut unavailable")
+    }
+}
+
 struct ShortcutResetButton: View {
     let shortcut: String
     let spokenShortcut: String
@@ -142,7 +186,7 @@ struct ShortcutResetButton: View {
 
     var body: some View {
         Button("Reset to \(shortcut)", action: action)
-            .buttonStyle(.link)
+            .buttonStyle(SettingsLinkStyle())
             .accessibilityLabel("Reset shortcut to \(spokenShortcut)")
             .settingsCell()
     }
@@ -194,7 +238,7 @@ struct GeneralSettings: View {
                 PreferenceRow("Quit \(appName)") { Text("⌘Q").foregroundStyle(.secondary) }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).disabled(isBusy)
+            .buttonStyle(SettingsRowStyle()).disabled(isBusy)
         }
     }
 
@@ -206,7 +250,7 @@ struct GeneralSettings: View {
             } label: {
                 PreferenceRow(title) { Image(systemName: "arrow.up.right").foregroundStyle(.secondary) }
                     .contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(SettingsRowStyle())
         }
     }
 }
@@ -215,32 +259,7 @@ private func external(_ title: String, url: URL) -> some View {
     Button { NSWorkspace.shared.open(url) } label: {
         PreferenceRow(title) { Image(systemName: "arrow.up.right").foregroundStyle(.secondary) }
             .contentShape(Rectangle())
-    }.buttonStyle(.plain)
-}
-
-struct ConnectedLabel: View {
-    var title = "Connected"
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(.green).frame(width: 7, height: 7).accessibilityHidden(true)
-            Text(title).font(SettingsStyle.note).foregroundStyle(.secondary)
-        }
-    }
-}
-
-struct IntegrationMenu<Content: View>: View {
-    let name: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        Menu(content: content) {
-            Image(systemName: "ellipsis").frame(width: 24, height: 28).contentShape(Rectangle())
-        }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden)
-        .frame(width: 24).tint(.secondary)
-        .accessibilityLabel("More for \(name)")
-    }
+    }.buttonStyle(SettingsRowStyle())
 }
 
 struct AppVersion: View {

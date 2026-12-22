@@ -176,7 +176,7 @@ struct AgentToolsInstaller: Sendable {
         } else if let cli {
             if case .link(let target) = cli, target == cliTarget {
                 cliState = ownership.cliTarget == target ? .installed : .notInstalled
-                cliMessage = ownership.cliTarget == target ? "CLI configured." : "The matching CLI can be adopted by Set Up."
+                cliMessage = ownership.cliTarget == target ? "CLI configured." : "The matching CLI can be adopted by Connect."
             } else if case .link(let target) = cli, target == ownership.cliTarget {
                 cliState = .outdated; cliMessage = "Update the CLI link for this app."
             } else {
@@ -207,7 +207,7 @@ struct AgentToolsInstaller: Sendable {
         let skillMessage: String
         switch skillState {
         case .installed: skillMessage = "Skill configured."
-        case .notInstalled: skillMessage = "Set Up installs or adopts an identical bundled skill."
+        case .notInstalled: skillMessage = "Connect installs or adopts an identical bundled skill."
         case .outdated: skillMessage = "Update the bundled skill."
         case .conflict: skillMessage = "An existing or edited skill needs review."
         }
@@ -218,9 +218,10 @@ struct AgentToolsInstaller: Sendable {
         }
         let configurationData = try home.read(configurationPath)
         let hook = try HookDocument(data: configurationData, client: client, registration: registration, desiredCommand: command(client))
+        let skillDirectory = skillDirectories[skillStates.firstIndex(of: skillState) ?? 0]
         let report = AgentToolsReport(client: client,
             cli: component(cliState, Self.cliPath, cliMessage),
-            skill: component(skillState, skillDirectories.joined(separator: ", "), skillMessage),
+            skill: component(skillState, skillDirectory, skillMessage),
             hook: component(hook.state, configurationPath, hook.message),
             canRemove: registration != nil && ![cliState, skillState, hook.state].contains(.conflict))
         return Inspection(home: home, manifestData: manifestData, ownership: ownership, source: source,
@@ -391,7 +392,7 @@ struct AgentToolsInstaller: Sendable {
                     location = (groupIndex, handlerIndex)
                 }
             }
-            // A misplaced/legacy hook is a conflict, so Set Up cannot produce duplicate notices.
+            // A misplaced/legacy hook is a conflict, so Connect cannot produce duplicate notices.
             let allCandidates = Self.budgetCommandCount(root)
             if candidateCount > 1 || allCandidates != candidateCount || (client == .antigravity && root["ato-budget"] != nil && candidateCount == 0) {
                 state = .conflict; message = "An existing budget hook needs review."
