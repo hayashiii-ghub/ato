@@ -231,8 +231,11 @@ test("describes AI integration without repeating the settings screen", () => {
     expect(copy.toolsNote).toMatch(/reset|リセット時刻/);
     expect(copy.toolsNote).toContain("AI");
     expect(copy.heroLead[1]).toMatch(/20%.*10%/);
-    for (const state of ["normal", "low", "critical"] as const)
+    for (const state of ["normal", "low", "critical"] as const) {
       expect(copy[state]).toContain("Codex");
+      expect(copy[state]).toContain(`${codexRemaining[state]}%`);
+      if (state !== "normal") expect(copy[state]).toMatch(/reset in|リセットまで/);
+    }
   }
 });
 

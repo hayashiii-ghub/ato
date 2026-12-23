@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import UsageCore
 
 @MainActor
 final class UsagePanelState: ObservableObject {
@@ -8,6 +9,7 @@ final class UsagePanelState: ObservableObject {
     let shortcut: AppShortcut
 
     @Published var showsSettings = false
+    @Published var editingMessage: UsageAlertSettings.Stage?
     @Published var showsMenuBarIcon: Bool {
         didSet { defaults.set(showsMenuBarIcon, forKey: Self.menuBarKey) }
     }

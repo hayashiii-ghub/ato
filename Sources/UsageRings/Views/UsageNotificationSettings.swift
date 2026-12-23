@@ -1,19 +1,80 @@
 import AppKit
 import SwiftUI
+import UsageCore
 
 struct UsageNotificationSettings: View {
     @ObservedObject var controller: UsageNotificationController
     let monitoringEnabled: Bool
-    let service: String
+    let needsConnection: Bool
+    @Binding var editingMessage: UsageAlertSettings.Stage?
+    @State private var edits: UsageAlertSettings?
+    @State private var saveFailed = false
+
+    private var draft: UsageAlertSettings {
+        get {
+            // Switches take effect immediately, independently of pending level changes.
+            var value = edits ?? controller.alerts
+            value.aiEnabled = controller.alerts.aiEnabled
+            return value
+        }
+        nonmutating set {
+            edits = newValue == controller.alerts ? nil : newValue
+            saveFailed = false
+        }
+    }
 
     var body: some View {
+        let binding = Binding(get: { draft }, set: { draft = $0 })
+        UsageAlertLevels(draft: binding)
+            .disabled(editingMessage != nil)
+        macSettings
         PreferenceGroup {
-            PreferenceSwitch("Alert at 20% and 10% left", isOn: Binding(
+            PreferenceSwitch("AI alerts", detail: needsConnection ? "Connect AI tools in Integrations." : nil,
+                             isOn: Binding(get: { controller.alerts.aiEnabled }, set: controller.setAIEnabled))
+            messageRow(.first)
+            messageRow(.second)
+        }
+        if editingMessage == nil && (draft != controller.alerts || draft != defaults) { actions }
+        if saveFailed {
+            SettingsNote("Couldn’t save alert settings.", isWarning: true)
+        }
+        if !monitoringEnabled && (controller.isEnabled || (controller.alerts.aiEnabled && !needsConnection)) {
+            SettingsNote("Enable usage monitoring to receive alerts.")
+        }
+    }
+
+    private func messageRow(_ stage: UsageAlertSettings.Stage) -> some View {
+        let percent = draft.threshold(for: stage)
+        let active = editingMessage == stage
+        let locked = editingMessage != nil || edits != nil
+        let empty = draft[message: stage].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let title = active ? "Editing message" : (empty ? "Add message" : "Edit message")
+        return Button { editingMessage = stage } label: {
+            HStack(spacing: 9) {
+                Text("\(percent)%").monospacedDigit().frame(width: 39, alignment: .leading)
+                Text(active ? "Editing" : title).font(SettingsStyle.body)
+                    .foregroundStyle(active ? UsageDetailsView.accent : Color.secondary)
+                Spacer()
+                SettingsEditIndicator()
+            }
+            .padding(.horizontal, 13).frame(minHeight: 40)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SettingsRowStyle())
+        .accessibilityLabel("\(title) for AI, \(percent)% left")
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .disabled(locked)
+        .opacity(locked && !active ? 0.5 : 1)
+        .help(locked ? "Save or cancel the changes first." : "Edit the AI message for \(percent)% left.")
+    }
+
+    private var macSettings: some View {
+        PreferenceGroup {
+            PreferenceSwitch("Mac notifications", isOn: Binding(
                 get: { controller.isEnabled },
                 set: { enabled in Task { await controller.setEnabled(enabled) } }
             ))
             .disabled(controller.isRequestingAuthorization)
-            .frame(minHeight: 46)
             if controller.isEnabled {
                 PreferenceSwitch("Alert sound", isOn: Binding(
                     get: { controller.soundEnabled },
@@ -26,7 +87,7 @@ struct UsageNotificationSettings: View {
                 }
             }
             if controller.authorizationStatus == .denied {
-                PreferenceRow("Notifications are off for ato?") {
+                PreferenceRow("Mac notifications are blocked.") {
                     Button("Open Settings…") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
                             NSWorkspace.shared.open(url)
@@ -35,43 +96,48 @@ struct UsageNotificationSettings: View {
                     .buttonStyle(SettingsLinkStyle())
                 }
             }
-            if controller.isEnabled && !monitoringEnabled {
-                SettingsNote("Enable usage monitoring to receive alerts.")
-            }
             if let error = controller.errorMessage {
                 SettingsNote(error, isWarning: true)
             }
         }
-        VStack(alignment: .leading, spacing: 9) {
-            Text("Preview").foregroundStyle(.secondary).padding(.leading, 13)
-                .accessibilityAddTraits(.isHeader)
-            preview
+    }
+
+    private var defaults: UsageAlertSettings {
+        var defaults = UsageAlertSettings()
+        defaults.aiEnabled = controller.alerts.aiEnabled
+        return defaults
+    }
+
+    private var actions: some View {
+        GlassEffectContainer(spacing: 2) {
+            levelActions
         }
+        .font(SettingsStyle.note)
+        .frame(minHeight: 26)
+        .padding(.horizontal, 5)
     }
 
-    static func previewText(service: String) -> UsageAlertText {
-        UsageAlertText(service: service, threshold: 10, period: "Week", remaining: 6, countdown: "5d 13h")
-    }
-
-    private var preview: some View {
-        let text = Self.previewText(service: service)
-        return HStack(spacing: 10) {
-            Image(nsImage: SettingsStyle.appIcon)
-                .resizable().interpolation(.high).scaledToFit()
-                .frame(width: 36, height: 36)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(text.title).font(SettingsStyle.body.weight(.semibold))
-                    Spacer(minLength: 0)
-                    Text("now").font(SettingsStyle.note).foregroundStyle(.secondary).fixedSize()
-                }
-                Text(text.body).font(SettingsStyle.body)
+    private var levelActions: some View {
+        HStack(spacing: 8) {
+            if draft != defaults {
+                Button("Reset") { draft = defaults }
+                    .buttonStyle(SettingsLinkStyle())
+                    .help("Restore the default levels and clear both messages.")
             }
-            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if draft != controller.alerts {
+                Button("Cancel") {
+                    edits = nil
+                    saveFailed = false
+                }
+                .buttonStyle(SettingsActionButton(size: .regular))
+                Button("Save") {
+                    saveFailed = !controller.saveAlerts(draft)
+                    if !saveFailed { edits = nil }
+                }
+                .buttonStyle(SettingsActionButton(primary: true, size: .regular))
+                .disabled(!draft.isValid)
+            }
         }
-        .accessibilityElement(children: .combine)
-        .padding(.vertical, 11).padding(.leading, 11).padding(.trailing, 14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 21))
     }
 }

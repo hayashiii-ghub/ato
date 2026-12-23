@@ -32,7 +32,8 @@ enum AgentBudgetHookProcess {
         return nil
     }
 
-    static func report(cli: URL, provider: String, timeout: TimeInterval = 2) -> Data? {
+    static func report(cli: URL, provider: String, threshold: Int = Int(UsageLevel.lowThreshold),
+                       timeout: TimeInterval = 2) -> Data? {
         guard AgentBudgetHook.absolutePath(cli.path), isExecutableFile(cli),
               AgentBudgetHookClient.allCases.contains(where: { $0 != .cursor && $0.provider == provider }) else { return nil }
         var descriptors: [Int32] = [-1, -1]
@@ -56,7 +57,10 @@ enum AgentBudgetHookProcess {
             posix_spawn_file_actions_addchdir(&actions, "/")
         ]
         guard setup.allSatisfy({ $0 == 0 }) else { return nil }
-        let arguments = [cli.path, "status", "--json", "--provider", provider]
+        var arguments = [cli.path, "status", "--json", "--provider", provider]
+        if threshold != Int(UsageLevel.lowThreshold) {
+            arguments += ["--threshold", String(threshold)]
+        }
         let environment = [
             "HOME=\(FileManager.default.homeDirectoryForCurrentUser.path)",
             "TMPDIR=\(FileManager.default.temporaryDirectory.path)", "LANG=en_US.UTF-8"

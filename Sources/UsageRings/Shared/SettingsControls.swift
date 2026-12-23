@@ -94,44 +94,28 @@ struct PanelLabelStyle: LabelStyle {
 }
 
 struct PanelToolbarButton: ButtonStyle {
+    var diameter: CGFloat = 30
+    var iconSize: CGFloat = 15
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .medium))
-            .frame(width: 30, height: 30)
+            .font(.system(size: iconSize, weight: .medium))
+            .frame(width: diameter, height: diameter)
             .glassEffect(.regular.interactive(enabled), in: .circle)
-            .frame(width: 32, height: 32)
+            .frame(width: diameter + 2, height: diameter + 2)
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.4)
     }
 }
 
-struct ClipIconButton: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-    var size: CGFloat = 32
-    var iconSize: CGFloat = 14
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: iconSize, weight: .medium))
-            .frame(width: size, height: size)
-            .contentShape(Rectangle())
-            .modifier(Highlight(pressed: configuration.isPressed, enabled: enabled))
-            .opacity(enabled ? 1 : 0.4)
-    }
-
-    // Each icon tracks its own hover, even when the style is applied to a whole toolbar.
-    private struct Highlight: ViewModifier {
-        let pressed: Bool
-        let enabled: Bool
-        @State private var hovered = false
-
-        func body(content: Content) -> some View {
-            content
-                .background(Color.primary.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.09 : 0) : 0), in: Circle())
-                .onHover { hovered = $0 }
-        }
+struct SettingsEditIndicator: View {
+    var body: some View {
+        Image(systemName: "pencil")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: 22, height: 22)
+            .accessibilityHidden(true)
     }
 }
 
@@ -165,9 +149,9 @@ struct SettingsAddButton: View {
 
     var body: some View {
         Button(title, action: action)
-            .buttonStyle(SettingsLinkStyle())
+            .buttonStyle(SettingsActionButton(size: .regular))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 13)
+            .padding(.horizontal, 5)
     }
 }
 

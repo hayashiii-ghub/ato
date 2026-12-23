@@ -135,7 +135,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                 if let onBack {
                     Button(action: onBack) { Image(systemName: "chevron.left") }
                         .accessibilityLabel("Back")
-                        .help("Back to usage")
+                        .help("Back")
                 }
                 wordmark()
                     .accessibilityElement(children: .ignore).accessibilityLabel(appName)

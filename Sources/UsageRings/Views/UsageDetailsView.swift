@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import UsageCore
 import SwiftUI
 
@@ -106,14 +107,25 @@ struct UsageDetailsView: View {
     }
 
     private var settings: some View {
-        SettingsWorkspace(
-            appName: "ato?", sections: [[.order, .monitoring, .notifications], [.shortcuts, .tools], [.general, .about]],
-            selected: $navigation.page, accent: Self.accent,
-            onBack: showUsage, onClose: onClose
+        let stage = panel.editingMessage
+        let title = stage.map { "\(notifications.alerts.threshold(for: $0))% message" }
+        let sections: [[Details]] = [[.order, .monitoring, .notifications], [.shortcuts, .tools], [.general, .about]]
+        // The first group hosts the editor. Keep Notifications mounted when the list changes.
+        return SettingsWorkspace(
+            appName: title ?? "ato?", sections: stage == nil ? sections : [[]],
+            selected: Binding(get: { navigation.page }, set: { selection in
+                if panel.editingMessage != nil { closeMessage() }
+                else { navigation.page = selection }
+            }), accent: Self.accent,
+            onBack: stage == nil ? showUsage : closeMessage, onClose: onClose
         ) {
-            wordmark
+            if let title { Text(title).font(SettingsStyle.title) }
+            else { wordmark }
         } basics: {
-            EmptyView()
+            if let stage {
+                UsageAlertMessageEditor(stage: stage, controller: notifications, close: closeMessage)
+                    .id(stage)
+            }
         } value: { page in
             switch page {
             case .monitoring:
@@ -143,7 +155,9 @@ struct UsageDetailsView: View {
                 UsageConsentView(store: store)
             case .order: UsageDisplaySettings(store: store)
             case .notifications:
-                UsageNotificationSettings(controller: notifications, monitoringEnabled: store.isEnabled, service: store.ringOrder.first?.name ?? "Codex")
+                UsageNotificationSettings(controller: notifications, monitoringEnabled: store.isEnabled,
+                                          needsConnection: agentTools.summary.offersSetup,
+                                          editingMessage: $panel.editingMessage)
             case .shortcuts: UsageShortcutView(shortcut: panel.shortcut)
             case .general:
                 GeneralSettings(appName: "ato?", helpURL: Self.helpURL, menuVisible: $panel.showsMenuBarIcon,
@@ -155,11 +169,34 @@ struct UsageDetailsView: View {
                            isBusy: agentTools.isWorking)
             }
         }
+        .transformEnvironment(\.configureSettingsWindow) { configure in
+            guard let install = configure else { return }
+            configure = { configuration in
+                install(SettingsWindowConfiguration(showsDetail: configuration.showsDetail,
+                    setDetailOnLeft: configuration.setDetailOnLeft, handleKey: { event in
+                        // Panel shortcuts run before the text view and its input method.
+                        if panel.editingMessage != nil {
+                            guard event.keyCode == kVK_Escape, !event.isARepeat,
+                                  (event.window?.firstResponder as? NSTextView)?.hasMarkedText() != true
+                            else { return false }
+                            closeMessage()
+                            return true
+                        }
+                        return configuration.handleKey(event)
+                    }))
+            }
+        }
         .onAppear { service = nil }
+        .onChange(of: navigation.page) { if navigation.page != .notifications { closeMessage() } }
+        .onDisappear { closeMessage() }
         .task { await refreshSettings() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await refreshSettings() }
         }
+    }
+
+    private func closeMessage() {
+        if panel.editingMessage != nil { panel.editingMessage = nil }
     }
 
     private func showUsage() {
@@ -169,8 +206,11 @@ struct UsageDetailsView: View {
 
     private var notificationSummary: String {
         if notifications.isRequestingAuthorization { return "Waiting…" }
-        if notifications.authorizationStatus == .denied || notifications.errorMessage != nil { return "Needs attention" }
-        return notifications.isEnabled ? "20% and 10%" : "Off"
+        if notifications.errorMessage != nil { return "Needs attention" }
+        if notifications.isEnabled && notifications.authorizationStatus == .denied { return "Mac blocked" }
+        let alerts = notifications.alerts
+        guard notifications.isEnabled || (alerts.aiEnabled && !agentTools.summary.offersSetup) else { return "Off" }
+        return "\(alerts.first)% and \(alerts.second)%"
     }
 
     private func refreshSettings() async {

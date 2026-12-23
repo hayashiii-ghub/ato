@@ -78,16 +78,18 @@ public enum AgentBudgetHook {
         AgentBudgetHookProcess.readInput(descriptor: STDIN_FILENO, limit: maximumInputBytes, timeout: 1)
     }
 
-    public static func run(options: AgentBudgetHookOptions, payload: Data) -> Data {
+    public static func run(options: AgentBudgetHookOptions, payload: Data,
+                           settings: UsageAlertSettings = .load()) -> Data {
         guard options.client != .cursor else { return quiet }
-        return run(options: options, payload: payload, now: Date.init) { cli, client in
-            AgentBudgetHookProcess.report(cli: cli, provider: client.provider)
+        return run(options: options, payload: payload, settings: settings, now: Date.init) { cli, client in
+            AgentBudgetHookProcess.report(cli: cli, provider: client.provider, threshold: settings.first)
         }
     }
 
-    static func run(options: AgentBudgetHookOptions, payload: Data, now: () -> Date,
+    static func run(options: AgentBudgetHookOptions, payload: Data, settings: UsageAlertSettings = .init(), now: () -> Date,
                     readReport: (URL, AgentBudgetHookClient) -> Data?) -> Data {
-        guard let key = sessionKey(client: options.client, payload: payload),
+        guard settings.aiEnabled, settings.isValid,
+              let key = sessionKey(client: options.client, payload: payload),
               absolutePath(options.cli.path), absolutePath(options.stateDirectory.path),
               AgentBudgetHookProcess.isExecutableFile(options.cli) else { return quiet }
         do {
@@ -104,8 +106,8 @@ public enum AgentBudgetHook {
             let report = readReport(options.cli, options.client)
             let observedNow = now().timeIntervalSince1970
             guard observedNow.isFinite else { return quiet }
-            let snapshot = report.flatMap { verifiedReport($0, client: options.client, now: observedNow) }
-            let update = advance(previous: previous, snapshot: snapshot, client: options.client,
+            let snapshot = report.flatMap { verifiedReport($0, client: options.client, now: observedNow, settings: settings) }
+            let update = advance(previous: previous, snapshot: snapshot, client: options.client, settings: settings,
                                  checkedAt: checkedAt, now: observedNow)
             sessions[key] = update.session
             sessions = Dictionary(uniqueKeysWithValues: sessions.sorted {
@@ -144,7 +146,7 @@ public enum AgentBudgetHook {
         let remaining: Double
         let observed: TimeInterval
         let reset: TimeInterval?
-        let stage: Int
+        let stage: UsageAlertSettings.Stage
         let period: String?
     }
 
@@ -153,7 +155,8 @@ public enum AgentBudgetHook {
         let alerts: [Alert]
     }
 
-    static func verifiedReport(_ data: Data, client: AgentBudgetHookClient, now: TimeInterval) -> Snapshot? {
+    static func verifiedReport(_ data: Data, client: AgentBudgetHookClient, now: TimeInterval,
+                               settings: UsageAlertSettings = .init()) -> Snapshot? {
         guard let report = object(data, limit: maximumInputBytes), number(report["schemaVersion"]) == 1,
               let schema = report["schemaVersion"] as? NSNumber,
               !["f", "d"].contains(String(cString: schema.objCType)),
@@ -178,7 +181,8 @@ public enum AgentBudgetHook {
             guard let alert = value as? [String: Any], alert["provider"] as? String == client.provider,
                   let id = alert["windowId"] as? String, let (window, observed) = windows[id],
                   boolean(window["isMain"]) == true, window["state"] as? String == "ready",
-                  let remaining = number(alert["remainingPercent"]), (0..<20).contains(remaining),
+                  let remaining = number(alert["remainingPercent"]),
+                  let stage = settings.stage(for: remaining),
                   number(window["remainingPercent"]) == remaining,
                   timestamp(alert["observedAt"]) == observed,
                   let expiry = timestamp(window["validUntil"]), expiry > now else { continue }
@@ -186,7 +190,6 @@ public enum AgentBudgetHook {
             let reset = timestamp(resetValue)
             guard sameReset(window["resetsAt"], resetValue),
                   resetValue == nil || resetValue is NSNull || (reset != nil && reset! > now) else { continue }
-            let stage = remaining < 10 ? 10 : 20
             valid[id] = Alert(id: id, remaining: remaining, observed: observed, reset: reset,
                               stage: stage, period: window["period"] as? String)
         }
@@ -194,6 +197,7 @@ public enum AgentBudgetHook {
     }
 
     static func advance(previous: AgentBudgetHookSession?, snapshot: Snapshot?, client: AgentBudgetHookClient,
+                        settings: UsageAlertSettings,
                         checkedAt: TimeInterval, now: TimeInterval) -> (session: AgentBudgetHookSession, notices: [String]) {
         let newest = [previous?.observed, snapshot?.observed].compactMap { $0 }.max()
         var current = AgentBudgetHookSession(checkedAt: checkedAt, observed: newest, windows: [:])
@@ -206,9 +210,9 @@ public enum AgentBudgetHook {
                 || old.map({ $0.observed >= alert.observed }) == true { continue }
             var boundaries = old?.notices ?? []
             let existing = boundaries.first { $0.reset == alert.reset }?.stage
-            let stage = min(existing ?? alert.stage, alert.stage)
-            if existing == nil || alert.stage < existing! {
-                notices.append(notice(alert, client: client, now: now))
+            let stage = min(existing ?? alert.stage.rawValue, alert.stage.rawValue)
+            if existing == nil || alert.stage.rawValue < existing! {
+                notices.append(notice(alert, client: client, now: now, settings: settings))
             }
             boundaries.removeAll { $0.reset == alert.reset }
             boundaries.append(AgentBudgetHookBoundary(reset: alert.reset, stage: stage))
@@ -222,7 +226,7 @@ public enum AgentBudgetHook {
         return (current, notices)
     }
 
-    static func notice(_ alert: Alert, client: AgentBudgetHookClient, now: TimeInterval) -> String {
+    static func notice(_ alert: Alert, client: AgentBudgetHookClient, now: TimeInterval, settings: UsageAlertSettings) -> String {
         let label: String
         switch client {
         case .codex: label = "Codex"
@@ -236,11 +240,8 @@ public enum AgentBudgetHook {
                      "fiveHours": "5h", "week": "Week", "total": "Month",
                      "subscription": "Subscription"]
         let title = alert.period.flatMap { periods[$0] } ?? known[alert.id] ?? "window \(hash(alert.id).prefix(8))"
-        let remaining = alert.remaining.rounded() == alert.remaining ? String(Int(alert.remaining)) : String(alert.remaining)
-        let formatter = ISO8601DateFormatter()
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        let observed = formatter.string(from: Date(timeIntervalSince1970: alert.observed))
-        return "ato? / \(label) / \(title): \(remaining)% remaining; \(resetText(alert.reset, now: now)) (below \(alert.stage)%; observed \(observed))."
+        return settings.notice(provider: label, window: title, remaining: alert.remaining,
+                               reset: resetText(alert.reset, now: now), stage: alert.stage)
     }
 
     static func resetText(_ reset: TimeInterval?, now: TimeInterval) -> String {

@@ -20,7 +20,7 @@ struct UsageStatusReportTests {
         #expect(report.pollIntervalSeconds == 600)
         #expect(report.maxAgeSeconds == 1200)
         #expect(report.thresholdPercent == 20)
-        #expect(report.alerts.isEmpty)
+        #expect(report.alerts.map(\.windowId) == ["secondary"])
         #expect(report.services[0].limitingRemainingPercent == 20)
         #expect(report.services[0].windows.map(\.remainingPercent) == [90, 20])
         #expect(report.services[0].windows.map(\.period) == [.fiveHours, .week])
@@ -180,7 +180,7 @@ struct UsageStatusReportTests {
         #expect(!String(decoding: encoded, as: UTF8.self).contains("synthetic-private"))
     }
 
-    @Test func alertsUseTheConfiguredStrictThresholdWithoutRememberingPreviousChecks() {
+    @Test func alertsIncludeTheConfiguredThresholdWithoutRememberingPreviousChecks() {
         let observed = now.addingTimeInterval(-30)
         let usage = ServiceUsage(service: .codex, state: .ready, windows: [
             UsageWindow(id: "primary", title: "5 hours", usedPercent: 90,
@@ -191,15 +191,15 @@ struct UsageStatusReportTests {
         let snapshot = UsageSnapshot(services: [usage])
         let standard = UsageStatusReport(snapshot: snapshot, now: now)
         #expect(standard.thresholdPercent == 20)
-        #expect(standard.alerts.map(\.windowId) == ["primary"])
+        #expect(standard.alerts.map(\.windowId) == ["primary", "secondary"])
         #expect(standard.alerts[0].remainingPercent == 10)
         #expect(standard.alerts[0].observedAt == observed)
         #expect(standard.alerts[0].resetsAt == now.addingTimeInterval(90))
         #expect(standard.alerts[0].secondsUntilReset == 90)
         let custom = UsageStatusReport(snapshot: snapshot, now: now, thresholdPercent: 25)
         #expect(custom.thresholdPercent == 25)
-        #expect(custom.alerts.map(\.windowId) == ["primary", "secondary"])
-        #expect(UsageStatusReport(snapshot: snapshot, now: now).alerts.map(\.windowId) == ["primary"])
+        #expect(custom.alerts.map(\.windowId) == ["primary", "secondary", "other"])
+        #expect(UsageStatusReport(snapshot: snapshot, now: now).alerts.map(\.windowId) == ["primary", "secondary"])
     }
 
     @Test func onlyFreshMainWindowsAlertEvenWhenAnotherMainWindowHasExpired() {

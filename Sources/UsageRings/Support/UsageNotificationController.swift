@@ -7,6 +7,7 @@ final class UsageNotificationController: ObservableObject {
     private static let enabledKey = "usageNotificationsEnabled"
     private static let soundKey = "usageNotificationSoundEnabled"
     private static let trackerKey = "usageNotificationHistory"
+    @Published private(set) var alerts: UsageAlertSettings
     @Published private(set) var isEnabled: Bool
     @Published private(set) var soundEnabled: Bool
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
@@ -26,6 +27,7 @@ final class UsageNotificationController: ObservableObject {
         self.defaults = defaults
         self.client = client ?? SystemUsageNotificationClient()
         self.now = now
+        alerts = UsageAlertSettings.load(from: defaults)
         isEnabled = defaults.bool(forKey: Self.enabledKey)
         soundEnabled = defaults.bool(forKey: Self.soundKey)
         tracker = defaults.data(forKey: Self.trackerKey).flatMap {
@@ -82,6 +84,25 @@ final class UsageNotificationController: ObservableObject {
         defaults.set(enabled, forKey: Self.soundKey)
     }
 
+    func saveAlerts(_ settings: UsageAlertSettings) -> Bool {
+        guard settings.save(to: defaults) else { return false }
+        alerts = settings
+        return true
+    }
+
+    func setAIEnabled(_ enabled: Bool) {
+        var updated = alerts
+        updated.aiEnabled = enabled
+        _ = saveAlerts(updated)
+    }
+
+    func saveMessage(_ text: String, for stage: UsageAlertSettings.Stage) -> Bool {
+        if alerts[message: stage] == text { return true }
+        var updated = alerts
+        updated[message: stage] = text
+        return saveAlerts(updated)
+    }
+
     @discardableResult
     func update(_ snapshot: UsageSnapshot) -> Task<Void, Never>? {
         latestSnapshot = snapshot
@@ -105,12 +126,14 @@ final class UsageNotificationController: ObservableObject {
             guard isEnabled, isAuthorized, requestGeneration == generation else { continue }
             let snapshot = pendingSnapshot ?? queuedSnapshot
             pendingSnapshot = nil
-            let report = UsageStatusReport(snapshot: snapshot, now: now())
-            let notices = tracker.notices(for: report)
+            let settings = alerts
+            let report = UsageStatusReport(snapshot: snapshot, now: now(), thresholdPercent: Double(settings.first))
+            let notices = tracker.notices(for: report, settings: settings)
             saveHistory()
             errorMessage = nil
             for notice in notices {
-                guard isEnabled, requestGeneration == generation, pendingSnapshot == nil else { break }
+                guard isEnabled, requestGeneration == generation, pendingSnapshot == nil,
+                      settings.first == alerts.first, settings.second == alerts.second else { break }
                 do {
                     try await client.add(request(for: notice))
                     tracker.markDelivered(notice)

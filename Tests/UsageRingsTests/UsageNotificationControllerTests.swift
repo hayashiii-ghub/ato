@@ -8,7 +8,97 @@ import UserNotifications
 struct UsageNotificationControllerTests {
     private let instant = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func previewMatchesDeliveredTextWithoutRepeatingPercentages() async throws {
+    @Test func messageEditorSavesOnlyOneStageWithoutChangingSwitchesOrLevels() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let controller = fixture.controller(now: instant)
+        var settings = controller.alerts
+        settings.first = 43
+        settings.second = 12
+        settings.secondMessage = "Existing message"
+        #expect(controller.saveAlerts(settings))
+        controller.setAIEnabled(false)
+        settings.aiEnabled = false
+        settings.firstMessage = "一行目\n二行目"
+        #expect(controller.saveMessage(settings.firstMessage, for: .first))
+        #expect(!controller.saveMessage("Invalid\tinput", for: .second))
+        #expect(UsageAlertSettings.load(domain: fixture.name) == settings)
+        #expect(controller.saveMessage("", for: .second))
+        settings.secondMessage = ""
+        #expect(fixture.controller(now: instant).alerts == settings)
+        #expect(fixture.client.permissionRequests == 0)
+    }
+
+    @Test func previousAISettingsSupplyBothLevelsEvenWithAIAlertsOff() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let legacy = #"{"enabled":false,"first":35,"second":7,"firstMessage":"AI only","secondMessage":"AI only"}"#
+        fixture.defaults.set(Data(legacy.utf8), forKey: "agentAlertSettings.v1")
+        let controller = fixture.controller(now: instant)
+        #expect(!controller.alerts.aiEnabled && !controller.isEnabled)
+        #expect(controller.alerts.first == 35 && controller.alerts.second == 7)
+        await controller.setEnabled(true)
+        for (offset, value) in [36, 35, 20, 10, 8, 7, 3].enumerated() {
+            await controller.update(snapshot(remaining: Double(value), observedAt: instant.addingTimeInterval(Double(offset))))?.value
+        }
+        let requests = fixture.client.requests
+        #expect(requests.count == 2)
+        #expect(requests.first?.content.body.contains("35% remaining") == true)
+        #expect(requests.last?.content.body.contains("7% remaining") == true)
+        #expect(requests.allSatisfy { !$0.content.body.contains("AI only") && !$0.content.title.contains("AI only") })
+        #expect(!controller.alerts.aiEnabled)
+    }
+
+    @Test func savingLevelsAndSwitchingAIIsIndependentOfMacPermissionAndSound() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        fixture.client.status = .denied
+        let controller = fixture.controller(now: instant)
+        await controller.refreshAuthorization()
+        controller.setAIEnabled(false)
+        var settings = controller.alerts
+        settings.first = 42
+        settings.second = 12
+        settings.firstMessage = "Optional"
+        #expect(controller.saveAlerts(settings))
+        #expect(UsageAlertSettings.load(domain: fixture.name) == settings)
+        controller.setAIEnabled(true)
+        settings.aiEnabled = true
+        #expect(UsageAlertSettings.load(domain: fixture.name) == settings)
+        #expect(fixture.controller(now: instant).alerts == settings)
+        settings.second = settings.first
+        #expect(!controller.saveAlerts(settings))
+        #expect(controller.alerts.second == 12)
+        #expect(fixture.client.permissionRequests == 0)
+        #expect(!controller.isEnabled && !controller.soundEnabled)
+        #expect(fixture.defaults.object(forKey: "usageMonitoringEnabled") == nil)
+        #expect(fixture.defaults.object(forKey: "usageNotificationsEnabled") == nil)
+    }
+
+    @Test func movingLevelsDoesNotReplayDeliveredStagesAcrossLaunches() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let controller = fixture.controller(now: instant)
+        await controller.setEnabled(true)
+        await controller.update(snapshot(remaining: 19))?.value
+        var settings = controller.alerts
+        settings.first = 15
+        settings.second = 5
+        #expect(controller.saveAlerts(settings))
+        let reopened = fixture.controller(now: instant)
+        await reopened.update(snapshot(remaining: 14, observedAt: instant.addingTimeInterval(1)))?.value
+        #expect(fixture.client.requests.count == 1)
+        await reopened.update(snapshot(remaining: 4, observedAt: instant.addingTimeInterval(2)))?.value
+        #expect(fixture.client.requests.count == 2)
+        #expect(fixture.client.requests.last?.content.title.contains("5% alert") == true)
+        settings.second = 2
+        #expect(reopened.saveAlerts(settings))
+        let relaunched = fixture.controller(now: instant)
+        await relaunched.update(snapshot(remaining: 1, observedAt: instant.addingTimeInterval(3)))?.value
+        #expect(fixture.client.requests.count == 2)
+    }
+
+    @Test func deliveredTextWithoutRepeatingPercentages() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let controller = fixture.controller(now: instant)
@@ -16,15 +106,15 @@ struct UsageNotificationControllerTests {
         for threshold in [20, 10] {
             await controller.update(snapshot(remaining: Double(threshold), observedAt: instant.addingTimeInterval(Double(20 - threshold))))?.value
             let content = try #require(fixture.client.requests.last?.content)
-            let preview = UsageAlertText(service: "Codex", threshold: threshold, period: "5 hours",
+            let expected = UsageAlertText(service: "Codex", threshold: threshold, period: "5 hours",
                                          remaining: Double(threshold), countdown: "1h")
-            #expect(content.title == preview.title && content.body == preview.body)
+            #expect(content.title == expected.title && content.body == expected.body)
             #expect(!content.title.contains("%"))
             #expect(content.body.contains("\(threshold)% remaining"))
         }
     }
 
-    @Test func weeklyPreviewMatchesAnAlertBelowTheThreshold() async throws {
+    @Test func weeklyAlertShowsBothThresholdAndReading() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let controller = fixture.controller(now: instant)
@@ -34,9 +124,8 @@ struct UsageNotificationControllerTests {
         let reading = ServiceUsage(service: .codex, state: .ready, windows: [week], updatedAt: instant)
         await controller.update(UsageSnapshot(services: [reading]))?.value
         let content = try #require(fixture.client.requests.first?.content)
-        let preview = UsageNotificationSettings.previewText(service: "Codex")
-        #expect(content.title == preview.title && content.body == preview.body)
-        #expect(preview.title.contains("10%") && preview.body.contains("6% remaining"))
+        #expect(content.title == "Codex · Week · 10% alert")
+        #expect(content.body.contains("6% remaining"))
     }
 
     @Test func notificationsAreOptInAndOnlyTheEnableActionRequestsPermission() async throws {

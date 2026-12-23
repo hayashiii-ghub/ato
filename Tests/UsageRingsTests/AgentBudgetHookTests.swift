@@ -6,14 +6,113 @@ import Testing
 struct AgentBudgetHookTests {
     private let instant = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test func editedAmountsAndMessagesReachTheHookWithoutChangingRegistrations() throws {
+        let fixture = try Fixture(now: instant)
+        let domain = "ato.alerts.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        var settings = UsageAlertSettings.load(domain: domain)
+        #expect(settings.aiEnabled && settings.first == 20 && settings.second == 10)
+        #expect(settings.firstMessage.isEmpty && settings.secondMessage.isEmpty)
+        settings.first = 35
+        settings.second = 7
+        settings.firstMessage = "まだ余裕あり。"
+        settings.secondMessage = "Check what's left."
+        #expect(settings.save(to: defaults))
+        let saved = UsageAlertSettings.load(domain: domain)
+        #expect(saved == settings)
+        let cli = fixture.root.appendingPathComponent("ato")
+        try "#!/bin/sh\necho \"$@\" >> \"$0.calls\"\n/bin/cat \"$0.json\"\n".write(to: cli, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: cli.path)
+        let options = AgentBudgetHookOptions(client: .codex, cli: cli, stateDirectory: fixture.state)
+        for value in [36, 35, 8, 7, 0] {
+            let sample = report(now: Date(), remaining: Double(value), reset: nil, threshold: saved.first)
+            try json(sample).write(to: cli.appendingPathExtension("json"))
+            let payload = json(event(session: "value-\(value)"))
+            let output = AgentBudgetHook.run(options: options, payload: payload, settings: saved)
+            if value == 36 {
+                #expect(output == AgentBudgetHook.quiet)
+            } else {
+                let message = value <= 7 ? saved.secondMessage : saved.firstMessage
+                #expect(try notice(object(output), client: .codex) ==
+                        "ato? / Codex / Week · \(value)% remaining, reset unknown. \(message)")
+            }
+        }
+        let args = try String(contentsOf: cli.appendingPathExtension("calls"), encoding: .utf8)
+        #expect(args == String(repeating: "status --json --provider codex --threshold 35\n", count: 5))
+        let state = try String(contentsOf: fixture.state.appendingPathComponent("state.json"), encoding: .utf8)
+        #expect(!state.contains(saved.firstMessage) && !state.contains(saved.secondMessage))
+    }
+
+    @Test func settingsChangesRespectExistingStagesAndFreshReadings() throws {
+        let fixture = try Fixture(now: instant)
+        var settings = UsageAlertSettings()
+        func read(_ value: Double) -> Data {
+            let data = json(report(now: fixture.now, remaining: value, threshold: settings.first))
+            defer { fixture.now = fixture.now.addingTimeInterval(61) }
+            return fixture.run(data: data, settings: settings)
+        }
+        settings.aiEnabled = false
+        #expect(read(9) == AgentBudgetHook.quiet)
+        #expect(fixture.calls.isEmpty)
+        settings.aiEnabled = true
+        settings.first = 15
+        settings.second = 5
+        settings.firstMessage = "  \n "
+        #expect(read(18) == AgentBudgetHook.quiet)
+        #expect(try notice(object(read(15)), client: .codex) == "ato? / Codex / Week · 15% remaining, reset in 23h 58m.")
+        settings.first = 40
+        settings.firstMessage = "Do not repeat"
+        settings.secondMessage = "最終段階"
+        #expect(read(12) == AgentBudgetHook.quiet)
+        #expect(try notice(object(read(5)), client: .codex).hasSuffix(" 最終段階"))
+        #expect(read(4) == AgentBudgetHook.quiet)
+    }
+
+    @Test func invalidSettingsCannotReplaceASavedPreference() throws {
+        let domain = "ato.alerts.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        var settings = UsageAlertSettings()
+        settings.first = 100
+        settings.second = 1
+        settings.secondMessage = String(repeating: "例", count: UsageAlertSettings.messageLimit)
+        #expect(settings.save(to: defaults))
+        for (first, second) in [(20, 20), (10, 20), (101, 5), (5, 0)] {
+            var invalid = settings
+            invalid.first = first
+            invalid.second = second
+            #expect(!invalid.save(to: defaults))
+        }
+        for message in ["A\tB", "A\rB", "A\u{0}B", "A\u{2028}B", settings.secondMessage + "例"] {
+            var invalid = settings
+            invalid.firstMessage = message
+            #expect(!invalid.save(to: defaults))
+        }
+        #expect(UsageAlertSettings.load(domain: domain) == settings)
+    }
+
+    @Test func multilineMessagesKeepInternalLineBreaksInEachHookFormat() throws {
+        let fixture = try Fixture(now: instant)
+        var settings = UsageAlertSettings()
+        settings.firstMessage = "Wrong stage"
+        settings.secondMessage = "\n残りを確認。\n\nWrite \"next steps\".\n"
+        for client in AgentBudgetHookClient.allCases where client != .cursor {
+            let data = json(report(client: client, now: instant))
+            let output = fixture.run(client: client, data: data, settings: settings)
+            let text = try notice(object(output), client: client)
+            #expect(text.hasSuffix(" 残りを確認。\n\nWrite \"next steps\"."))
+            #expect(!text.contains(settings.firstMessage))
+        }
+    }
+
     @Test func clientsUseTheirOwnContextShapeAndOnlyFreshMainAlerts() throws {
         let fixture = try Fixture(now: instant)
         for client in AgentBudgetHookClient.allCases {
             let output = fixture.run(client: client, report: report(client: client, now: instant))
             let value = try object(output)
             let text = try notice(value, client: client)
-            #expect(text.contains("8% remaining"))
-            #expect(text.contains("below 10%"))
+            #expect(text.hasSuffix(" / Week · 8% remaining, reset in 1d 0h."))
             #expect(text.lowercased().contains(client.provider))
         }
         #expect(fixture.calls == AgentBudgetHookClient.allCases.map(\.provider))
@@ -52,22 +151,67 @@ struct AgentBudgetHookTests {
         try json(sample).write(to: cli.appendingPathExtension("json"))
         let options = AgentBudgetHookOptions(client: .grok, cli: cli, stateDirectory: fixture.state)
         let payload = json(event(client: .grok))
-        let first = AgentBudgetHook.run(options: options, payload: payload)
-        let second = AgentBudgetHook.run(options: options, payload: payload)
-        #expect(try notice(object(first), client: .grok).contains("below 10%"))
+        let first = AgentBudgetHook.run(options: options, payload: payload, settings: .init())
+        let second = AgentBudgetHook.run(options: options, payload: payload, settings: .init())
+        #expect(try notice(object(first), client: .grok).contains("8% remaining"))
         #expect(second == AgentBudgetHook.quiet)
         #expect(try String(contentsOf: cli.appendingPathExtension("calls"), encoding: .utf8)
                 == "status --json --provider grok\n")
     }
 
-    @Test func thresholdsAreStrictAndAnInitialReadingEmitsOnlyTheLowestCrossedStage() throws {
+    @Test func customLevelsApplyToMacAndAIWithoutChangingRingColors() throws {
+        var settings = UsageAlertSettings()
+        settings.first = 40
+        settings.second = 6
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let cases: [(Double, UsageLevel, UsageAlertSettings.Stage?)] = [
+            (40.1, .normal, nil), (40, .normal, .first), (10, .critical, .first),
+            (6.1, .critical, .first), (6, .critical, .second), (0, .critical, .second)
+        ]
+        for (remaining, color, stage) in cases {
+            let window = UsageWindow(id: "primary", title: "5 hours", usedPercent: 100 - remaining,
+                                     resetsAt: instant.addingTimeInterval(3600), period: .fiveHours)
+            let usage = ServiceUsage(service: .codex, state: .ready, windows: [window], updatedAt: instant)
+            let report = UsageStatusReport(snapshot: UsageSnapshot(services: [usage]), provider: .codex,
+                                           now: instant, thresholdPercent: Double(settings.first))
+            var tracker = UsageNotificationTracker()
+            let mac = tracker.notices(for: report, settings: settings)
+            let data = try encoder.encode(report)
+            let ai = try #require(AgentBudgetHook.verifiedReport(data, client: .codex,
+                                      now: instant.timeIntervalSince1970, settings: settings))
+            #expect(UsageLevel(remaining: window.remainingPercent) == color)
+            #expect(mac.map(\.thresholdPercent) == (stage.map { [settings.threshold(for: $0)] } ?? []))
+            #expect(ai.alerts.map(\.stage) == (stage.map { [$0] } ?? []))
+        }
+    }
+
+    @Test func ringNotificationsAndHookAgreeOnInclusiveThresholds() throws {
         let fixture = try Fixture(now: instant)
-        for (remaining, stage) in [(20.0, nil), (19.9, 20), (10, 20), (9.9, 10), (5, 10), (4, 10), (0, 10)] {
-            let output = fixture.run(report: report(now: instant, remaining: remaining), session: "boundary-\(remaining)")
-            if let stage {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let cases: [(Double, UsageLevel, Int?)] = [
+            (20.1, .normal, nil), (20, .low, 20), (19.9, .low, 20),
+            (10.1, .low, 20), (10, .critical, 10), (9.9, .critical, 10),
+            (5, .critical, 10), (4, .critical, 10), (0, .critical, 10)
+        ]
+        for (remaining, level, stage) in cases {
+            let window = UsageWindow(id: "primary", title: "5 hours", usedPercent: 100 - remaining,
+                                     resetsAt: instant.addingTimeInterval(3600), period: .fiveHours)
+            let usage = ServiceUsage(service: .codex, state: .ready, windows: [window], updatedAt: instant)
+            let report = UsageStatusReport(snapshot: UsageSnapshot(services: [usage]), provider: .codex, now: instant)
+            var tracker = UsageNotificationTracker()
+            #expect(UsageLevel(remaining: window.remainingPercent) == level)
+            #expect(tracker.notices(for: report).map(\.thresholdPercent) == (stage.map { [$0] } ?? []))
+            #expect(report.alerts.count == (stage == nil ? 0 : 1))
+            let data = try encoder.encode(report)
+            let snapshot = try #require(AgentBudgetHook.verifiedReport(data, client: .codex, now: instant.timeIntervalSince1970))
+            #expect(snapshot.alerts.map(\.stage.rawValue) == (stage.map { [$0] } ?? []))
+            let output = fixture.run(data: data, session: "boundary-\(remaining)")
+            if stage != nil {
                 let text = try notice(object(output), client: .codex)
-                #expect(text.contains("below \(stage)%"))
-                #expect(text.components(separatedBy: "ato? /").count == 2)
+                let percent = remaining.formatted(.number.locale(Locale(identifier: "en_US")))
+                #expect(text == "ato? / Codex / 5h · \(percent)% remaining, reset in 1h 0m.")
             } else { #expect(output == AgentBudgetHook.quiet) }
         }
     }
@@ -83,7 +227,7 @@ struct AgentBudgetHookTests {
         service["windows"] = windows
         source["services"] = [service]
         let text = try notice(object(fixture.run(report: source)), client: .codex)
-        #expect(text.contains("reset unknown"))
+        #expect(text == "ato? / Codex / Week · 8% remaining, reset unknown.")
     }
 
     @Test func sameConversationIsThrottledBeforeTheCLIAndOtherConversationsAreIndependent() throws {
@@ -101,16 +245,16 @@ struct AgentBudgetHookTests {
         let fixture = try Fixture(now: instant)
         let firstReset = instant.addingTimeInterval(86_400)
         let secondReset = instant.addingTimeInterval(172_800)
-        let readings: [(Double, Date?, Int?)] = [
-            (19, firstReset, 20), (14, firstReset, nil), (9, firstReset, 10),
-            (15, firstReset, nil), (9, firstReset, nil), (4, firstReset, nil),
-            (8, firstReset, nil), (4, secondReset, 10), (4, firstReset, nil)
+        let readings: [(remaining: Int, reset: Date, shouldNotify: Bool)] = [
+            (20, firstReset, true), (19, firstReset, false), (10, firstReset, true),
+            (15, firstReset, false), (9, firstReset, false), (4, firstReset, false),
+            (8, firstReset, false), (4, secondReset, true), (4, firstReset, false)
         ]
         for (index, reading) in readings.enumerated() {
             fixture.now = instant.addingTimeInterval(Double(index) * 61)
-            let output = fixture.run(report: report(now: fixture.now, remaining: reading.0, reset: reading.1))
-            if let stage = reading.2 {
-                #expect(try notice(object(output), client: .codex).contains("below \(stage)%"))
+            let output = fixture.run(report: report(now: fixture.now, remaining: Double(reading.remaining), reset: reading.reset))
+            if reading.shouldNotify {
+                #expect(try notice(object(output), client: .codex).contains("\(reading.remaining)% remaining"))
             } else { #expect(output == AgentBudgetHook.quiet) }
         }
         fixture.now = fixture.now.addingTimeInterval(61)
@@ -141,7 +285,7 @@ struct AgentBudgetHookTests {
         fixture.now = instant.addingTimeInterval(61)
         let output = fixture.run(report: report(now: fixture.now, remaining: 4,
                                                 reset: instant.addingTimeInterval(172_800)))
-        #expect(try notice(object(output), client: .codex).contains("below 10%"))
+        #expect(try notice(object(output), client: .codex).contains("4% remaining"))
     }
 
     @Test func unchangedOlderAndSupersededReadingsNeverCreateAnotherNotice() throws {
@@ -199,7 +343,7 @@ struct AgentBudgetHookTests {
             source["alerts"] = [alert]
             #expect(fixture.run(report: source, session: "invalid-\(variant)") == AgentBudgetHook.quiet)
         }
-        let invalidValues: [Any] = [NSNull(), true, "4", -1, 101]
+        let invalidValues: [Any] = [NSNull(), true, "4", -1, 20.1, 101]
         for (index, value) in invalidValues.enumerated() {
             var source = report(now: instant)
             var services = try #require(source["services"] as? [[String: Any]])
@@ -380,7 +524,7 @@ struct AgentBudgetHookTests {
 
     private func report(client: AgentBudgetHookClient = .codex, now: Date, remaining: Double = 8,
                         reset: Date? = Date(timeIntervalSince1970: 1_800_086_400),
-                        id: String = "secondary", period: String = "week") -> [String: Any] {
+                        id: String = "secondary", period: String = "week", threshold: Int = 20) -> [String: Any] {
         let observed = timestamp(now.addingTimeInterval(-3))
         let resetValue: Any = reset.map { timestamp($0) as Any } ?? NSNull()
         let window: [String: Any] = ["id": id, "title": "Week", "period": period, "isMain": true,
@@ -389,7 +533,7 @@ struct AgentBudgetHookTests {
         let service: [String: Any] = ["provider": client.provider, "state": "ready", "observedAt": observed, "windows": [window]]
         let alert: [String: Any] = ["provider": client.provider, "windowId": id, "title": "Week",
                                     "remainingPercent": remaining, "observedAt": observed, "resetsAt": resetValue]
-        return ["schemaVersion": 1, "generatedAt": timestamp(now), "services": [service], "alerts": remaining < 20 ? [alert] : []]
+        return ["schemaVersion": 1, "generatedAt": timestamp(now), "services": [service], "alerts": remaining <= Double(threshold) ? [alert] : []]
     }
 
     private func event(client: AgentBudgetHookClient = .codex, session: String = "fixture-session", name: String? = nil) -> [String: Any] {
@@ -445,9 +589,10 @@ struct AgentBudgetHookTests {
             run(client: client, data: try! JSONSerialization.data(withJSONObject: report), session: session)
         }
 
-        func run(client: AgentBudgetHookClient = .codex, payload: Data? = nil, data: Data?, session: String = "fixture-session") -> Data {
+        func run(client: AgentBudgetHookClient = .codex, payload: Data? = nil, data: Data?, session: String = "fixture-session",
+                 settings: UsageAlertSettings = .init()) -> Data {
             let input = payload ?? (try! JSONSerialization.data(withJSONObject: [client.sessionField: session, "hook_event_name": client.event]))
-            return AgentBudgetHook.run(options: options(client), payload: input, now: { now }) { _, client in
+            return AgentBudgetHook.run(options: options(client), payload: input, settings: settings, now: { now }) { _, client in
                 calls.append(client.provider)
                 return data
             }

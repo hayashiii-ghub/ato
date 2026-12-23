@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsActionButton: PrimitiveButtonStyle {
     var primary = false
+    var size: ControlSize = .large
     @Environment(\.appearsActive) private var active
     @Environment(\.isEnabled) private var enabled
 
@@ -23,9 +24,32 @@ struct SettingsActionButton: PrimitiveButtonStyle {
             }
         }
         .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        .controlSize(size)
         .font(SettingsStyle.note.weight(.semibold))
         .fixedSize()
+    }
+}
+
+struct SettingsEditorActions<Leading: View>: View {
+    let canSave: Bool
+    let cancel: () -> Void
+    let save: () -> Void
+    @ViewBuilder let leading: () -> Leading
+
+    var body: some View {
+        GlassEffectContainer(spacing: 2) {
+            HStack(spacing: 8) {
+                leading()
+                Spacer(minLength: 0)
+                Button("Cancel", action: cancel)
+                Button("Save", action: save)
+                    .buttonStyle(SettingsActionButton(primary: true, size: .regular))
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(!canSave)
+            }
+            .buttonStyle(SettingsActionButton(size: .regular))
+        }
+        .padding(.bottom, 10)
     }
 }
 
