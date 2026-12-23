@@ -80,17 +80,7 @@ public struct UsageRingView: View {
     }
 }
 
-public enum UsageLevel {
-    case unavailable, critical, low, normal
-
-    public init(remaining: Double?) {
-        guard let remaining else {
-            self = .unavailable
-            return
-        }
-        self = remaining <= 10 ? .critical : remaining <= 20 ? .low : .normal
-    }
-
+extension UsageLevel {
     func arcGradient(in scheme: ColorScheme) -> LinearGradient {
         let colors: [Color]
         switch self {

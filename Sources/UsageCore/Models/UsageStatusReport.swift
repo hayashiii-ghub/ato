@@ -9,7 +9,8 @@ public struct UsageStatusReport: Encodable, Sendable {
     public let services: [ServiceStatus]
     public let alerts: [Alert]
 
-    public init(snapshot: UsageSnapshot, provider: UsageService? = nil, now: Date = Date(), thresholdPercent: Double = 20) {
+    public init(snapshot: UsageSnapshot, provider: UsageService? = nil, now: Date = Date(),
+                thresholdPercent: Double = UsageLevel.lowThreshold) {
         generatedAt = now
         self.thresholdPercent = thresholdPercent
         let providers = provider.map { [$0] } ?? UsageService.allCases
@@ -17,7 +18,7 @@ public struct UsageStatusReport: Encodable, Sendable {
         alerts = services.flatMap { service in
             service.windows.compactMap { window in
                 guard window.isMain, window.state == "ready", let remaining = window.remainingPercent,
-                      remaining < thresholdPercent else { return nil }
+                      remaining <= thresholdPercent else { return nil }
                 return Alert(provider: service.provider, window: window, remainingPercent: remaining,
                              observedAt: service.observedAt, now: now)
             }

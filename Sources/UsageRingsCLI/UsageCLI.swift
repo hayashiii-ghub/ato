@@ -7,7 +7,7 @@ enum UsageCLIError: String, Error {
 
 enum UsageCLICommand: Equatable {
     case help
-    case status(json: Bool, provider: UsageService?, thresholdPercent: Double = 20)
+    case status(json: Bool, provider: UsageService?, thresholdPercent: Double = UsageLevel.lowThreshold)
 
     init(arguments: [String]) throws {
         guard let command = arguments.first else { self = .help; return }
@@ -42,7 +42,7 @@ enum UsageCLICommand: Equatable {
             }
             index += 1
         }
-        self = .status(json: json, provider: provider, thresholdPercent: thresholdPercent ?? 20)
+        self = .status(json: json, provider: provider, thresholdPercent: thresholdPercent ?? UsageLevel.lowThreshold)
     }
 }
 
@@ -57,7 +57,8 @@ enum UsageCLI {
            ato --help
 
     Reads the running ato? app's current usage snapshot.
-    Low-remaining alerts default to 20%. Threshold must be above 0 and at most 100.
+    Alerts include readings at or below the threshold (default 20%).
+    The threshold must be above 0 and at most 100.
     """
 
     static func run(arguments: [String], now: Date? = nil,

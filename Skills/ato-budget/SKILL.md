@@ -1,22 +1,18 @@
 ---
 name: ato-budget
-description: Use ato? on macOS to answer questions about remaining account allowance and reset times, and handle notices below 20% or 10%.
+description: Use ato? on macOS only when the user asks about remaining account allowance or reset times.
 ---
 
-Below 20%, continue the authorized task while avoiding unnecessary exploration and repeated checks. Below 10%, prioritize required verification and organizing handoff information toward a safe stopping point. Preserve required checks and quality. Do not create a new document without approval. A low reading alone does not require stopping, splitting, or switching to another AI.
-
-When the user asks for the current allowance, run the CLI once for that request, even with hooks enabled. For each main window (`isMain` in `services[].windows`), report `remainingPercent` if `state` is `ready` and the reset countdown if known. Mark unavailable windows as unknown. An empty `alerts` list can still accompany valid readings.
-
-For automatic notices, rely on registered hooks. Without hooks, read once when starting substantial work and at natural pauses. Keep notices in working context unless delivery is affected. In that case, briefly report the allowance, reset countdown if known, and next steps. Never poll repeatedly or automatically start or configure the app or providers.
-
-Use the task's account (`codex`, `claude`, `grok`, or `gemini` for Antigravity). Ask only if unclear. After AI Tools setup, this example checks Codex.
+When the user asks about allowance or reset times, read the running app once for that question, even if a hook previously supplied a reading. Use the requested account or the current task's account (`codex`, `claude`, `grok`, or `gemini` for Antigravity). Ask only if unclear.
 
 ```sh
 "$HOME/.local/bin/ato" status --json --provider codex
 ```
 
-Without AI Tools setup, use `Contents/Helpers/ato` inside the intended `ato?.app` (`~/Applications` or `/Applications`). Select the intended app if both exist. The CLI reads the running app without refreshing providers or changing settings.
-For schema `1`, use each fresh `alerts` entry even when other windows are unknown. Retain provider, window, remaining percentage, and reset countdown. A missing reset is unknown.
-Use strict <20/<10% stages, choosing only the lowest crossed threshold (4% means the 10% stage). In this conversation, remember the lowest noticed stage per provider/window/reset. Do not repeat it after recovery or a hook notice.
-An unchanged or older `observedAt` cannot trigger a new notice. Treat null, stale, disabled, unavailable, expired, or failed readings as unknown. After a reset or `validUntil`, require a new reading before reporting a value. Never infer a refill. Calculate countdowns from the actual read time.
+If the CLI link is missing, use `Contents/Helpers/ato` inside the intended `ato?.app` in `~/Applications` or `/Applications`. Do not start or configure apps or providers, refresh them or poll for readings.
+
+For schema `1`, answer with each main window (`isMain` in `services[].windows`), its fresh `remainingPercent` when `state` is `ready`, and its reset countdown if known. Mark unavailable values and missing resets as unknown. An empty `alerts` list can accompany valid readings.
+
+Calculate countdowns from the actual read time. Treat stale, expired or failed readings as unknown. After a reset or `validUntil`, require a new reading before reporting a value. Never infer a refill.
+
 Account allowance is separate from conversation context and API credits. Never convert percentages into task or token counts.

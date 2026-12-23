@@ -27,9 +27,11 @@ struct UsageDisplaySettings: View {
                     }
                     .contentShape(Rectangle())
                     .modifier(RingDrag(service: service, store: store))
-                    HStack(spacing: 4) {
-                        moveButton(service, from: index, by: -1)
-                        moveButton(service, from: index, by: 1)
+                    GlassEffectContainer(spacing: 2) {
+                        HStack(spacing: 4) {
+                            moveButton(service, from: index, by: -1)
+                            moveButton(service, from: index, by: 1)
+                        }
                     }
                 }
                 .frame(minHeight: 40).padding(.horizontal, 13)
@@ -40,17 +42,15 @@ struct UsageDisplaySettings: View {
     private func moveButton(_ service: UsageService, from index: Int, by offset: Int) -> some View {
         let direction = offset == -1 ? "up" : "down"
         let title = "Move \(service.name) \(direction)"
+        let canMove = store.ringOrder.indices.contains(index + offset)
         return Button {
             store.moveRing(from: index, to: index + offset)
         } label: {
             Image(systemName: "arrow.\(direction)")
-                .font(SettingsStyle.statusSymbol)
-                .frame(width: 27, height: 27)
-                .background(.primary.opacity(0.06), in: Circle())
-                .contentShape(Circle())
+                .foregroundStyle(canMove ? Color.primary : Color.secondary)
         }
-        .buttonStyle(.plain)
-        .disabled(!store.ringOrder.indices.contains(index + offset))
+        .buttonStyle(PanelToolbarButton(diameter: 26, iconSize: 12))
+        .disabled(!canMove)
         .help(title)
         .accessibilityLabel(title)
     }

@@ -18,6 +18,22 @@ public enum UsageState: String, Codable, Sendable {
     case ready, disabled, setupRequired, signInRequired, unavailable
 }
 
+public enum UsageLevel: Sendable {
+    case unavailable, critical, low, normal
+
+    public static let lowThreshold = 20.0
+    public static let criticalThreshold = 10.0
+
+    public init(remaining: Double?, lowThreshold: Double = Self.lowThreshold,
+                criticalThreshold: Double = Self.criticalThreshold) {
+        guard let remaining, (0...100).contains(remaining) else {
+            self = .unavailable
+            return
+        }
+        self = remaining <= criticalThreshold ? .critical : remaining <= lowThreshold ? .low : .normal
+    }
+}
+
 public enum UsagePeriod: String, Codable, CaseIterable, Identifiable, Sendable {
     case fiveHours, week
 

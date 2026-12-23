@@ -8,13 +8,20 @@ public struct UsageNotificationTracker: Codable, Sendable {
         public let title: String
         public let remainingPercent: Double
         public let thresholdPercent: Int
+        fileprivate let stage: UsageAlertSettings.Stage
         public let observedAt: Date
         public let resetsAt: Date?
     }
 
     private struct Boundary: Codable, Sendable {
         let resetsAt: Date?
-        let thresholdPercent: Int
+        let stageID: Int
+
+        // Preserve the history written when the two percentages were fixed.
+        enum CodingKeys: String, CodingKey {
+            case resetsAt
+            case stageID = "thresholdPercent"
+        }
     }
 
     private struct WindowState: Codable, Sendable {
@@ -41,7 +48,7 @@ public struct UsageNotificationTracker: Codable, Sendable {
                   state.remainingPercent.isFinite, (0...100).contains(state.remainingPercent),
                   state.resetsAt.map(Self.isFinite) ?? true else { continue }
             let boundaries = state.boundaries.filter {
-                [10, 20].contains($0.thresholdPercent) && ($0.resetsAt.map(Self.isFinite) ?? true)
+                UsageAlertSettings.Stage(rawValue: $0.stageID) != nil && ($0.resetsAt.map(Self.isFinite) ?? true)
             }
             windows[key] = WindowState(observedAt: state.observedAt,
                                        remainingPercent: state.remainingPercent, resetsAt: state.resetsAt,
@@ -49,8 +56,8 @@ public struct UsageNotificationTracker: Codable, Sendable {
         }
     }
 
-    public mutating func notices(for report: UsageStatusReport) -> [Notice] {
-        guard Self.isFinite(report.generatedAt) else { return [] }
+    public mutating func notices(for report: UsageStatusReport, settings: UsageAlertSettings = .init()) -> [Notice] {
+        guard Self.isFinite(report.generatedAt), settings.isValid else { return [] }
         var notices: [Notice] = []
         for service in report.services {
             guard let provider = service.provider == "grok" ? UsageService.grokBot : UsageService(rawValue: service.provider),
@@ -67,11 +74,12 @@ public struct UsageNotificationTracker: Codable, Sendable {
                         || (remaining == previous.remainingPercent && window.resetsAt == previous.resetsAt) else { continue }
                 }
                 let boundaries = previous?.boundaries ?? []
-                if let threshold = Self.threshold(for: remaining) {
-                    let existing = boundaries.first { $0.resetsAt == window.resetsAt }?.thresholdPercent
-                    if existing == nil || threshold < existing! {
+                if let stage = settings.stage(for: remaining) {
+                    let existing = boundaries.first { $0.resetsAt == window.resetsAt }?.stageID
+                    if stage.rawValue < (existing ?? Int.max) {
                         notices.append(Notice(service: provider, windowID: window.id, title: window.title,
-                                              remainingPercent: remaining, thresholdPercent: threshold,
+                                              remainingPercent: remaining, thresholdPercent: settings.threshold(for: stage),
+                                              stage: stage,
                                               observedAt: observedAt, resetsAt: window.resetsAt))
                     }
                 }
@@ -94,20 +102,15 @@ public struct UsageNotificationTracker: Codable, Sendable {
         guard let previous = windows[key], Self.isFinite(notice.observedAt),
               notice.observedAt <= previous.observedAt,
               notice.remainingPercent.isFinite, (0...100).contains(notice.remainingPercent),
-              Self.threshold(for: notice.remainingPercent) == notice.thresholdPercent,
               notice.resetsAt.map(Self.isFinite) ?? true else { return }
         var boundaries = previous.boundaries
-        let existing = boundaries.first { $0.resetsAt == notice.resetsAt }?.thresholdPercent
+        let existing = boundaries.first { $0.resetsAt == notice.resetsAt }?.stageID
         boundaries.removeAll { $0.resetsAt == notice.resetsAt }
         boundaries.append(Boundary(resetsAt: notice.resetsAt,
-                                   thresholdPercent: min(existing ?? notice.thresholdPercent, notice.thresholdPercent)))
+                                   stageID: min(existing ?? notice.stage.rawValue, notice.stage.rawValue)))
         windows[key] = WindowState(observedAt: previous.observedAt,
                                    remainingPercent: previous.remainingPercent, resetsAt: previous.resetsAt,
                                    boundaries: Array(boundaries.suffix(Self.maximumBoundaries)))
-    }
-
-    private static func threshold(for remaining: Double) -> Int? {
-        remaining <= 10 ? 10 : remaining <= 20 ? 20 : nil
     }
 
     private static func isFinite(_ date: Date) -> Bool {

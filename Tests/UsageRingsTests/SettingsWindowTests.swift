@@ -158,6 +158,56 @@ struct SettingsWindowTests {
                 try render("\(page.rawValue)-dark")
                 window.appearance = NSAppearance(named: .aqua)
             }
+            if page == .notifications {
+                var custom = UsageAlertSettings()
+                custom.first = 100
+                custom.second = 5
+                custom.firstMessage = "いまの作業をまとめてください。\n次にやることも残してください。"
+                custom.secondMessage = "Keep track of unfinished work."
+                #expect(notifications.saveAlerts(custom))
+                #expect(UsageAlertSettings.load(domain: suite) == custom)
+                window.appearance = NSAppearance(named: .darkAqua)
+                try await settle()
+                #expect(window.attachedSheet == nil)
+                #expect(window.frame.size == CGSize(width: 698, height: 400))
+                try render("notifications-custom")
+                let frame = window.frame
+                panel.editingMessage = .first
+                try await settle()
+                try render("message-editor")
+                #expect(window.frame == frame && window.attachedSheet == nil)
+                let editor = try #require(window.firstResponder as? NSTextView)
+                #expect(editor.string == custom.firstMessage)
+                editor.selectAll(nil)
+                editor.insertText("破棄する\n下書き", replacementRange: editor.selectedRange())
+                try await settle()
+                try await press(kVK_Escape)
+                #expect(panel.editingMessage == nil && navigation.page == .notifications)
+                #expect(UsageAlertSettings.load(domain: suite) == custom)
+                window.appearance = NSAppearance(named: .aqua)
+                panel.editingMessage = .second
+                try await settle()
+                let second = try #require(window.firstResponder as? NSTextView)
+                #expect(second.string == custom.secondMessage)
+                let replacement = "次の手順を残してください。\n続きは後で。"
+                second.selectAll(nil)
+                second.insertText(replacement, replacementRange: second.selectedRange())
+                try await settle()
+                #expect(second.string == replacement)
+                #expect(notifications.alerts == custom)
+                try render("message-editor-light")
+                let save = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero,
+                    modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: "s",
+                    charactersIgnoringModifiers: "s", isARepeat: false, keyCode: UInt16(kVK_ANSI_S)))
+                #expect(window.performKeyEquivalent(with: save))
+                try await settle()
+                custom.secondMessage = replacement
+                #expect(notifications.alerts == custom)
+                #expect(UsageAlertSettings.load(domain: suite) == custom)
+                #expect(panel.editingMessage == nil && navigation.page == .notifications)
+                #expect(window.frame == frame)
+            }
             if page == .about {
                 updates.showDownloadInitiated {}
                 updates.showDownloadDidReceiveExpectedContentLength(100)
@@ -198,6 +248,18 @@ struct SettingsWindowTests {
         #expect(window.frame.minX < right.minX)
         try render("left")
         try await press(kVK_UpArrow)
+        #expect(window.frame == right)
+        navigation.page = .notifications
+        try await settle()
+        panel.editingMessage = .second
+        try await settle()
+        #expect(window.frame.maxX == right.maxX)
+        let activeEditor = try #require(window.firstResponder as? NSTextView)
+        #expect(activeEditor.convert(activeEditor.bounds, to: nil).minX > window.frame.width / 2)
+        try render("message-editor-right")
+        try await press(kVK_Escape)
+        #expect(panel.editingMessage == nil && navigation.page == .notifications)
+        try await press(kVK_Escape)
         #expect(window.frame == right)
         try await press(kVK_Escape)
         #expect(!panel.showsSettings)
@@ -308,8 +370,13 @@ struct SettingsWindowTests {
         try render("monitoring-on")
         navigation.page = .notifications
         try await Task.sleep(for: .milliseconds(220))
-        try render("notification-preview")
+        try render("notification-settings")
         #expect(sound.isEnabled && !sound.soundEnabled && store.isEnabled)
+        panel.editingMessage = .first
+        try await Task.sleep(for: .milliseconds(220))
+        try render("message-empty")
+        try await press(kVK_Escape)
+        #expect(panel.editingMessage == nil && navigation.page == .notifications)
         try await press(kVK_Escape)
         try await press(kVK_Escape)
         #expect(!panel.showsSettings && window.frame == home)

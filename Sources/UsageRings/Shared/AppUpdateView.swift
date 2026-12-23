@@ -88,7 +88,7 @@ struct AppUpdateView: View {
 
     private var cancel: some View {
         Button(action: updates.cancel) { Image(systemName: "xmark") }
-            .buttonStyle(ClipIconButton(size: 26, iconSize: 12))
+            .buttonStyle(PanelToolbarButton(diameter: 26, iconSize: 12))
             .accessibilityLabel("Cancel").help("Cancel")
     }
 
