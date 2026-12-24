@@ -90,7 +90,6 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
 
     var pages: [Page] { sections.flatMap { $0 } }
     @Environment(\.configureSettingsWindow) private var configure
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var detailOnLeft = false
     @FocusState private var focused: Page?
     @State private var hovered: Page?
@@ -143,9 +142,11 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                     .allowsHitTesting(false)
                     .padding(.leading, onBack == nil ? 11.5 : 0)
                 Spacer()
-                toolbar()
-                Button(action: onClose) { Image(systemName: "xmark") }
-                    .accessibilityLabel("Close").help("Close")
+                PanelActions {
+                    toolbar()
+                    Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)) }
+                        .accessibilityLabel("Close").help("Close")
+                }
             }
             .padding(.horizontal, 13).padding(.top, 4).frame(height: 56)
             .background { WindowMoveBackground() }
@@ -154,7 +155,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                     VStack(spacing: 12) {
                         if !groupsBasics { basics() }
                         ForEach(sections.indices, id: \.self) { index in
-                            PreferenceGroup {
+                            PreferenceGroup(grouped: groupsBasics) {
                                 if groupsBasics && index == 0 { basics() }
                                 ForEach(sections[index], id: \.self) { page in row(page).id(page) }
                             }
@@ -179,7 +180,8 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
             HStack(spacing: 10) {
                 rowContent(page)
                 Image(systemName: detailOnLeft ? "chevron.left" : "chevron.right")
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(active ? accent : .secondary)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(active ? accent : .secondary)
                     .frame(width: 8)
                     .accessibilityHidden(true)
             }
@@ -191,9 +193,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
         .focused($focused, equals: page)
         .focusEffectDisabled()
         .onHover { over in
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) {
-                hovered = over ? page : (hovered == page ? nil : hovered)
-            }
+            hovered = over ? page : (hovered == page ? nil : hovered)
         }
         .accessibilityAddTraits(active ? .isSelected : [])
     }
@@ -203,9 +203,11 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
             PanelToolbar {
                 Text(page[keyPath: title]).font(SettingsStyle.title).accessibilityAddTraits(.isHeader)
                 Spacer()
-                actions(page)
-                Button { selected = nil } label: { Image(systemName: "xmark") }
-                    .accessibilityLabel("Close details").help("Close details (Esc)")
+                PanelActions {
+                    actions(page)
+                    Button { selected = nil } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)) }
+                        .accessibilityLabel("Close details").help("Close details (Esc)")
+                }
             }
             .padding(.leading, 4).padding(.bottom, 10)
             .background { WindowMoveBackground() }
@@ -225,6 +227,47 @@ private struct PanelToolbar<Content: View>: View {
         GlassEffectContainer(spacing: 2) {
             HStack(spacing: 6, content: content)
                 .buttonStyle(PanelToolbarButton())
+        }
+    }
+}
+
+private struct PanelActions<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(spacing: 2, content: content)
+            .buttonStyle(PanelActionStyle())
+            // Extend the glass past the buttons without moving their hit targets or the content below.
+            .padding(2)
+            .modifier(PanelToolSurface())
+            .padding(-2)
+    }
+}
+
+private struct PanelActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(Feedback(pressed: configuration.isPressed))
+    }
+
+    private struct Feedback: ViewModifier {
+        let pressed: Bool
+        @Environment(\.isEnabled) private var enabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var hovered = false
+
+        func body(content: Content) -> some View {
+            let highlighted = enabled && hovered
+            content
+                .panelSymbol(size: 14, highlighted: highlighted || pressed)
+                .scaleEffect(pressed && !reduceMotion ? 0.92 : 1)
+                .frame(width: 28, height: 28)
+                .background(.primary.opacity(pressed ? 0.15 : highlighted ? 0.08 : 0), in: Circle())
+                .padding(2)
+                .contentShape(Rectangle())
+                .opacity(enabled ? 1 : 0.45)
+                .animation(reduceMotion ? nil : .easeOut(duration: highlighted ? 0.08 : 0.15), value: highlighted)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: pressed)
+                .onHover { hovered = $0 }
         }
     }
 }

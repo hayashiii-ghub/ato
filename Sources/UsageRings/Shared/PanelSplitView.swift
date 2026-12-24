@@ -20,6 +20,7 @@ struct PanelSplitView<ListContent: View, Detail: View>: View {
                     .frame(maxWidth: .infinity, alignment: detailOnLeft ? .trailing : .leading)
                 if showsDetail {
                     detail
+                        .modifier(DetailEntrance(onLeft: detailOnLeft))
                         .padding(14)
                         .frame(width: max(0, space.size.width - width - PanelLayout.gap), height: space.size.height)
                         .modifier(ClipPanel(marker: marker, pointsRight: detailOnLeft))
@@ -27,6 +28,21 @@ struct PanelSplitView<ListContent: View, Detail: View>: View {
                 }
             }.frame(width: space.size.width, height: space.size.height)
         }
+    }
+}
+
+// Keep AppKit's window frame and the list anchored while the detail settles.
+private struct DetailEntrance: ViewModifier {
+    let onLeft: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: appeared || reduceMotion ? 0 : (onLeft ? 6 : -6))
+            .opacity(appeared || reduceMotion ? 1 : 0.35)
+            .animation(reduceMotion ? nil : .timingCurve(0.2, 0.75, 0.3, 1, duration: 0.16), value: appeared)
+            .onAppear { appeared = true }
     }
 }
 
@@ -38,8 +54,9 @@ private struct PreviewMarker: PreferenceKey {
 struct ClipPanel: ViewModifier {
     var marker: CGFloat?
     var pointsRight = false
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.displayScale) private var scale
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
@@ -49,11 +66,21 @@ struct ClipPanel: ViewModifier {
             .background {
                 // Disabling hit testing on the material lets WindowServer route clicks to the app behind the panel.
                 Group {
-                    if reduceTransparency { shape.fill(Color(nsColor: .windowBackgroundColor)) }
-                    else if scheme == .light { shape.fill(.background) }
-                    else { shape.fill(.regularMaterial) }
+                    if reduceTransparency {
+                        shape.fill(Color(nsColor: .windowBackgroundColor))
+                    } else {
+                        shape.fill(.regularMaterial)
+                    }
                 }
-                .overlay { shape.stroke(.primary.opacity(contrast == .increased ? 0.35 : 0.15), lineWidth: 1) }
+                .overlay {
+                    let bright = scheme == .light
+                    let rim = LinearGradient(colors: [.white.opacity(bright ? 0.95 : 0.27),
+                                                       .white.opacity(bright ? 0.18 : 0.04),
+                                                       .white.opacity(bright ? 0.55 : 0.10)],
+                                             startPoint: .top, endPoint: .bottom)
+                    shape.stroke(rim, lineWidth: 3 / scale).clipShape(shape)
+                    shape.stroke(.primary.opacity(contrast == .increased ? 0.5 : 0.22), lineWidth: 1 / scale)
+                }
                 .padding(.leading, marker == nil ? 0 : -8)
                 .scaleEffect(x: pointsRight ? -1 : 1, y: 1)
                 WindowMoveBackground().clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -88,11 +115,7 @@ private struct PanelOutline: Shape {
 extension View {
     func panelRowBackground(active: Bool, hover: Bool, accent: Color) -> some View {
         self
-            .background(
-                (active ? accent : Color.primary)
-                    .opacity(active ? (hover ? 0.21 : 0.14) : (hover ? 0.075 : 0)),
-                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-            )
+            .background { RowHighlight(active: active, hover: hover, accent: accent) }
             .background {
                 if active {
                     GeometryReader { frame in
@@ -103,7 +126,40 @@ extension View {
     }
 }
 
+private struct RowHighlight: View {
+    let active: Bool
+    let hover: Bool
+    let accent: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(active ? accent : Color.primary)
+            .opacity(active ? (hover ? 0.18 : 0.12) : (hover ? 0.065 : 0))
+            .animation(reduceMotion ? nil : .easeOut(duration: hover ? 0.08 : 0.15), value: hover)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: active)
+    }
+}
+
+private struct ScrollFade: Equatable {
+    static let length: CGFloat = 12
+    var top: CGFloat = 0
+    var bottom: CGFloat = 0
+
+    init() {}
+
+    init(_ geometry: ScrollGeometry) {
+        let range = max(0, geometry.contentSize.height - geometry.containerSize.height)
+        let offset = min(range, max(0, geometry.visibleRect.minY))
+        top = min(1, offset / Self.length)
+        bottom = min(1, (range - offset) / Self.length)
+    }
+}
+
 struct PanelScrollView<Content: View>: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var fade = ScrollFade()
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -112,6 +168,21 @@ struct PanelScrollView<Content: View>: View {
                 content()
                     .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .topLeading)
                     .background { WindowMoveBackground() }
+            }
+            .onScrollGeometryChange(for: ScrollFade.self) { geometry in
+                ScrollFade(geometry)
+            } action: { _, next in
+                fade = next
+            }
+            .mask {
+                let length = min(0.5, ScrollFade.length / max(1, area.size.height))
+                let edges = reduceTransparency || contrast == .increased ? ScrollFade() : fade
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(1 - edges.top), location: 0),
+                    .init(color: .black, location: length),
+                    .init(color: .black, location: 1 - length),
+                    .init(color: .black.opacity(1 - edges.bottom), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
             }
         }
     }
