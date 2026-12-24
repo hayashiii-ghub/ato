@@ -138,12 +138,17 @@ struct AgentToolsInstallerTests {
     @Test func sharedCLIStaysUntilTheLastAssistantIsRemoved() throws {
         let f = try Fixture()
         try f.installer.install(client: .codex)
+        #expect(f.installer.check(client: .codex).removesCommand)
         try f.installer.install(client: .claude)
+        #expect(!f.installer.check(client: .codex).removesCommand)
+        #expect(!f.installer.check(client: .claude).removesCommand)
         try f.installer.remove(client: .codex)
         #expect(f.exists(".local/bin/ato"))
         #expect(f.installer.check(client: .claude).isInstalled)
+        #expect(f.installer.check(client: .claude).removesCommand)
         try f.installer.remove(client: .claude)
         #expect(!f.exists(".local/bin/ato"))
+        #expect(!f.installer.check(client: .claude).removesCommand)
     }
 
     @Test func anEditedOrExtraSkillFilePreventsAllChanges() throws {

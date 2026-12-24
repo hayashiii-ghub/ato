@@ -299,7 +299,16 @@ struct SettingsWindowTests {
         defaults.set(true, forKey: "usageNotificationsEnabled")
         let panel = UsagePanelState(defaults: defaults)
         let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
+        let waitingDemo = ProcessInfo.processInfo.environment["ATO_TEST_WAITING"]
         let store = UsageStore(defaults: defaults, fetch: { service in
+            if let waitingDemo {
+                switch service {
+                case .codex: return ServiceUsage(service: service, state: .signInRequired)
+                case .claude: return ServiceUsage(service: service, pending: waitingDemo == "helper" ? .waitingForHelper : .waitingForResponse)
+                case .grokBot: return ServiceUsage(service: service, state: .setupRequired)
+                case .gemini: return ServiceUsage(service: service, pending: .refreshing)
+                }
+            }
             let now = Date()
             let week = UsageWindow(id: service == .gemini ? "gemini-weekly" : "seven_day",
                                    title: "Week", usedPercent: 23,

@@ -44,7 +44,7 @@ struct UsageSummary: View {
             Text(usage.service.name).font(.system(size: 14, weight: .medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
             if columns.isEmpty {
-                Text("Unavailable").font(SettingsStyle.note).foregroundStyle(.secondary)
+                Text(UsageDisplayText.summary(usage)).font(SettingsStyle.note).foregroundStyle(.secondary)
             } else {
                 UsageReadings(columns: columns, inlinePeriods: inlinePeriods)
             }

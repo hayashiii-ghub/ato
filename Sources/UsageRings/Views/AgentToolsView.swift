@@ -39,7 +39,9 @@ struct AgentToolsView: View {
         return IntegrationRow(name: client.displayName, state: controller.state(for: client), hint: hint,
                               connect: { Task { await controller.setUp(client) } },
                               disconnect: report?.canRemove == true ? { Task { await controller.remove(client) } } : nil,
-                              removalMessage: "Remove the skill and budget hook for this tool. The shared command stays while another tool uses it.") {
+                              removalMessage: report?.removesCommand == true
+                                  ? "Usage alerts stop for this tool. The ato command is also removed."
+                                  : "Usage alerts stop for this tool. Monitoring won’t change.") {
             mark(client)
         }
         .help(details(report))
@@ -90,7 +92,7 @@ extension AgentToolsController {
         if setupReports.contains(where: { !$0.hasConflict && $0.cli.state == .outdated }) {
             return "Updating will switch the shared command from another copy of ato? to this one."
         }
-        return "Connecting tools doesn’t turn on monitoring."
+        return "Connect tools to share reports. Manage tracking in Monitoring."
     }
 
     var summary: (text: String, offersSetup: Bool) {

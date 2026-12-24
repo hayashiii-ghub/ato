@@ -7,6 +7,22 @@ import UsageCore
 struct UsageCLITests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test func waitingSurvivesTheBridgeWithoutInventingLoginOrAllowance() async throws {
+        for pending in [ServiceUsage.Pending.refreshing, .waitingForHelper, .waitingForResponse] {
+            let usage = ServiceUsage(service: .claude, pending: pending)
+            let data = try JSONEncoder().encode(UsageSnapshot(services: [usage]))
+            let snapshot = try JSONDecoder().decode(UsageSnapshot.self, from: data)
+            #expect(snapshot.usage(for: .claude) == usage)
+            let result = await UsageCLI.run(arguments: ["status", "--provider", "claude", "--json"],
+                                            now: now, fetch: { snapshot })
+            let report = try #require(try JSONSerialization.jsonObject(with: Data(result.output.utf8)) as? [String: Any])
+            let service = try #require((report["services"] as? [[String: Any]])?.first)
+            #expect(service["state"] as? String == pending.rawValue)
+            #expect(service["observedAt"] is NSNull && service["limitingRemainingPercent"] is NSNull)
+            #expect((report["alerts"] as? [Any])?.isEmpty == true)
+        }
+    }
+
     @Test func argumentsSupportProviderAliasesAndRejectUnsupportedActions() throws {
         #expect(try UsageCLICommand(arguments: []) == .help)
         #expect(try UsageCLICommand(arguments: ["--help"]) == .help)

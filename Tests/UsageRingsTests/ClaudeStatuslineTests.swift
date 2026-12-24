@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import UsageCore
+@testable import UsageRings
 
 struct ClaudeStatuslineTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -119,6 +120,38 @@ struct ClaudeStatuslineTests {
         let repeated = try ClaudeStatuslineFile.write(redraw, to: location)
         #expect(repeated.usage == updated.usage)
         #expect(repeated.usage?.remainingPercent(at: now.addingTimeInterval(2601)) == nil)
+    }
+
+    @Test func passiveHelperDistinguishesWaitingFromFailureAndStaleData() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let location = folder.appendingPathComponent("usage.json")
+        let absent = ClaudeStatuslineFile.usage(from: location)
+        #expect(absent.pending == .waitingForHelper)
+        #expect(UsageDisplayText.summary(absent) == "Waiting for helper")
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+
+        try establishSession(location)
+        let started = ClaudeStatuslineFile.usage(from: location)
+        #expect(started.pending == .waitingForResponse)
+        #expect(UsageDisplayText.summary(started) == "Waiting for reply")
+        for value in [absent, started] {
+            #expect(value.updatedAt == nil && value.windows.isEmpty)
+            #expect(UsageDisplayText.status(value, at: now)?.contains("Sign in") == false)
+        }
+
+        try ClaudeStatuslineFile.write(#require(try ClaudeStatusline.parse(payload(), now: now)), to: location)
+        let ready = ClaudeStatuslineFile.usage(from: location)
+        #expect(ready.pending == nil && ready.updatedAt == now)
+        let snapshot = UsageSnapshot(services: [ready])
+        #expect(UsageStatusReport(snapshot: snapshot, provider: .claude, now: now).services.first?.state == "ready")
+        let later = now.addingTimeInterval(UsageSnapshot.maximumAge)
+        #expect(UsageStatusReport(snapshot: snapshot, provider: .claude, now: later).services.first?.state == "stale")
+        try Data("invalid".utf8).write(to: location)
+        let failed = ClaudeStatuslineFile.usage(from: location)
+        #expect(failed.state == .unavailable && failed.pending == nil)
+        #expect(UsageDisplayText.summary(failed) == "Unavailable")
+        #expect(UsageDisplayText.summary(.init(service: .codex, state: .signInRequired)) == "Sign in")
     }
 
     @Test func startupWithoutACacheKeepsUsageUnavailableUntilTheFirstResponse() throws {

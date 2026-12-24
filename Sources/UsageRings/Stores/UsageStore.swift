@@ -81,9 +81,20 @@ final class UsageStore: ObservableObject {
     func refresh() async {
         guard !needsConsent, isEnabled, !isRefreshing else { return }
         isRefreshing = true
+        // The first poll may take a while. Monitoring has already been authorized.
+        if snapshot.services.allSatisfy({ $0.state == .disabled }) {
+            snapshot = UsageSnapshot(services: ringOrder.map { ServiceUsage(service: $0, pending: .refreshing) },
+                                     ringOrder: ringOrder)
+        }
         let requestGeneration = generation
         defer {
-            if generation == requestGeneration { isRefreshing = false }
+            if generation == requestGeneration {
+                isRefreshing = false
+                if Task.isCancelled, snapshot.services.allSatisfy({ $0.pending == .refreshing }) {
+                    snapshot = UsageSnapshot(services: ringOrder.map { ServiceUsage(service: $0, state: .unavailable) },
+                                             ringOrder: ringOrder)
+                }
+            }
         }
         let selectedServices = ringOrder
         async let first = fetch(selectedServices[0])
@@ -94,9 +105,13 @@ final class UsageStore: ObservableObject {
         guard isEnabled, generation == requestGeneration, !Task.isCancelled else { return }
         snapshot = UsageSnapshot(services: readings.map { reading in
             guard reading.state == .unavailable else { return reading }
-            var previous = snapshot.usage(for: reading.service)
-            previous.state = .unavailable
-            return previous
+            let previous = snapshot.usage(for: reading.service)
+            // Preserve the last layout, never a previous wait reason or a fresh timestamp.
+            guard !previous.windows.isEmpty else { return reading }
+            var result = reading
+            result.windows = previous.windows
+            result.updatedAt = previous.updatedAt
+            return result
         }, ringOrder: ringOrder)
         publish()
     }

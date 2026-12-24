@@ -59,7 +59,7 @@ public struct UsageStatusReport: Encodable, Sendable {
                 limitingRemainingPercent = nil
             }
             if usage.state != .ready {
-                state = usage.state.rawValue
+                state = usage.pending?.rawValue ?? usage.state.rawValue
             } else if !main.isEmpty, windows.allSatisfy({ $0.state == "ready" }) {
                 state = "ready"
             } else if windows.contains(where: { $0.state == "ready" }) {

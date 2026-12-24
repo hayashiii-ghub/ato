@@ -92,6 +92,15 @@ struct CodexAppServerTests {
         #expect(try fixture.methods().filter { $0 == "account/rateLimits/read" }.count == 1)
     }
 
+    @Test func malformedAuthRepliesDoNotPromptForSignIn() async throws {
+        for scenario in ["missingStatus", "missingAccount"] {
+            let fixture = try Fixture(scenario)
+            defer { fixture.remove() }
+            await #expect(throws: UsageCLIError.invalidResponse) { try await fixture.read() }
+            #expect(try !fixture.methods().contains("account/rateLimits/read"))
+        }
+    }
+
     @Test func missingChatGPTLoginDoesNotStartLoginOrRequestRateLimits() async throws {
         let fixture = try Fixture("signedOut")
         defer { fixture.remove() }
@@ -279,13 +288,13 @@ for line in sys.stdin:
         assert record['methods'] == ['initialize', 'initialized']
     elif method == 'account/gatewayOAuth/read':
         if scenario == 'unsupported': send({'id': msg['id'], 'error': {'code': -32601, 'message': 'unknown method'}})
-        else: send({'id': msg['id'], 'result': {'required': 0 if scenario == 'numericRequired' else scenario == 'gatewayNotReady', 'status': 'notReady' if scenario == 'gatewayNotReady' else None}})
+        else: send({'id': msg['id'], 'result': {'required': 0 if scenario == 'numericRequired' else scenario in ('gatewayNotReady', 'missingStatus'), 'status': 'notReady' if scenario == 'gatewayNotReady' else None}})
     elif method == 'account/read':
         assert msg['params']['refreshToken'] is False
         if scenario == 'expiredSession':
             send({'id': msg['id'], 'error': {'code': -32603, 'message': 'workspace routing discovery unauthorized (401)'}})
             continue
-        send({'id': msg['id'], 'result': {'requiresOpenaiAuth': 1 if scenario == 'numericRequiresAuth' else True, 'account': None if scenario == 'signedOut' else {'type': 'chatgpt', 'email': 'synthetic-private@example.com', 'planType': 'plus'}}})
+        send({'id': msg['id'], 'result': {'requiresOpenaiAuth': 1 if scenario == 'numericRequiresAuth' else True, 'account': None if scenario == 'signedOut' else {} if scenario == 'missingAccount' else {'type': 'chatgpt', 'email': 'synthetic-private@example.com', 'planType': 'plus'}}})
     elif method == 'account/rateLimits/read':
         assert msg['params'] == {'excludeResetCreditDetails': True}
         if scenario == 'lostSession':

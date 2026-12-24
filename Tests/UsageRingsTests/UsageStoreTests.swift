@@ -61,16 +61,64 @@ struct UsageStoreTests {
         await gate.finishBatch(usedPercent: 80)
         await firstRefresh.value
         #expect(store.isRefreshing)
-        #expect(store.snapshot == .empty)
+        #expect(store.snapshot.services.count == 4)
+        #expect(store.snapshot.services.allSatisfy { $0.pending == .refreshing && $0.windows.isEmpty })
 
         await gate.finishBatch(usedPercent: 20)
         for await snapshot in store.$snapshot.values {
-            if snapshot != .empty {
+            if snapshot.services.allSatisfy({ $0.pending == nil }) {
                 #expect(snapshot.services.count == 4)
                 #expect(snapshot.services.allSatisfy { $0.windows.first?.usedPercent == 20 })
                 break
             }
         }
+    }
+
+    @Test(.timeLimit(.minutes(1))) @MainActor func cancellingFirstPollClearsCheckingWithoutDisablingMonitoring() async throws {
+        let suite = "UsageStoreTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(2, forKey: "usageMonitoringConsentVersion")
+        defaults.set(true, forKey: "usageMonitoringEnabled")
+        let gate = FetchGate()
+        let store = UsageStore(defaults: defaults, fetch: { await gate.fetch($0) }, onPublish: {})
+        let refresh = Task { await store.refresh() }
+        await gate.waitForRequests(4)
+        #expect(store.snapshot.services.allSatisfy { $0.pending == .refreshing })
+        refresh.cancel()
+        await gate.finishBatch(usedPercent: 80)
+        await refresh.value
+        #expect(store.isEnabled && !store.isRefreshing)
+        #expect(store.snapshot.services.allSatisfy { $0.pending == nil && $0.state == .unavailable })
+    }
+
+    @Test @MainActor func waitingPreservesLastLayoutButNeverReportsAnAllowance() async throws {
+        let suite = "UsageStoreTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(2, forKey: "usageMonitoringConsentVersion")
+        defaults.set(true, forKey: "usageMonitoringEnabled")
+        let now = Date()
+        let window = UsageWindow(id: "seven_day", title: "Week", usedPercent: 95, resetsAt: now.addingTimeInterval(4000))
+        let source = RefreshSequence([
+            ServiceUsage(service: .claude, state: .ready, windows: [window], updatedAt: now),
+            ServiceUsage(service: .claude, pending: .waitingForResponse),
+            ServiceUsage(service: .claude, state: .unavailable)
+        ])
+        let store = UsageStore(defaults: defaults, fetch: { service in
+            guard service == .claude else { return ServiceUsage(service: service, state: .unavailable) }
+            return await source.next()
+        }, onPublish: {})
+        await store.refresh()
+        #expect(store.snapshot.usage(for: .claude).remainingPercent(at: now) == 5)
+        await store.refresh()
+        let report = UsageStatusReport(snapshot: store.snapshot, provider: .claude, now: now)
+        #expect(report.services.first?.state == "waitingForResponse")
+        #expect(report.services.first?.observedAt == now)
+        #expect(report.services.first?.limitingRemainingPercent == nil && report.alerts.isEmpty)
+        #expect(store.snapshot.usage(for: .claude).ringValues(at: now) == .single(.init(title: "Week", remaining: nil)))
+        await store.refresh()
+        #expect(store.snapshot.usage(for: .claude).pending == nil)
     }
 
     @Test(.timeLimit(.minutes(1))) @MainActor func assigningTheExistingEnabledValueKeepsTheActiveRefresh() async throws {
