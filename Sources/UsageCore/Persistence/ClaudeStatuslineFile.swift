@@ -26,6 +26,19 @@ public enum ClaudeStatuslineFile {
         AtoStorage.cacheDirectory().appendingPathComponent("claude-statusline-v1.json")
     }
 
+    // The helper is passive. Neither a missing cache nor a baseline proves a sign-in failure.
+    public static func usage(from location: URL = url()) -> ServiceUsage {
+        var info = stat()
+        guard lstat(location.path, &info) == 0 else {
+            if errno == ENOENT { return ServiceUsage(service: .claude, pending: .waitingForHelper) }
+            return ServiceUsage(service: .claude, state: .unavailable)
+        }
+        guard info.st_mode & S_IFMT == S_IFREG, let cache = read(from: location) else {
+            return ServiceUsage(service: .claude, state: .unavailable)
+        }
+        return cache.usage ?? ServiceUsage(service: .claude, pending: .waitingForResponse)
+    }
+
     public static func read(from location: URL = url()) -> ClaudeStatuslineCache? {
         guard let size = try? location.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               size <= 65_536, let data = try? Data(contentsOf: location),

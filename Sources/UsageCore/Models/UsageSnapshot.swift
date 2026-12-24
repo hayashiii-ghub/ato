@@ -68,7 +68,13 @@ public struct UsageWindow: Codable, Equatable, Identifiable, Sendable {
 
 public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
     public let service: UsageService
+    // Older widgets and CLIs can still decode a pending reading as unavailable.
+    public enum Pending: String, Codable, Sendable {
+        case refreshing, waitingForHelper, waitingForResponse
+    }
+
     public var state: UsageState
+    public private(set) var pending: Pending?
     public var windows: [UsageWindow]
     public var updatedAt: Date?
 
@@ -79,6 +85,11 @@ public struct ServiceUsage: Codable, Equatable, Identifiable, Sendable {
         self.state = state
         self.windows = windows
         self.updatedAt = updatedAt
+    }
+
+    public init(service: UsageService, pending: Pending) {
+        self.init(service: service, state: .unavailable)
+        self.pending = pending
     }
 
     public var headline: UsageWindow? {

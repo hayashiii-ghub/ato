@@ -5,7 +5,7 @@ enum UsageClient {
     static func fetch(_ service: UsageService) async -> ServiceUsage {
         switch service {
         case .codex: return await CodexAppServerClient.fetch()
-        case .claude: return ClaudeStatuslineFile.read()?.usage ?? ServiceUsage(service: service, state: .signInRequired)
+        case .claude: return ClaudeStatuslineFile.usage()
         case .gemini: return await QuotaCommand.antigravity.fetch()
         case .grokBot: return await QuotaCommand.grok.fetch()
         }

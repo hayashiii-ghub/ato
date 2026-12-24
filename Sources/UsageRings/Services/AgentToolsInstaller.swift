@@ -53,6 +53,7 @@ struct AgentToolsReport: Sendable {
     let skill: AgentToolsComponentReport
     let hook: AgentToolsComponentReport
     let canRemove: Bool
+    let removesCommand: Bool
     var requiresTrustReview: Bool { client == .codex }
     var isInstalled: Bool { [cli, skill, hook].allSatisfy { $0.state == .installed } }
     var hasConflict: Bool { [cli, skill, hook].contains { $0.state == .conflict } }
@@ -92,7 +93,8 @@ struct AgentToolsInstaller: Sendable {
         catch {
             // The failure does not say which file it met, so no path is offered for revealing.
             let failure = AgentToolsComponentReport(state: .conflict, path: "", message: error.localizedDescription)
-            return AgentToolsReport(client: client, cli: failure, skill: failure, hook: failure, canRemove: false)
+            return AgentToolsReport(client: client, cli: failure, skill: failure, hook: failure,
+                                    canRemove: false, removesCommand: false)
         }
     }
 
@@ -219,11 +221,13 @@ struct AgentToolsInstaller: Sendable {
         let configurationData = try home.read(configurationPath)
         let hook = try HookDocument(data: configurationData, client: client, registration: registration, desiredCommand: command(client))
         let skillDirectory = skillDirectories[skillStates.firstIndex(of: skillState) ?? 0]
+        let canRemove = registration != nil && ![cliState, skillState, hook.state].contains(.conflict)
         let report = AgentToolsReport(client: client,
             cli: component(cliState, Self.cliPath, cliMessage),
             skill: component(skillState, skillDirectory, skillMessage),
             hook: component(hook.state, configurationPath, hook.message),
-            canRemove: registration != nil && ![cliState, skillState, hook.state].contains(.conflict))
+            canRemove: canRemove,
+            removesCommand: canRemove && ownership.clients.count == 1 && (cliState == .installed || cliState == .outdated))
         return Inspection(home: home, manifestData: manifestData, ownership: ownership, source: source,
                           skillDirectories: skillDirectories, skillFiles: skillFiles, cli: cli, configurationPath: configurationPath, configurationData: configurationData, hook: hook, report: report)
     }

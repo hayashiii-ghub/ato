@@ -32,6 +32,17 @@ struct QuotaCommandTests {
         #expect(gemini.headline?.remainingPercent == 0)
     }
 
+    @Test func onlyReportedAuthenticationFailuresAskForSignIn() throws {
+        for command in [QuotaCommand.grok, .antigravity] {
+            #expect(throws: UsageCLIError.signInRequired) {
+                try command.parse(Data(#"{"status":"unauthenticated"}"#.utf8), succeeded: false)
+            }
+            #expect(throws: UsageCLIError.requestFailed) {
+                try command.parse(Data(#"{"status":"offline"}"#.utf8), succeeded: false)
+            }
+        }
+    }
+
     @Test func rejectsNonzeroOversizeAndTimeout() async {
         await #expect(throws: UsageCLIError.requestFailed) {
             try await run(.grok, script: #"echo '{"status":"ok","usedPercent":25,"partialFailure":null}'; exit 1"#)

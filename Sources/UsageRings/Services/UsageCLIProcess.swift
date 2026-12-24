@@ -281,13 +281,18 @@ final class UsageCLIProcess: @unchecked Sendable {
                 try send(id: 2, method: "account/gatewayOAuth/read")
             case 2:
                 guard let required = Self.boolean(result["required"]) else { throw UsageCLIError.invalidResponse }
-                if required && result["status"] as? String != "succeeded" { throw UsageCLIError.signInRequired }
+                if required {
+                    guard let status = result["status"] as? String else { throw UsageCLIError.invalidResponse }
+                    if status != "succeeded" { throw UsageCLIError.signInRequired }
+                }
                 try send(id: 3, method: "account/read", params: ["refreshToken": false])
             case 3:
                 guard Self.boolean(result["requiresOpenaiAuth"]) != nil else { throw UsageCLIError.invalidResponse }
-                guard let account = result["account"] as? [String: Any], account["type"] as? String == "chatgpt" else {
-                    throw UsageCLIError.signInRequired
+                if result["account"] is NSNull { throw UsageCLIError.signInRequired }
+                guard let account = result["account"] as? [String: Any], let type = account["type"] as? String else {
+                    throw UsageCLIError.invalidResponse
                 }
+                guard type == "chatgpt" else { throw UsageCLIError.signInRequired }
                 try requestRateLimits(id: 4)
             case 4, 5:
                 if sawRateLimitUpdate && !refetched {

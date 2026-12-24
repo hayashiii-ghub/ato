@@ -37,7 +37,7 @@ Appleの公証は受けていません。[初回起動がブロックされた�
 {"statusLine":{"type":"command","command":"\"/Applications/ato?.app/Contents/Helpers/ato-statusline\""}}
 ```
 
-ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。起動時の記録がない場合は、最初の応答を基準にして、次の応答から残量を表示します。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
+「Waiting for helper」はヘルパーの記録待ち、「Waiting for reply」は次の応答待ちです。どちらもログイン状態は判定できません。ターミナルでClaude Codeの応答を受け取ったら、ato? を更新します。更新時はヘルパーの保存値を読み直すだけです。起動時の記録がない場合は、最初の応答を基準にして、次の応答から残量を表示します。Claudeデスクトップ版のCodeタブでは[ヘルパーが動かないとの報告](https://github.com/hayashiii-ghub/ato/issues/29)があります。
 
 <a name="gemini-helper"></a>
 
@@ -99,6 +99,8 @@ Codex CLIでは `/hooks` で承認して新しいセッションを開始しま�
 同じ会話では、主な利用枠ごとに次のリセットまで各段階を一度だけ伝えます。初期設定で最初から残り9%なら2回目の分だけが届きます。設定を変更しても、通知済みの段階は繰り返しません。残量が不明な枠は通知しません。
 
 **スキル**は「今の残量は？」と聞かれたときに使います。フックが有効でも、その都度CLIで1回確認します。CLIは起動中のアプリから値を読み、サービスの更新や設定変更は行いません。オプションは `--help` で確認できます。
+
+CLIの `state` は、初回の取得中は `refreshing`、Claudeのヘルパーの記録待ちは `waitingForHelper`、次の応答待ちは `waitingForResponse` です。待機中の残量は不明です。`signInRequired` はログイン操作が必要な場合に返します。
 
 <a name="security-and-data-faq"></a>
 
