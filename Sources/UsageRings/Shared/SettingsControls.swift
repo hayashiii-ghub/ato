@@ -93,16 +93,65 @@ struct PanelLabelStyle: LabelStyle {
     }
 }
 
+extension View {
+    func panelSymbol(size: CGFloat, highlighted: Bool = false) -> some View {
+        modifier(PanelSymbol(size: size, highlighted: highlighted))
+    }
+}
+
+private struct PanelSymbol: ViewModifier {
+    let size: CGFloat
+    let highlighted: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let ink = SettingsStyle.adaptive(light: 0x696B71, dark: 0xC6C8CE)
+        content
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(highlighted || contrast == .increased ? Color.primary : ink)
+    }
+}
+
+struct PanelToolSurface: ViewModifier {
+    var interactive = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.displayScale) private var scale
+
+    func body(content: Content) -> some View {
+        let shape = Capsule(style: .circular)
+        let light = scheme == .light
+        let hairline = 1 / scale
+        let rim = LinearGradient(colors: [.white.opacity(light ? 0.92 : 0.26),
+                                          .white.opacity(light ? 0.16 : 0.03),
+                                          .white.opacity(light ? 0.68 : 0.10)],
+                                 startPoint: .top, endPoint: .bottom)
+        content
+            .glassEffect(.regular.interactive(interactive), in: shape)
+            .overlay {
+                shape.strokeBorder(rim, lineWidth: hairline)
+                    .allowsHitTesting(false)
+            }
+            .background {
+                shape
+                    .fill(.white.opacity(light ? 0.32 : 0.055))
+                    .shadow(color: .black.opacity(light ? 0.08 : 0.20), radius: 3, y: 1)
+                shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.45 : 0.12), lineWidth: hairline)
+                    .padding(-hairline)
+            }
+    }
+}
+
 struct PanelToolbarButton: ButtonStyle {
     var diameter: CGFloat = 30
-    var iconSize: CGFloat = 15
+    var iconSize: CGFloat = 13.5
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: iconSize, weight: .medium))
+            .panelSymbol(size: iconSize, highlighted: configuration.isPressed)
             .frame(width: diameter, height: diameter)
-            .glassEffect(.regular.interactive(enabled), in: .circle)
+            .modifier(PanelToolSurface(interactive: enabled))
             .frame(width: diameter + 2, height: diameter + 2)
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.4)
@@ -112,20 +161,22 @@ struct PanelToolbarButton: ButtonStyle {
 struct SettingsEditIndicator: View {
     var body: some View {
         Image(systemName: "pencil")
-            .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(.secondary)
+            .panelSymbol(size: 15)
             .frame(width: 22, height: 22)
             .accessibilityHidden(true)
     }
 }
 
 struct SettingsRowStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .panelRowBackground(active: false, hover: enabled && hovered, accent: .primary)
+            .opacity(enabled && configuration.isPressed ? 0.7 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: configuration.isPressed)
             .onHover { hovered = $0 }
     }
 }

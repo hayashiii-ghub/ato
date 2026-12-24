@@ -2,18 +2,21 @@ import SwiftUI
 
 struct PreferenceGroup<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     let title: String?
+    let grouped: Bool
     let content: Content
 
-    init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
+    init(_ title: String? = nil, grouped: Bool = true, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.grouped = grouped
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let title {
-                Text(title).font(SettingsStyle.action)
+                Text(title).font(SettingsStyle.heading)
                     .foregroundStyle(.secondary).padding(.leading, 13)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -21,15 +24,21 @@ struct PreferenceGroup<Content: View>: View {
                 Group(subviews: content) { rows in
                     ForEach(rows) { row in
                         row
-                        if row.id != rows.last?.id { Divider().padding(.horizontal, 13) }
+                        if row.id != rows.last?.id {
+                            Divider()
+                                .opacity(contrast == .increased ? 1 : grouped ? 0.62 : 0)
+                                .padding(.horizontal, 13)
+                        }
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-                if scheme == .light { shape.fill(.background.secondary) }
-                else { shape.fill(Color.primary.opacity(0.055)) }
+                if grouped { shape.fill(.white.opacity(scheme == .light ? 0.32 : 0.05)) }
+                if contrast == .increased {
+                    shape.strokeBorder(.primary.opacity(0.3), lineWidth: 1)
+                }
             }
         }
     }
@@ -54,7 +63,7 @@ struct PreferenceRow<Control: View>: View {
     var body: some View {
         HStack(spacing: 11) {
             VStack(alignment: .leading, spacing: compact ? 1 : 4) {
-                Text(title)
+                Text(title).font(SettingsStyle.body)
                 if let detail {
                     Text(detail)
                         .font(SettingsStyle.note)
