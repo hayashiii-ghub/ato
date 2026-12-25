@@ -37,17 +37,20 @@ struct SettingsEditorActions<Leading: View>: View {
     @ViewBuilder let leading: () -> Leading
 
     var body: some View {
-        GlassEffectContainer(spacing: 2) {
-            HStack(spacing: 8) {
-                leading()
-                Spacer(minLength: 0)
-                Button("Cancel", action: cancel)
-                Button("Save", action: save)
-                    .buttonStyle(SettingsActionButton(primary: true, size: .regular))
-                    .keyboardShortcut("s", modifiers: .command)
-                    .disabled(!canSave)
+        VStack(spacing: 12) {
+            Divider()
+            GlassEffectContainer(spacing: 2) {
+                HStack(spacing: 8) {
+                    leading()
+                    Spacer(minLength: 0)
+                    Button("Cancel", action: cancel)
+                    Button("Save", action: save)
+                        .buttonStyle(SettingsActionButton(primary: true, size: .regular))
+                        .keyboardShortcut("s", modifiers: .command)
+                        .disabled(!canSave)
+                }
+                .buttonStyle(SettingsActionButton(size: .regular))
             }
-            .buttonStyle(SettingsActionButton(size: .regular))
         }
         .padding(.bottom, 10)
     }
@@ -65,6 +68,6 @@ struct SetupIntro: View {
                 .foregroundStyle(isWarning ? Color.orange : .secondary).lineSpacing(2)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, PanelLayout.horizontalInset)
     }
 }

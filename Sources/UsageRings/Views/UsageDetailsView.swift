@@ -28,7 +28,8 @@ struct UsageDetailsView: View {
         if let mark = SettingsWordmark(punctuationWidth: 9.5, width: 51,
                                        light: Color(red: 0.09, green: 0.61, blue: 0.31),
                                        dark: Color(red: 0.33, green: 0.85, blue: 0.51)) {
-            mark.padding(.leading, 1.5).accessibilityLabel("ato?")
+            // The tall t and question mark lift the optical center above the SVG midpoint.
+            mark.padding(.leading, 1.5).offset(y: 1).accessibilityLabel("ato?")
         } else { Text("ato?").font(SettingsStyle.title) }
     }
 

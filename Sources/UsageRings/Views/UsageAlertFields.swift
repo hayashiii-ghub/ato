@@ -76,7 +76,6 @@ struct UsageAlertMessageEditor: View {
                 Text(saveFailed ? "Couldn’t save this message." : "Remove tabs or other control characters.")
                     .font(SettingsStyle.note).foregroundStyle(.orange)
             }
-            Divider()
             SettingsEditorActions(canSave: valid, cancel: close, save: {
                 if controller.saveMessage(message, for: stage) { close() }
                 else { saveFailed = true }
@@ -85,7 +84,7 @@ struct UsageAlertMessageEditor: View {
                     .monospacedDigit().font(SettingsStyle.note)
                     .foregroundStyle(valid ? Color.secondary : Color.orange)
             }
-            .padding(.horizontal, 13)
+            .padding(.horizontal, PanelLayout.horizontalInset)
         }
         .containerRelativeFrame(.vertical) { height, _ in max(180, height - 16) }
         .task {

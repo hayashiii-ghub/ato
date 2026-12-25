@@ -92,7 +92,7 @@ extension AgentToolsController {
         if setupReports.contains(where: { !$0.hasConflict && $0.cli.state == .outdated }) {
             return "Updating will switch the shared command from another copy of ato? to this one."
         }
-        return "Connect tools to share reports. Manage tracking in Monitoring."
+        return "Connect tools. Manage tracking in Monitoring."
     }
 
     var summary: (text: String, offersSetup: Bool) {

@@ -17,7 +17,7 @@ struct PreferenceGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             if let title {
                 Text(title).font(SettingsStyle.heading)
-                    .foregroundStyle(.secondary).padding(.leading, 13)
+                    .foregroundStyle(.secondary).padding(.leading, PanelLayout.horizontalInset)
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(spacing: 0) {
@@ -27,7 +27,7 @@ struct PreferenceGroup<Content: View>: View {
                         if row.id != rows.last?.id {
                             Divider()
                                 .opacity(contrast == .increased ? 1 : grouped ? 0.62 : 0)
-                                .padding(.horizontal, 13)
+                                .padding(.horizontal, PanelLayout.horizontalInset)
                         }
                     }
                 }
@@ -74,7 +74,8 @@ struct PreferenceRow<Control: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             control.fixedSize()
         }
-        .padding(.vertical, compact ? 3 : (detail == nil ? 7 : 10)).padding(.horizontal, 13)
+        .padding(.vertical, compact ? 3 : (detail == nil ? 7 : 10))
+        .padding(.horizontal, PanelLayout.horizontalInset)
         .frame(minHeight: 40).fixedSize(horizontal: false, vertical: true)
     }
 }
