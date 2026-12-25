@@ -21,7 +21,8 @@ struct PanelSplitView<ListContent: View, Detail: View>: View {
                 if showsDetail {
                     detail
                         .modifier(DetailEntrance(onLeft: detailOnLeft))
-                        .padding(14)
+                        .padding(.horizontal, PanelLayout.horizontalInset)
+                        .padding(.vertical, 14)
                         .frame(width: max(0, space.size.width - width - PanelLayout.gap), height: space.size.height)
                         .modifier(ClipPanel(marker: marker, pointsRight: detailOnLeft))
                         .frame(maxWidth: .infinity, alignment: detailOnLeft ? .leading : .trailing)

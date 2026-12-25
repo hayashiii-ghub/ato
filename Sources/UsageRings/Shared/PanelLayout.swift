@@ -2,6 +2,7 @@ import Foundation
 
 enum PanelLayout {
     static let gap: CGFloat = 14
+    static let horizontalInset: CGFloat = 13
     static let listSize = CGSize(width: 342, height: 400)
 
     static func size(showsDetail: Bool) -> CGSize {

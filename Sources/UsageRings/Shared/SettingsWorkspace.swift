@@ -131,11 +131,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
     private var home: some View {
         VStack(spacing: 0) {
             PanelToolbar {
-                if let onBack {
-                    Button(action: onBack) { Image(systemName: "chevron.left") }
-                        .accessibilityLabel("Back")
-                        .help("Back")
-                }
+                if let onBack { PanelBackButton(action: onBack) }
                 wordmark()
                     .accessibilityElement(children: .ignore).accessibilityLabel(appName)
                     .accessibilityAddTraits(.isHeader)
@@ -148,7 +144,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                         .accessibilityLabel("Close").help("Close")
                 }
             }
-            .padding(.horizontal, 13).padding(.top, 4).frame(height: 56)
+            .padding(.horizontal, PanelLayout.horizontalInset).padding(.top, 4).frame(height: 56)
             .background { WindowMoveBackground() }
             ScrollViewReader { reader in
                 PanelScrollView {
@@ -162,7 +158,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                         }
                     }
                     .id("settings-home")
-                    .padding(.horizontal, 13).padding(.vertical, 3)
+                    .padding(.horizontal, PanelLayout.horizontalInset).padding(.vertical, 3)
                 }
                 .onChange(of: selected, initial: true) { _, page in
                     focused = page
@@ -186,7 +182,7 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
                     .accessibilityHidden(true)
             }
             .lineLimit(1)
-            .padding(.horizontal, 13).frame(minHeight: 40)
+            .padding(.horizontal, PanelLayout.horizontalInset).frame(minHeight: 40)
             .panelRowBackground(active: active, hover: hovered == page || (!active && focused == page), accent: accent)
             .contentShape(Rectangle())
         }
@@ -226,7 +222,17 @@ private struct PanelToolbar<Content: View>: View {
     var body: some View {
         GlassEffectContainer(spacing: 2) {
             HStack(spacing: 6, content: content)
-                .buttonStyle(PanelToolbarButton())
+        }
+    }
+}
+
+struct PanelBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        PanelActions {
+            Button(action: action) { Image(systemName: "chevron.left") }
+                .accessibilityLabel("Back").help("Back")
         }
     }
 }

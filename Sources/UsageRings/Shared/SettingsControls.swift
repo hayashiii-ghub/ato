@@ -5,7 +5,7 @@ import SwiftUI
 
 extension View {
     func settingsCell() -> some View {
-        padding(.horizontal, 12)
+        padding(.horizontal, PanelLayout.horizontalInset)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             // A minimum-height frame may be squeezed below its content; rows must keep their text.
@@ -15,6 +15,7 @@ extension View {
 
 /// A line of guidance or a result inside a section, for text that is not itself a setting.
 struct SettingsNote: View {
+    @Environment(\.colorScheme) private var scheme
     private let text: String
     private let isWarning: Bool
 
@@ -23,10 +24,14 @@ struct SettingsNote: View {
         self.isWarning = isWarning
     }
 
+    private var warningColor: Color {
+        scheme == .dark ? .orange : Color(.sRGB, red: 0.58, green: 0.27, blue: 0)
+    }
+
     var body: some View {
         Text(text)
             .font(SettingsStyle.caption)
-            .foregroundStyle(isWarning ? Color.orange : Color.secondary)
+            .foregroundStyle(isWarning ? warningColor : Color.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .settingsCell()
     }

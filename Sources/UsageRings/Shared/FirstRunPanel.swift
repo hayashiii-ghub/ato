@@ -38,10 +38,7 @@ struct FirstRunPanel<Mark: View, Content: View>: View {
             }
             .id(step)
             HStack(spacing: 9) {
-                if let back {
-                    Button(action: back) { Image(systemName: "chevron.left") }
-                        .buttonStyle(PanelToolbarButton()).accessibilityLabel("Back")
-                }
+                if let back { PanelBackButton(action: back) }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if canSkip {
@@ -51,6 +48,8 @@ struct FirstRunPanel<Mark: View, Content: View>: View {
                     .buttonStyle(SettingsActionButton(primary: true))
                     .disabled(!enabled)
             }
+            // Reserve the back button’s height even on the first step.
+            .frame(minHeight: 32)
             .disabled(busy)
         }
         .font(SettingsStyle.action)
@@ -112,7 +111,7 @@ struct SettingsOption: View {
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 13).frame(minHeight: subtitle == nil ? 40 : 52)
+            .padding(.horizontal, PanelLayout.horizontalInset).frame(minHeight: subtitle == nil ? 40 : 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(SettingsRowStyle())

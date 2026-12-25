@@ -12,7 +12,7 @@ struct UsageDisplaySettings: View {
                     .modifier(RingDrag(service: service, store: store))
             }
                 .frame(height: 118)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, PanelLayout.horizontalInset)
                 .padding(.vertical, 10)
                 .background(.primary.opacity(0.05), in: .rect(cornerRadius: 14))
                 .accessibilityLabel("Widget preview")
@@ -34,7 +34,7 @@ struct UsageDisplaySettings: View {
                         }
                     }
                 }
-                .frame(minHeight: 40).padding(.horizontal, 13)
+                .frame(minHeight: 40).padding(.horizontal, PanelLayout.horizontalInset)
             }
         }
     }
@@ -47,7 +47,7 @@ struct UsageDisplaySettings: View {
             store.moveRing(from: index, to: index + offset)
         } label: {
             Image(systemName: "arrow.\(direction)")
-                .foregroundStyle(canMove ? Color.primary : Color.secondary)
+                .opacity(canMove ? 1 : 0.55)
         }
         .buttonStyle(PanelToolbarButton(diameter: 26, iconSize: 12))
         .disabled(!canMove)

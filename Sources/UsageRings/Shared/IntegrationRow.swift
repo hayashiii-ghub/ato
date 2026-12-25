@@ -54,7 +54,7 @@ struct IntegrationRow<Mark: View>: View {
                 note(hint, warning: false)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 6)
+        .padding(.horizontal, PanelLayout.horizontalInset).padding(.vertical, 6)
         .accessibilityElement(children: .contain)
         .confirmationDialog("Disconnect \(name)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
             Button("Disconnect", role: .destructive) { disconnect?() }
