@@ -38,7 +38,7 @@ struct FirstRunPanel<Mark: View, Content: View>: View {
             }
             .id(step)
             HStack(spacing: 9) {
-                if let back { PanelBackButton(action: back) }
+                if let back { PanelActions { PanelBackButton(action: back) } }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if canSkip {
