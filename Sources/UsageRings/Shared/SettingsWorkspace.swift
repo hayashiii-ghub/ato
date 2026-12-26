@@ -131,15 +131,15 @@ struct PanelWorkspace<Page: Hashable, Mark: View, Toolbar: View, Basics: View, R
     private var home: some View {
         VStack(spacing: 0) {
             PanelToolbar {
-                if let onBack { PanelBackButton(action: onBack) }
                 wordmark()
                     .accessibilityElement(children: .ignore).accessibilityLabel(appName)
                     .accessibilityAddTraits(.isHeader)
                     .allowsHitTesting(false)
-                    .padding(.leading, onBack == nil ? 11.5 : 0)
+                    .padding(.leading, 11.5)
                 Spacer()
                 PanelActions {
                     toolbar()
+                    if let onBack { PanelBackButton(action: onBack) }
                     Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)) }
                         .accessibilityLabel("Close").help("Close")
                 }
@@ -230,14 +230,12 @@ struct PanelBackButton: View {
     let action: () -> Void
 
     var body: some View {
-        PanelActions {
-            Button(action: action) { Image(systemName: "chevron.left") }
-                .accessibilityLabel("Back").help("Back")
-        }
+        Button(action: action) { Image(systemName: "chevron.left") }
+            .accessibilityLabel("Back").help("Back")
     }
 }
 
-private struct PanelActions<Content: View>: View {
+struct PanelActions<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
