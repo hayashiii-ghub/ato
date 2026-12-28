@@ -28,6 +28,11 @@ function requestView(dialog: HTMLDialogElement, view: string) {
     el.hidden = !el.dataset.in!.split(" ").includes(view);
   });
   const reading = view === "read" || view === "manual";
+  dialog.setAttribute(
+    "aria-labelledby",
+    reading ? "reader-title" : view === "paste" ? "paste-title" : "request-title",
+  );
+  dialog.scrollTop = 0;
   const button = dialog.querySelector<HTMLButtonElement>('[data-request="read"]')!;
   button.setAttribute("aria-expanded", String(reading));
   const input = dialog.querySelector("textarea")!;

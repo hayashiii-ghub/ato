@@ -27,7 +27,6 @@ export function escapeHtml(value: string): string {
 }
 
 const icons = {
-  inspect: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   document: "M6 2h8l5 5v15H6Z M14 2v6h5M9 12h7M9 16h5",
   duplicate: "M8 8h12v13H8ZM4 16V3h12",
   external: "M5 19 19 5M6 5h13v13",
@@ -257,6 +256,11 @@ export const renderTitle = (language: SiteLanguage) => parts(siteCopy[language].
 const appleHelp = (language: SiteLanguage) =>
   language === "ja" ? "https://support.apple.com/ja-jp/102445" : "https://support.apple.com/102445";
 
+const appIdentity = `<span class="appIdentity">
+  <span class="wordmark" role="img" aria-label="ato?"></span>
+  <span class="releaseVersion">${escapeHtml(installRelease.tag)}</span>
+</span>`;
+
 function renderLaunchGuide(language: SiteLanguage) {
   const { launch } = siteCopy[language];
   const alert = (confirm: boolean) => `<div class="macAlert">
@@ -301,7 +305,8 @@ function renderLaunchGuide(language: SiteLanguage) {
   return `<dialog class="launch" id="launch" aria-labelledby="launch-title">
     <div class="launchSheet">
       <div class="launchHeading">
-        <span data-step-label="download match stop" class="wordmark" aria-hidden="true"></span>
+        <span data-step-label="download">${appIdentity}</span>
+        <span data-step-label="match stop" class="wordmark" aria-hidden="true"></span>
         <button type="button" data-guide-back hidden aria-label="${escapeHtml(launch.back)}">${icon("back")}</button>
         <h2 id="launch-title">${escapeHtml(launch.title)}</h2>
         <progress aria-hidden="true" max="5" value="1"></progress>
@@ -310,8 +315,14 @@ function renderLaunchGuide(language: SiteLanguage) {
       <div aria-live="polite">
         ${steps}
         <section class="downloadHelp" data-panel="download" hidden>
-          <img width="78" height="78" alt="" src="/assets/ato-icon.webp">
-          <h3 id="download-title">${escapeHtml(launch.downloadTitle)}</h3><p>${prose(launch.downloadBody)}</p>
+          <h3 id="download-title">${escapeHtml(launch.downloadTitle)}</h3>
+          <p>${escapeHtml(launch.downloadHint)}</p>
+          <ol>${launch.downloadSteps
+            .map(
+              ([before, name, after], i) =>
+                `<li><span aria-hidden="true">${i + 1}</span><span>${escapeHtml(before)}<b>${escapeHtml(name)}</b>${escapeHtml(after)}</span></li>`,
+            )
+            .join("")}</ol>
         </section>
         <section class="decision" data-panel="trust" hidden>
           ${icon("shield")}<h3>${escapeHtml(launch.trust)}</h3>
@@ -336,27 +347,26 @@ function renderAI(language: SiteLanguage) {
   return `<dialog class="launch request" id="request" aria-labelledby="request-title">
    <div class="requestSheet">
     <div class="launchHeading">
-      <span class="wordmark" aria-hidden="true"></span>
-      <span role="status" data-status>
-        <span data-in="paste">✓ ${text(copy.copied)}</span>
-        <span data-in="manual">${text(copy.manual)}</span>
-        <span data-in="read">${text(copy.request)}</span>
-      </span>
+      ${appIdentity}
       <form method="dialog"><button type="submit" aria-label="${text(siteCopy[language].launch.close)}">${icon("close")}</button></form>
     </div>
     <div class="requestBody">
       <div data-in="start">
-        <div class="inspection" aria-hidden="true"><img width="78" height="78" alt="" src="/assets/ato-icon.webp">${icon("inspect")}</div>
         <h2 id="request-title">${text(copy.title)}</h2>
         <p>${text(copy.subtitle)}</p>
+        <figure>
+          <figcaption>${text(copy.excerpt)}</figcaption>
+          <blockquote>${text(copy.prompt.split("\n\n")[0]!)}</blockquote>
+        </figure>
       </div>
       <div class="reader" data-in="read manual">
-        <div><b>hayashiii-ghub/ato</b><span>${text(installRelease.tag)}</span></div>
+        <div id="reader-title"><b data-in="read">${text(copy.request)}</b><b data-in="manual">${text(copy.manual)}</b><span>hayashiii-ghub/ato</span></div>
         <textarea aria-label="${text(copy.request)}" readonly spellcheck="false">${text(copy.prompt)}</textarea>
       </div>
       <div data-in="paste">
         <div class="pasteKeys" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></div>
-        <h2>${text(copy.paste)}</h2>
+        <h2 id="paste-title">${text(copy.paste)}</h2>
+        <p role="status" data-status>✓ ${text(copy.copied)}</p>
       </div>
     </div>
     <div class="guideActions">
