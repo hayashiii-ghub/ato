@@ -4,10 +4,10 @@ export const repositoryUrl = "https://github.com/hayashiii-ghub/ato";
 
 // Refresh the pin after publishing a release. A mismatch must stop the AI before installation.
 export const installRelease = {
-  tag: "v1.0.0",
+  tag: "v1.0.1",
   asset: "ato-macos.dmg",
-  hash: "54f6b1afe222f2dd3a85bebd1076ee12f43fbd256cb3514a68ed1d0c7800cadd",
-  commit: "88b80671413c82ca95dc2210f010688a89dc2fe2",
+  hash: "d845ba7f5b57d4eb1a14ee767c66d774c168ad9dee103a6907c7ee179c0ecc07",
+  commit: "7e40cec6bfe13832dcbb60d677e908c60ff9c0d2",
 } as const;
 
 const releaseLinks = [
