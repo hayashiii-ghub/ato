@@ -165,8 +165,7 @@ test("publishes canonical and social links at the product domain", async () => {
   const hash = createHash("sha256").update(image).digest("hex").slice(0, 12);
   expect(metadata("og:image")).toBe(`https://ato.shigoto.dev/assets/ato-og.png?v=${hash}`);
   expect(metadata("twitter:image")).toBe(metadata("og:image"));
-  for (const { meta } of Object.values(siteCopy))
-    expect(meta.imageAlt).toContain(meta.cardTitle.join(meta === siteCopy.en.meta ? " " : ""));
+  for (const { meta } of Object.values(siteCopy)) expect(meta.imageAlt).toContain(meta.cardTitle);
 });
 
 test("ships every local HTML asset in the static output", async () => {
