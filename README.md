@@ -6,6 +6,15 @@ Codex・Claude・Grok・Geminiの利用枠をMacでまとめて確認できま�
 
 macOS 26以降 · Apple Silicon
 
+<a href="https://ato.shigoto.dev/?lang=ja">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/readme/compact-dark.png">
+    <source media="(max-width: 600px)" srcset="./.github/readme/compact-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/wide-dark.png">
+    <img src="./.github/readme/wide-light.png" width="640" alt="ato? のデモを見る。4つのAIサービスの利用枠がリングと残りの割合で分かるウィジェット">
+  </picture>
+</a>
+
 <a name="install-and-use"></a>
 
 ## セットアップ
