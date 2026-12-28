@@ -1,0 +1,78 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "solid" : "extended-srgb:0.04314,0.04314,0.05098,1.00000"
+      }
+    },
+    {
+      "appearance" : "light",
+      "value" : {
+        "solid" : "extended-srgb:0.94902,0.95294,0.94510,1.00000"
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "blend-mode" : "normal",
+      "layers" : [
+        {
+          "glass" : true,
+          "hidden" : false,
+          "image-name-specializations" : [
+            {
+              "value" : "ring-dark.svg"
+            },
+            {
+              "appearance" : "light",
+              "value" : "ring-light.svg"
+            }
+          ],
+          "name" : "ring",
+          "opacity" : 1
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.36
+      },
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    },
+    {
+      "blend-mode" : "normal",
+      "layers" : [
+        {
+          "glass" : true,
+          "hidden" : false,
+          "image-name-specializations" : [
+            {
+              "value" : "mark-dark.svg"
+            },
+            {
+              "appearance" : "light",
+              "value" : "mark-light.svg"
+            }
+          ],
+          "name" : "mark",
+          "opacity" : 0.90000000000000002
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.36
+      },
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}

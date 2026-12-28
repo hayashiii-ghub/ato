@@ -1,0 +1,75 @@
+version: 2
+updates:
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "bun"
+    directory: "/site"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+    groups:
+      # cf と Vite+・Cloudflare の Vite プラグインはプレリリースを含め、このグループで一つの PR にする。development より前に置く。
+      cloudflare-toolchain:
+        applies-to: version-updates
+        patterns:
+          - "cf"
+          - "vite-plus"
+          - "vite"
+          - "@cloudflare/vite-plugin"
+      # Bunはdependency-typeの公式対応外のため、devDependencies追加時はこの一覧も更新する。
+      development:
+        applies-to: version-updates
+        patterns:
+          - "@types/bun"
+          - "cf"
+          - "typescript"
+          - "vite-plus"
+          - "vite"
+          - "@cloudflare/vite-plugin"
+        update-types: ["minor", "patch"]
+      production:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
