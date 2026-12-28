@@ -12,7 +12,7 @@ let package = Package(
         .executable(name: "AtoWidget", targets: ["AtoWidget"])
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0")
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1")
     ],
     targets: [
         .target(name: "AtoCore", resources: [.copy("Resources")]),
