@@ -73,6 +73,11 @@
     scale: 0.975;
   }
 }
+@media (forced-colors: none) {
+  html[data-touch] .page :is([data-launch], .launch button):focus-visible {
+    outline: none;
+  }
+}
 @media (forced-colors: active) {
   .page :is(.button, .launch button, .languageSwitch [aria-pressed="true"]) {
     outline: 1px solid ButtonText;
