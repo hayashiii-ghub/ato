@@ -166,7 +166,7 @@ test("publishes canonical and social links at the product domain", async () => {
   expect(metadata("og:image")).toBe(`https://ato.shigoto.dev/assets/ato-og.png?v=${hash}`);
   expect(metadata("twitter:image")).toBe(metadata("og:image"));
   for (const { meta } of Object.values(siteCopy))
-    expect(meta.imageAlt).toContain(siteCopy.en.heroTitle.join(""));
+    expect(meta.imageAlt).toContain(meta.cardTitle.join(meta === siteCopy.en.meta ? " " : ""));
 });
 
 test("ships every local HTML asset in the static output", async () => {
@@ -329,5 +329,24 @@ test("keeps the language between apps and links the current app back to the top"
       assert.equal(links.match(/<picture>/g)?.length, 3);
       assert.doesNotMatch(footer, /class="brand/);
     }
+  }
+});
+
+test("serves the Japanese description and card without running client scripts", () => {
+  const html = readFileSync(resolve(output, "ja/index.html"), "utf8");
+  const png = readFileSync(resolve(output, "assets/ato-og-ja.png"));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  const hash = createHash("sha256").update(png).digest("hex").slice(0, 12);
+  const image = `https://ato.shigoto.dev/assets/ato-og-ja.png?v=${hash}`;
+  assert.ok(html.includes('<html lang="ja">'));
+  assert.ok(html.includes('property="og:url" content="https://ato.shigoto.dev/?lang=ja"'));
+  for (const key of ['property="og', 'name="twitter']) {
+    assert.ok(html.includes(`${key}:image" content="${image}"`));
+    assert.ok(
+      html.includes(`${key}:description" content="${escapeHtml(siteCopy.ja.meta.description)}"`),
+    );
+    assert.ok(
+      html.includes(`${key}:image:alt" content="${escapeHtml(siteCopy.ja.meta.imageAlt)}"`),
+    );
   }
 });

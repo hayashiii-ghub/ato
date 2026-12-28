@@ -5,37 +5,217 @@
     <meta name="viewport" content="width=1200, initial-scale=1" />
     <title>ato? social image</title>
     <link rel="stylesheet" href="../src/styles/global.css" />
-    <link rel="stylesheet" href="../src/styles/ato.css" />
-    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-    <script type="module" src="./ato-og.ts"></script>
+    <link rel="stylesheet" href="../src/styles/preview.css" />
+    <link rel="icon" href="/assets/favicon.svg" />
+    <script type="module" src="./render-og.ts"></script>
     <style>
+      html {
+        color-scheme: light;
+      }
       .page {
+        --h: 155;
+        --shadow:
+          0 34px 62px -22px hsl(var(--h) 74% 18% / 0.34),
+          0 6px 14px -6px hsl(var(--h) 85% 18% / 0.13), 0 0 0 1px #0000000d;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: 47% 53%;
+        align-items: center;
+        color: #0b352c;
+        background:
+          radial-gradient(ellipse at 0 0, white, transparent 68%),
+          linear-gradient(
+            125deg,
+            hsl(var(--h) 100% 97%) 20%,
+            hsl(var(--h) 91% 87%) 65%,
+            hsl(calc(var(--h) - 15) 95% 75%)
+          );
+      }
+      .page::before,
+      .page::after {
+        position: absolute;
+        content: "";
+        z-index: -1;
+        width: 1100px;
+        height: 690px;
+        left: 43%;
+        top: 17%;
+        border-radius: 48%;
+        transform: rotate(-39deg);
+        background: linear-gradient(
+          178deg,
+          hsl(calc(var(--h) - 12) 100% 87%),
+          hsl(var(--h) 90% 61%) 54%,
+          hsl(calc(var(--h) + 18) 76% 46%)
+        );
+        box-shadow:
+          inset 1px 3px 7px #fff7,
+          0 -22px 70px hsl(var(--h) 85% 45%/0.12);
+      }
+      .page::after {
+        left: 49%;
+        top: 54%;
+        transform: rotate(-23deg);
+        background: linear-gradient(
+          170deg,
+          hsl(var(--h) 92% 73%),
+          hsl(calc(var(--h) + 15) 86% 46%) 40%
+        );
+      }
+      .copy {
+        padding-left: 6vw;
+        display: grid;
+        gap: 42px;
+        align-content: center;
+        justify-items: start;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-size: 58px;
+        font-weight: 740;
+        letter-spacing: -3px;
+        line-height: 1;
+      }
+      .brand img {
+        margin-left: -8px;
+        width: 102px;
+        height: 102px;
+      }
+      .page h1 {
+        font-size: 73px;
+        line-height: 1.065;
+        letter-spacing: -0.045em;
+        font-weight: 760;
+        white-space: nowrap;
+      }
+      .page h1:lang(ja) {
+        font-size: 74px;
+        line-height: 1.22;
+        font-weight: 800;
+        letter-spacing: -0.034em;
+      }
+      h1 span {
+        display: block;
+        color: #007752;
+      }
+      .shortcut {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 27px;
+        font-weight: 480;
+      }
+      .page kbd {
         display: grid;
         place-items: center;
-        width: 1200px;
-        height: 630px;
-        min-height: 0;
-        overflow: hidden;
-        background: var(--surface);
+        padding: 0 15px;
+        min-width: 59px;
+        height: 54px;
+        background: linear-gradient(#fff, #fafbfe);
+        border: 1px solid #fff;
+        border-radius: 13px;
+        box-shadow:
+          0 2px 0 #ffffff,
+          0 5px 0 hsl(var(--h) 32% 80%),
+          0 10px 14px -6px #101a3844;
+        font: 600 25px/1 var(--system);
       }
-      .page .hero {
-        padding: 0 0 14px;
+      .action {
+        font-size: 22px;
+        font-weight: 600;
+        margin-left: 6px;
       }
-      .page .appIcon {
-        width: 184px;
-        margin-bottom: 40px;
+      .art {
+        display: grid;
+        place-items: center;
+        color: #212125;
+        margin-right: 3vw;
       }
-      .page .hero h1 {
-        font-size: 100px;
+      .lights {
+        display: block;
+        width: 18px;
+        height: 18px;
+        background: #ff6057;
+        border-radius: 50%;
+        margin-right: 56px;
+        box-shadow:
+          28px 0 #ffbd30,
+          56px 0 #28c840;
+      }
+      .art section {
+        background: white;
+        border-radius: 34px;
+        box-shadow: var(--shadow);
+        border: 1px solid #fff;
+      }
+
+      .stack {
+        display: grid;
+        justify-items: center;
+        position: relative;
+        top: 3px;
+      }
+      .page .widget {
+        zoom: 1.66;
+        box-shadow: var(--shadow);
+        border: 1px solid #ffffffa6;
+      }
+      .unit.low {
+        --to: 10;
+      }
+      .low .value.main {
+        stroke: url("#critical");
+      }
+      .low .percent {
+        color: #c42c20;
+      }
+      .notice {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 23px;
+        font-weight: 500;
+        line-height: 1.35;
+        margin-top: 20px;
+        background: #ffffffeb;
+        box-shadow: var(--shadow);
+        padding: 13px 36px 13px 18px;
+        border: 1px solid #fff;
+        border-radius: 29px;
+      }
+      .notice strong {
+        color: #c33223;
+      }
+      .notice img {
+        width: 70px;
       }
     </style>
   </head>
   <body>
     <main class="page">
-      <section class="hero">
-        <img class="appIcon" src="/assets/ato-icon.webp" alt="" />
+      <div class="copy">
+        <div class="brand"><img src="/assets/ato-icon.webp" alt="" />ato?</div>
         <h1></h1>
-      </section>
+        <div class="shortcut"><kbd>⌥ Option</kbd> + <kbd>A</kbd></div>
+      </div>
+      <div class="art">
+        <div class="stack">
+          <div class="rings"></div>
+          <div class="notice">
+            <img src="/assets/ato-icon.webp" alt="" />
+            <div>
+              <strong>Codex ・ 10%</strong>
+              <p class="reset"></p>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
   </body>
 </html>
