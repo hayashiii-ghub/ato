@@ -91,6 +91,15 @@ async function copyRequest(dialog: HTMLDialogElement) {
 }
 
 export function bindLaunchGuide() {
+  // Safari can match :focus-visible when a tap opens a dialog or restores its trigger.
+  document.addEventListener("pointerdown", (event) => {
+    document.documentElement.toggleAttribute("data-touch", event.pointerType === "touch");
+  });
+  document.addEventListener(
+    "keydown",
+    () => document.documentElement.removeAttribute("data-touch"),
+    true,
+  );
   document.addEventListener("copy", (event) => {
     const input = event.target;
     if (
