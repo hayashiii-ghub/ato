@@ -1,0 +1,677 @@
+/* What is drawn on the pictured Macs. Everything keeps its real size at any page width: as on a
+   Mac, a narrower window shows less, not smaller text. */
+.window,
+.panel,
+.widget,
+.banner {
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --dim: light-dark(#6e6e73, #a1a1a6);
+  --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.11));
+  --content: light-dark(#fff, #2a2a2d);
+  --red: #ff6058;
+  --yellow: #ffbf2e;
+  --green: #28c840;
+  color: var(--ink);
+  font: 500 13px/1.35 var(--system);
+  text-align: start;
+  user-select: none;
+}
+.window,
+.panel {
+  --edge: light-dark(rgb(16 27 48 / 0.16), rgb(0 0 0 / 0.68));
+  --glint: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.22));
+  --shade: light-dark(rgb(23 37 60 / 0.21), rgb(0 0 0 / 0.55));
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--glint),
+    inset 0 0 0 0.5px var(--glint),
+    0 0 0 0.5px var(--edge),
+    0 23px 42px -16px var(--shade),
+    0 7px 16px -8px var(--shade),
+    0 1px 3px -1px var(--edge);
+}
+.window {
+  background: var(--content);
+  overflow: hidden;
+  transition:
+    opacity 0.3s,
+    scale 0.3s,
+    visibility 0.3s;
+}
+.lights {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow:
+    19px 0 var(--yellow),
+    38px 0 var(--green);
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.titleBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+}
+.titleBar .lights {
+  position: absolute;
+  left: 15px;
+}
+.titleBar b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 99px;
+  background: linear-gradient(
+    to bottom,
+    light-dark(#fff, #ffffff1c),
+    light-dark(#f8f9fb, #ffffff09)
+  );
+  box-shadow:
+    inset 0 1px 0 light-dark(#fff, #ffffff21),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1)),
+    0 2px 6px light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.3));
+}
+.tools svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.62;
+}
+.page .solid {
+  fill: currentColor;
+  stroke: none;
+}
+/* The app's own marks, colored as it colors them (AgentToolsView.swift). */
+.agentMark {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: var(--mark) center / contain no-repeat;
+}
+.agentMark.codex {
+  --mark: url("/assets/codex.svg");
+}
+.agentMark.claude {
+  --mark: url("/assets/claude.svg");
+  background: light-dark(#c35733, #f1916d);
+}
+.agentMark.grok {
+  --mark: url("/assets/grokBot.svg");
+}
+.agentMark.gemini {
+  --mark: url("/assets/gemini.svg");
+  background: linear-gradient(135deg, #007aff, #af52de);
+}
+
+/* The AI's own window: what you asked, and its answer. */
+.chat {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.chat .titleBar {
+  font-size: 13px;
+}
+.asked {
+  justify-self: end;
+  padding: 10px 16px;
+  border-radius: 19px;
+  background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.11));
+  white-space: pre-line;
+}
+/* What you ask goes into the field at the bottom, then into the conversation. */
+.chat {
+  display: grid;
+  grid-template: 42px minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.log {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 0 18px;
+}
+.field {
+  display: flex;
+  align-items: flex-end;
+  margin: 0 14px 14px;
+  padding: 8px 15px;
+  border-radius: 19px;
+  background: light-dark(#fff, rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.16));
+  white-space: pre-line;
+}
+.hint {
+  color: var(--dim);
+}
+/* While the AI works, its answer is three dots in the place the answer will take. */
+.typing,
+.answer {
+  padding-inline: 4px;
+}
+.answer {
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.typing {
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.5em;
+}
+.typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+/* The insertion point. */
+.caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  background: var(--ink);
+}
+
+/* The app's panel at its own measures (SettingsPanel.swift). */
+.panel {
+  width: 342px;
+  padding-bottom: 12px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at top left, light-dark(#ffffffe3, #ffffff10), transparent 76%),
+    linear-gradient(145deg, light-dark(#f4f5f7, #37383c), light-dark(#e7e9ef, #28292e));
+  font-size: 14px;
+}
+.panelBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+  padding: 0 10px 0 25px;
+}
+.panelBar b {
+  font-size: 17px;
+  font-weight: 650;
+}
+.rows {
+  margin: 0 13px;
+  padding: 0 13px;
+  border-radius: 13px;
+  background: light-dark(#fff, rgb(255 255 255 / 0.05));
+  box-shadow:
+    inset 0 1px 1px var(--glint),
+    0 3px 6px -2px #151f3210,
+    0 0 0 0.5px #151f3214;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 46px;
+}
+.rows li + li {
+  border-top: 0.5px solid var(--line);
+}
+.rows .agentMark {
+  width: 20px;
+  height: 20px;
+}
+.rows b {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.links {
+  margin-top: 12px;
+}
+/* The app's glass capsule button, and once connected its green dot and menu. */
+.state {
+  padding: 5px 13px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  background: light-dark(#fff, rgb(255 255 255 / 0.13));
+  box-shadow:
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.12)),
+    0 1px 3px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35));
+}
+.state.on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+.state.on::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.state.on::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: -3px 2px 0 1px;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  opacity: 0.6;
+  rotate: 45deg;
+}
+.switch {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+}
+.switch > * {
+  grid-area: 1 / 1;
+}
+.switch > :not(.on) {
+  opacity: 0;
+}
+.spin {
+  width: 15px;
+  height: 15px;
+  border: 2px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.16));
+  border-top-color: light-dark(rgb(0 0 0 / 0.55), rgb(255 255 255 / 0.75));
+  border-radius: 50%;
+}
+
+.menuBar {
+  background: light-dark(#ffffff77, #080a106e);
+  box-shadow: inset 0 -0.5px light-dark(#141e341c, #ffffff1a);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 32px;
+  padding-inline: 18px;
+  font: 500 13.5px/1 var(--system);
+  white-space: nowrap;
+  color: light-dark(rgb(0 0 0 / 0.84), rgb(255 255 255 / 0.93));
+}
+.menuBar > * {
+  flex: none;
+}
+.menuBar > svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.3;
+}
+.front {
+  display: flex;
+  gap: 18px;
+}
+.front b {
+  font-weight: 700;
+}
+.clock {
+  display: flex;
+  gap: 7px;
+}
+.battery {
+  position: relative;
+  width: 25px;
+  height: 12px;
+  margin-right: 3px;
+  padding: 1.5px;
+  border: 1.2px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 4px;
+}
+.battery::before {
+  content: "";
+  display: block;
+  width: 72%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+.battery::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  width: 1.8px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+  translate: 0 -50%;
+}
+
+/* The numbers that move: a ring by parts of a percent, its label by whole ones. */
+@property --main {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --second {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --print {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* One AI: its ring and what is printed with it (widget.ts sets --from and --week). */
+.unit {
+  --to: var(--from);
+  --main: var(--to);
+  --second: var(--week);
+  --print: var(--to);
+}
+.unit.low {
+  --to: 18;
+}
+/* The ring at the app's proportions (UsageRingView.swift). */
+.ring {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.page .ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: 9;
+}
+.ring .agentMark {
+  width: 57%;
+  height: 57%;
+  background: currentColor;
+}
+.track {
+  stroke: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.15));
+}
+.value {
+  stroke: url("#normal");
+}
+.low .value.main {
+  stroke: url("#low");
+}
+.glint {
+  stroke: url("#glint");
+  stroke-width: 1.17;
+  transform-origin: 50% 50%;
+  scale: 1.067;
+}
+.main {
+  stroke-dasharray: var(--main) 100;
+}
+.week {
+  stroke-dasharray: var(--second) 100;
+}
+.ringColors {
+  position: absolute;
+}
+.page .ringColors {
+  width: 0;
+  height: 0;
+}
+#normal stop {
+  stop-color: light-dark(#4ac982, #73eda6);
+}
+#normal stop:nth-child(2) {
+  stop-color: light-dark(#1fb566, #40db82);
+}
+#normal stop:nth-child(3) {
+  stop-color: light-dark(#0f9954, #21b866);
+}
+.percent::before {
+  counter-reset: left var(--print);
+  content: counter(left) "%";
+}
+.low .percent,
+.details .low b {
+  color: light-dark(#915200, #ffd60a);
+}
+
+/* The desktop widget in its two sizes, at the app's measures. */
+.widget {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: center;
+  gap: 16px;
+  width: 344px;
+  aspect-ratio: 36 / 17;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--content);
+  box-shadow:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.16)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.7)),
+    0 20px 44px -20px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.6));
+}
+.widget.small {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 162px;
+  aspect-ratio: 1;
+  padding: 0 14px;
+}
+/* A week with no five hours above it stays on the line of the other weeks. */
+.readout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-rows: 19px;
+  align-content: end;
+  align-items: baseline;
+  height: 38px;
+  margin: 9px 4px 0;
+  text-align: end;
+}
+.readout small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.readout b {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The app's icon, as the Mac shows it with what an app has to say. */
+.atoIcon {
+  grid-row: 1 / 3;
+  align-self: center;
+  aspect-ratio: 1;
+  background: url("/assets/ato-icon.webp") center / 100% no-repeat;
+}
+@media (prefers-color-scheme: dark) {
+  .atoIcon {
+    background-image: url("/assets/ato-icon-dark.webp");
+  }
+}
+.log {
+  justify-items: start;
+}
+.front {
+  margin-right: auto;
+}
+.alert {
+  display: grid;
+  max-width: 100%;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 2px 11px;
+  padding: 11px 16px 12px 11px;
+  border-radius: 18px;
+  background: light-dark(#fff, rgb(255 255 255 / 0.08));
+  box-shadow:
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)),
+    0 4px 12px -5px rgb(0 0 0 / 0.16);
+}
+.alert p:first-of-type {
+  font-size: 12.5px;
+  color: var(--critical);
+}
+.alert b {
+  font-weight: 600;
+}
+.alert p {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.alert span {
+  white-space: nowrap;
+}
+
+/* The list of what is left, and the pane beside it. */
+.list .wordmark {
+  width: 47px;
+}
+.heads {
+  display: flex;
+  gap: 8px;
+  padding: 3px 26px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.heads span:first-child {
+  flex: 1;
+}
+.list .heads span + span {
+  width: 72px;
+  text-align: end;
+}
+.list li {
+  gap: 8px;
+  height: 71px;
+}
+.list .ring {
+  width: 42px;
+  margin-right: 2px;
+}
+.list strong {
+  flex: 1;
+  font-weight: 500;
+}
+.list li > span:not(.ring) {
+  width: 72px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.rows li b {
+  white-space: nowrap;
+}
+.list b {
+  font-size: 16px;
+}
+.list small,
+.details small,
+.actions small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.details {
+  width: 300px;
+}
+.page .details li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 8px 0;
+  height: auto;
+  padding: 13px 0;
+}
+.details li b {
+  font-size: 16px;
+}
+.details :is(i, small) {
+  grid-column: 1 / -1;
+}
+.details i {
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) var(--part),
+    light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15)) 0
+  );
+}
+.details .low i {
+  --accent: light-dark(#915200, #ffd60a);
+}
+.details .rows + .heads {
+  padding: 13px 26px 6px;
+  font-weight: 500;
+}
+
+/* The Mac's own notification. */
+.banner {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 1px 11px;
+  width: 324px;
+  padding: 11px 16px 12px 12px;
+  border-radius: 22px;
+  background: var(--content);
+  box-shadow:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.16)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.7)),
+    0 16px 34px -18px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.6));
+}
+.banner b {
+  align-self: end;
+  font-weight: 650;
+}
+
+/* The editor for the message to the AI. */
+.editor .rows {
+  padding: 14px 13px 12px;
+}
+.editor p {
+  min-height: 92px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--line);
+}
+.actions small {
+  flex: 1;
+  --print: var(--count);
+}
+.actions small::before {
+  counter-reset: count var(--print);
+  content: counter(count) " / 60";
+}
+.state.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}

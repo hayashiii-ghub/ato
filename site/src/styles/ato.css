@@ -1,0 +1,1069 @@
+.page .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.page .button.small {
+  min-height: 30px;
+  gap: 6px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+.page .button.small svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.1;
+}
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--header-height);
+  padding-inline: var(--side);
+  background: var(--canvas);
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .masthead {
+      background: color-mix(in srgb, var(--canvas) 78%, transparent);
+      backdrop-filter: saturate(150%) blur(18px);
+    }
+  }
+}
+/* The app's wordmark, its question mark in green. */
+.wordmark {
+  position: relative;
+  display: block;
+  aspect-ratio: 40.55 / 24;
+}
+.wordmark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, currentColor 77%, light-dark(#179c4f, #54d982) 0);
+  mask: url("/assets/ato-mark.svg") center / 100% auto no-repeat;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-end: auto;
+  border-radius: 10px;
+}
+.brand img {
+  display: block;
+}
+body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
+  display: none;
+}
+.languageSwitch {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.07),
+    inset 0 0 0 0.5px var(--hairline);
+}
+.page .languageSwitch button {
+  position: relative;
+  min-width: 38px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Keep touch targets larger than their visible capsule without moving the header. */
+@media (pointer: coarse) {
+  .page .languageSwitch button {
+    min-width: 44px;
+  }
+  .masthead .button {
+    position: relative;
+  }
+  .masthead .button::before,
+  .languageSwitch button::before {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+  }
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(32px, 6svh, 78px) 20px clamp(44px, 6.8svh, 82px);
+  text-align: center;
+}
+/* The icon's light tile needs its shadow to stand out from a light page, as it does in the Dock. */
+.appIcon {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 1px 1px #131e381f) drop-shadow(0 5px 5px #14254a0c)
+    drop-shadow(0 14px 18px light-dark(#1423421f, #0006));
+}
+.heroLead {
+  margin-bottom: clamp(8px, 0.9vw, 12px);
+  color: var(--muted);
+  font-size: clamp(15px, 4.2vw, 25px);
+  font-weight: 650;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.heroLead:lang(ja) {
+  font-feature-settings: "palt";
+  letter-spacing: 0.025em;
+}
+.page :is(h1, h2) span {
+  white-space: nowrap;
+}
+.heroLead + h1 span {
+  display: block;
+}
+.hero h1 {
+  font-size: clamp(36px, 11.3vw, 66px);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+/* Proportional metrics even out the gaps full-width kana leave at this size; the tracking then
+   opens them all by the same amount. */
+.page:lang(ja) :is(h1, h2) {
+  font-feature-settings: "palt";
+  letter-spacing: 0.018em;
+}
+.hero:lang(ja) h1 {
+  font-size: clamp(27px, 8.5vw, 56px);
+  line-height: 1.32;
+}
+/* Leave enough of the demo in view for autoplay on short laptop screens. */
+@media (min-width: 760px) and (max-height: 759px) {
+  .hero {
+    padding-block: 24px 32px;
+  }
+}
+.requirement {
+  margin-top: 15px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The Mac's screen under the hero; its steps play by themselves (client.ts). */
+.tour {
+  width: min(100% - 2 * var(--pad), var(--width));
+  margin: 0 auto var(--apart);
+}
+.desk,
+.art,
+.wide {
+  position: relative;
+  border-radius: clamp(24px, 2.6vw, 32px);
+  background: var(--surface);
+  overflow: hidden;
+}
+/* A phone's menu bar has room for the app's name and the icons. */
+@media (max-width: 759px) {
+  .front > span,
+  .clock > span {
+    display: none;
+  }
+}
+/* The widget and the AI's window, one above the other where there is no room for two. */
+.windows {
+  --critical: light-dark(#b81f24, #ff7875);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 18px;
+  padding: 16px 20px 26px;
+}
+.windows > .widget {
+  width: min(100%, 430px);
+}
+.windows > .chat {
+  width: min(100%, 430px);
+  height: 336px;
+}
+@media (max-width: 579px) {
+  .windows > .widget {
+    gap: 13px;
+    padding: 0 15px;
+  }
+}
+@media (min-width: 1000px) {
+  .windows {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px;
+    height: 536px;
+    padding: 0 6.4% 14px;
+  }
+  .windows > .widget {
+    width: 344px;
+    zoom: 1.42;
+  }
+  .windows > .chat {
+    width: 100%;
+    height: 330px;
+    zoom: 1.1;
+  }
+}
+
+/* The story: 0 the AI is at work, 1 its ring runs down, 2 ato? tells it so, then no mark: it has
+   stopped at a good point. */
+.unit {
+  transition:
+    --main 0.5s,
+    --print 0.5s;
+}
+.typing {
+  visibility: visible;
+}
+.tour:is([data-step="0"], [data-step="1"]) .alert,
+.tour[data-step] .answer,
+.tour:not([data-step]) .typing {
+  display: none;
+}
+:is(.tour, .device)[data-seen] .typing i {
+  animation: think 1.2s infinite both;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.2s !important;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.4s !important;
+}
+.tour[data-seen="play"][data-step="0"] :is(.asked, .titleBar b),
+.tour[data-step="2"] .alert,
+.tour[data-seen]:not([data-step]) .answer {
+  animation: rise 0.4s both;
+}
+.tour .unit.low {
+  --to: var(--remaining);
+}
+.tour .low .value.main {
+  stroke: url("#critical");
+}
+.tour .low .percent {
+  color: var(--critical);
+}
+.tour[data-step="1"] .low {
+  animation: drain 2.2s 0.2s linear both;
+}
+.tour[data-step="1"] .low .value.main {
+  animation: ringLevel 2.2s 0.2s step-end both;
+}
+.tour[data-step="1"] .low .percent {
+  animation: readingLevel 2.2s 0.2s step-end both;
+}
+/* Below the stage: what it does, asking the AI, the note it gets, and what is never read. */
+.part {
+  width: min(100% - 2 * var(--pad), var(--width));
+  margin: 0 auto var(--apart);
+}
+.part h2 {
+  font-size: clamp(27px, 7.6vw, 48px);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.part:lang(ja) h2 {
+  font-size: clamp(22px, 6.5vw, 40px);
+  line-height: 1.5;
+}
+@media (min-width: 680px) {
+  .part h2 {
+    font-size: clamp(36px, 4vw, 48px);
+  }
+  .part:lang(ja) h2 {
+    font-size: clamp(30px, 3.4vw, 40px);
+  }
+}
+.part h2 + p {
+  margin-top: clamp(16px, 1.8vw, 24px);
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.75;
+  color: var(--muted);
+}
+/* With keep-all, Japanese breaks only after punctuation and where the copy allows it (render.ts);
+   balance then picks the break that evens out the lines. */
+.part h2 + p,
+.tile h3,
+.group li > span {
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* A wide picture and a narrow one in each row, crossing over in the second. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(48px, 5.4vw, 80px) 28px;
+}
+.tile {
+  container-type: inline-size;
+  grid-column: span 5;
+}
+.tile:is(:first-child, :last-child) {
+  grid-column: span 7;
+}
+.tile h3 {
+  margin-top: clamp(17px, 1.7vw, 24px);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+}
+/* Inline, so the key breaks with its words instead of standing alone at the end of a line. */
+.page h3 kbd {
+  margin: 0 0.16em;
+  padding: 0.06em 0.4em;
+  border-radius: 6px;
+  font-size: 0.88em;
+  vertical-align: 0.04em;
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 0.5px var(--hairline),
+    0 1px 0 var(--hairline);
+}
+.art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  height: 392px;
+  background:
+    radial-gradient(ellipse 75% 82% at 28% -8%, light-dark(#ffffffd9, #ffffff0f), transparent),
+    linear-gradient(145deg, light-dark(#f5f6f8, #2c2d31), light-dark(#e9ebef, #1c1d21));
+  box-shadow: inset 0 0 0 0.5px light-dark(#19254308, #ffffff0a);
+}
+.listArt {
+  grid-template-columns: auto auto;
+  place-content: center;
+  place-items: start;
+  gap: 14px;
+}
+.listArt .panel {
+  zoom: 0.84;
+}
+/* The AI whose pane is open. */
+.list .low::before,
+.list li {
+  position: relative;
+}
+.list .low::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px -8px;
+  border-radius: 10px;
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+}
+.list .rows {
+  isolation: isolate;
+}
+.alertsArt {
+  align-content: center;
+  gap: 34px;
+}
+.alertsArt .unit {
+  --to: 20;
+  width: 156px;
+  color: light-dark(#1d1d1f, #f5f5f7);
+}
+.alertsArt .value.main {
+  stroke: url("#low");
+}
+.banners {
+  display: grid;
+}
+.banners > * {
+  grid-area: 1 / 1;
+}
+.banner + .banner {
+  opacity: 0;
+}
+.widgetsArt {
+  grid-template-columns: auto auto;
+  place-content: center;
+  gap: 22px;
+}
+@container (max-width: 620px) {
+  .listArt {
+    grid-template-columns: auto;
+  }
+  .listArt .details {
+    display: none;
+  }
+  .widgetsArt {
+    grid-template-columns: auto;
+    gap: 16px;
+  }
+  .widgetsArt .widget {
+    zoom: 0.86;
+  }
+}
+@container (max-width: 440px) {
+  .art :is(.panel, .banner) {
+    zoom: 0.88;
+  }
+  .page .listArt .panel {
+    zoom: 0.76;
+  }
+  .alertsArt .unit {
+    width: 132px;
+  }
+}
+/* The smallest phones, and two tiles side by side on a narrow screen. */
+@container (max-width: 325px) {
+  .page .art :is(.panel, .banner, .widget) {
+    zoom: 0.74;
+  }
+}
+/* One whole Mac, with room around it. */
+.wide {
+  padding: clamp(40px, 6.4vw, 88px) clamp(16px, 4vw, 56px) clamp(40px, 5.4vw, 72px);
+  text-align: center;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 65%,
+    color-mix(in srgb, var(--accent) 10%, var(--surface)),
+    var(--surface)
+  );
+}
+.wide h2 + p {
+  max-width: 38em;
+  margin-inline: auto;
+}
+/* A picture of the laptop with its screen cut out, laid over what the screen shows. The insets are
+   where the picture has its screen, less a sliver that hides behind the bezel. */
+.device {
+  position: relative;
+  width: min(100%, 780px);
+  margin: clamp(40px, 5vw, 68px) auto 0;
+}
+.device img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wall {
+  position: absolute;
+  inset: 3.4% 6.1% 7.5%;
+  overflow: hidden;
+  background: light-dark(#ececef, #131315);
+}
+.wall .menuBar {
+  justify-content: flex-end;
+  zoom: 0.8;
+}
+.wall .widget {
+  position: absolute;
+  top: 13.5%;
+  left: 4.5%;
+  zoom: 0.8;
+}
+.wall .chat {
+  position: absolute;
+  right: 5%;
+  bottom: 9%;
+  width: 324px;
+  height: 214px;
+}
+.library {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(40px, 5vw, 76px);
+}
+@media (max-width: 679px) {
+  .library .panel {
+    zoom: 0.88;
+  }
+}
+.safety {
+  text-align: center;
+}
+/* A grouped list as in System Settings, each row led by its symbol. */
+.group {
+  --inset: 22px;
+  --gap: 18px;
+  --symbol-size: 24px;
+  width: min(100%, 580px);
+  margin: clamp(32px, 4vw, 56px) auto 0;
+  padding-block: 8px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  text-align: start;
+}
+.group li {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.group li:not(.help),
+.group .help a {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: 78px;
+  padding: 14px var(--inset);
+}
+/* The rule between rows starts at the text, as macOS draws it. */
+.group li + li {
+  background: linear-gradient(var(--hairline), var(--hairline))
+    calc(var(--inset) + var(--symbol-size) + var(--gap)) 0 / 100% 1px no-repeat;
+}
+.page .group .solid {
+  flex: none;
+  width: var(--symbol-size);
+  height: var(--symbol-size);
+  color: color-mix(in srgb, var(--accent) 56%, var(--fg));
+  fill: currentColor;
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+.group .help a {
+  border-radius: 0 0 20px 20px;
+  outline-offset: -3px;
+}
+.group .help a:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.group .help small {
+  display: block;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--muted) 80%, var(--fg));
+  font-size: 13px;
+  font-weight: 400;
+}
+.group .help svg:last-child {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted);
+  stroke-width: 2.4;
+}
+
+.footer {
+  display: grid;
+  justify-items: start;
+  gap: 8px 32px;
+  width: min(100% - 2 * var(--pad), var(--width));
+  margin-inline: auto;
+  padding: 24px 0 44px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.related,
+.footerLinks {
+  display: flex;
+  gap: clamp(16px, 3vw, 26px);
+}
+.related {
+  font-weight: 500;
+  color: var(--muted);
+}
+.related img {
+  display: block;
+}
+.related a,
+.footerLinks a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 6px;
+}
+.related a[aria-current],
+.footer a:is(:hover, :focus-visible) {
+  color: var(--fg);
+}
+.footer a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (min-width: 600px) {
+  .footer {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+/* Each picture loops while it is in view (client.ts): "play" runs it and "wait" holds it. Without a
+   mark it shows the frame the loop rests on longest. Neighbors start apart, so that one moves while
+   the other rests. */
+[data-seen] {
+  --loop: 7s;
+  --late: 0s;
+}
+.tile:nth-child(even) > [data-seen] {
+  --late: 1.5s;
+}
+[data-seen="wait"] *,
+[data-seen="wait"] *::before,
+[data-seen="wait"] *::after {
+  animation-play-state: paused !important;
+}
+.connectArt[data-seen] .switch > .state:not(.on) {
+  animation: press var(--loop) infinite both;
+}
+.connectArt[data-seen] .spin {
+  animation: whirl var(--loop) linear infinite both;
+}
+.connectArt[data-seen] .switch > .on {
+  animation: connect var(--loop) infinite both;
+}
+.listArt[data-seen] .list {
+  transform-origin: 50% 0;
+  animation: opens var(--loop) infinite both;
+}
+.listArt[data-seen] .low::before {
+  animation: lit var(--loop) infinite both;
+}
+.listArt[data-seen] .details {
+  animation: slides var(--loop) infinite both;
+}
+/* The five hours run down past both alerts. */
+.alertsArt[data-seen] {
+  --loop: 8.4s;
+}
+.alertsArt[data-seen] .unit {
+  animation: runsDown var(--loop) linear infinite both;
+}
+.alertsArt[data-seen] .value.main {
+  animation: warns var(--loop) infinite both;
+}
+.alertsArt[data-seen] .banner {
+  animation: first var(--loop) infinite both;
+}
+.alertsArt[data-seen] .banner + .banner {
+  animation-name: second;
+}
+.widgetsArt[data-seen] .unit {
+  animation: draws var(--loop) var(--late) infinite both;
+}
+.device[data-seen] {
+  --loop: 8s;
+}
+.device[data-seen] .typing {
+  animation: work var(--loop) infinite both;
+}
+.device .log > :not(.asked) {
+  grid-area: 2 / 1;
+}
+.device:not([data-seen]) .typing {
+  display: none;
+}
+.device[data-seen] .answer {
+  animation: answer var(--loop) infinite both;
+}
+/* The text appears along its lines, as it is typed. */
+.messageArt[data-seen] .written {
+  color: transparent;
+  background: linear-gradient(var(--ink) 0 0) 0 0 / 0% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: write var(--loop) infinite both;
+}
+.messageArt[data-seen] .actions small {
+  animation: count var(--loop) infinite both;
+}
+.messageArt[data-seen] .caret {
+  animation: waits var(--loop) steps(1) infinite both;
+}
+@media (max-width: 999px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tile:is(.tile, :first-child, :last-child) {
+    grid-column: auto;
+  }
+  .library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library > :first-child {
+    text-align: center;
+  }
+}
+@media (max-width: 679px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 460px);
+    margin-inline: auto;
+  }
+  .art:not(.listArt, .widgetsArt) {
+    height: 330px;
+  }
+  /* A small laptop has room for one thing. */
+  .wall .menuBar {
+    zoom: 0.62;
+  }
+  .wall .widget {
+    display: none;
+  }
+  .wall .chat {
+    inset: 30px 0 auto;
+    width: 350px;
+    height: 182px;
+    margin: auto;
+    zoom: 0.72;
+  }
+}
+@media (max-width: 580px) {
+  .hero {
+    padding-block: clamp(28px, 4.8svh, 46px) clamp(36px, 5svh, 52px);
+  }
+  .page {
+    font-size: 16px;
+  }
+  .masthead {
+    gap: 8px;
+  }
+  .masthead .button.small svg {
+    display: none;
+  }
+}
+/* The smallest phones. */
+@media (max-width: 374px) {
+  .masthead {
+    gap: 6px;
+  }
+  .masthead .button.small {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .group {
+    --inset: 16px;
+    --gap: 12px;
+  }
+  .group li {
+    font-size: 15px;
+  }
+  .group .help small:lang(ja) {
+    font-size: 12px;
+    font-feature-settings: "palt";
+  }
+  .windows {
+    padding-inline: 14px;
+  }
+  .readout {
+    margin-inline: 0;
+  }
+  .readout b {
+    font-size: 12px;
+  }
+  .chat {
+    font-size: 12.5px;
+  }
+  .log {
+    padding-inline: 14px;
+  }
+  .library .panel {
+    zoom: 0.74;
+  }
+  .wall .chat {
+    zoom: 0.56;
+  }
+}
+@keyframes think {
+  30% {
+    opacity: 0.8;
+    translate: 0 -2px;
+  }
+  60% {
+    opacity: 0.35;
+    translate: 0 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes press {
+  0%,
+  6%,
+  10%,
+  12%,
+  98%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  8% {
+    scale: 0.9;
+  }
+  14%,
+  96% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes whirl {
+  0%,
+  12% {
+    opacity: 0;
+    rotate: 0turn;
+  }
+  14%,
+  24% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+    rotate: 1.6turn;
+  }
+}
+@keyframes connect {
+  0%,
+  26%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  29%,
+  94% {
+    opacity: 1;
+  }
+}
+@keyframes drain {
+  from {
+    --main: var(--from);
+    --print: var(--from);
+  }
+  73% {
+    --main: 20;
+    --print: 20;
+  }
+}
+@keyframes ringLevel {
+  0% {
+    stroke: url("#normal");
+  }
+  73% {
+    stroke: url("#low");
+  }
+  100% {
+    stroke: url("#critical");
+  }
+}
+@keyframes readingLevel {
+  0% {
+    color: inherit;
+  }
+  73% {
+    color: light-dark(#915200, #ffd60a);
+  }
+  100% {
+    color: var(--critical);
+  }
+}
+/* It closes and opens again at the end, so the picture is never empty while it waits to be seen. */
+@keyframes opens {
+  0%,
+  87%,
+  97%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  90%,
+  94% {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes lit {
+  0%,
+  16%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  89% {
+    opacity: 1;
+  }
+}
+@keyframes slides {
+  0%,
+  18% {
+    opacity: 0;
+    translate: -14px 0;
+  }
+  24%,
+  87% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+@keyframes runsDown {
+  0%,
+  6% {
+    --main: 46;
+  }
+  26%,
+  52% {
+    --main: 20;
+  }
+  62%,
+  98% {
+    --main: 10;
+  }
+  100% {
+    --main: 46;
+  }
+}
+@keyframes warns {
+  0%,
+  25% {
+    stroke: url("#normal");
+  }
+  26%,
+  61% {
+    stroke: url("#low");
+  }
+  62%,
+  98% {
+    stroke: url("#critical");
+  }
+  99%,
+  100% {
+    stroke: url("#normal");
+  }
+}
+@keyframes first {
+  0%,
+  27% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  32%,
+  59% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  62%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+@keyframes second {
+  0%,
+  63% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  68%,
+  94% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+@keyframes draws {
+  6%,
+  9% {
+    --main: 0;
+    --second: 0;
+  }
+  0%,
+  30%,
+  100% {
+    --main: var(--to);
+    --second: var(--week);
+  }
+}
+@keyframes work {
+  0%,
+  19% {
+    opacity: 1;
+  }
+  21%,
+  96% {
+    opacity: 0;
+  }
+}
+@keyframes answer {
+  0%,
+  21% {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  26%,
+  92% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  95%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+@keyframes write {
+  0%,
+  8% {
+    background-size: 0% 100%;
+  }
+  50%,
+  95% {
+    background-size: 100% 100%;
+  }
+  95.1%,
+  100% {
+    background-size: 0% 100%;
+  }
+}
+@keyframes count {
+  0%,
+  8% {
+    --print: 0;
+  }
+  50%,
+  95% {
+    --print: var(--count);
+  }
+  95.1%,
+  100% {
+    --print: 0;
+  }
+}
+@keyframes waits {
+  0%,
+  56%,
+  70%,
+  84%,
+  95% {
+    opacity: 0;
+  }
+  50%,
+  63%,
+  77%,
+  91% {
+    opacity: 1;
+  }
+}

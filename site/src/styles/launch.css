@@ -1,0 +1,637 @@
+.hero .installActions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: clamp(26px, 2.45vw, 34px);
+}
+/* Keep the capsule rim visible against both the sheet and the page. */
+.page
+  :is(.button, .guideActions button, .launchHeading button, .languageSwitch [aria-pressed="true"]) {
+  --face: light-dark(#f9f9fb, #37373a);
+  --edge: light-dark(#181f3030, #0009);
+  --shine: light-dark(#fff, #ffffff31);
+  --depth: light-dark(#1421381a, #0005);
+  --face-shadow:
+    inset 0 1px 0 var(--shine), inset 0 -1px 0 color-mix(in srgb, var(--shine) 70%, transparent);
+  color: var(--fg);
+  background:
+    radial-gradient(ellipse 86% 47% at 50% -14%, var(--shine), transparent),
+    radial-gradient(ellipse 84% 43% at 50% 116%, var(--shine), transparent),
+    linear-gradient(180deg, #ffffff09, #00000003 53%, #ffffff08), var(--face);
+  box-shadow:
+    var(--face-shadow),
+    0 0 0 0.65px var(--edge),
+    0 1px 2px var(--depth),
+    0 5px 12px -5px var(--depth);
+  transition:
+    scale 0.18s ease-out,
+    box-shadow 0.18s,
+    filter 0.18s;
+}
+.page .button:not(.plain),
+.launch:not([data-step="match"], [data-step="trust"], [data-step="stop"])
+  .guideActions
+  button:last-child {
+  color: var(--on-accent);
+  --face: var(--accent);
+  --hover-filter: saturate(1.08);
+  --edge: color-mix(in srgb, var(--face) 70%, #0002);
+  --shine: #ffffff4d;
+  --depth: color-mix(in srgb, var(--face) 12%, #0001);
+  --face-shadow: inset 0 1px 0 var(--shine), inset 0 -1px 0 #ffffff30, inset 0 -2px 3px #0001;
+  background:
+    radial-gradient(ellipse 74% 35% at 50% -10%, #ffffff35, transparent),
+    radial-gradient(ellipse 74% 33% at 50% 110%, #ffffff28, transparent),
+    linear-gradient(180deg, #ffffff0a, transparent 44%, #00000009 74%, transparent), var(--face);
+}
+.page .languageSwitch [aria-pressed="true"] {
+  --face: var(--raised);
+  --edge: light-dark(#0001, #0005);
+}
+@media (hover: hover) {
+  .page :is(.button, .launch button):hover {
+    filter: var(--hover-filter, brightness(1.055) saturate(1.05));
+    box-shadow:
+      var(--face-shadow),
+      0 0 0 0.7px var(--edge),
+      0 2px 4px var(--depth),
+      0 7px 14px -5px var(--depth);
+  }
+}
+.page :is(.button, .launch button, .languageSwitch [aria-pressed="true"]):active {
+  filter: brightness(0.93);
+  box-shadow:
+    inset 0 2px 4px #0002,
+    inset 0 -1px var(--shine),
+    0 0 0 0.65px var(--edge);
+  transition-duration: 0.07s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page :is(.button, .launch button):active {
+    scale: 0.975;
+  }
+}
+@media (forced-colors: active) {
+  .page :is(.button, .launch button, .languageSwitch [aria-pressed="true"]) {
+    outline: 1px solid ButtonText;
+  }
+  .page :is(.button, .launch button, .languageSwitch button):focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+@media (max-width: 380px) {
+  .page .installActions .button {
+    padding-inline: 15px;
+    font-size: 15px;
+  }
+}
+html:has(.launch[open]) {
+  overflow: hidden;
+}
+.page .launch [hidden] {
+  display: none !important;
+}
+.launch {
+  width: min(356px, 100% - 20px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+  padding: 0;
+  color: var(--fg);
+  border: 0;
+  border-radius: 26px;
+  box-shadow:
+    0 15px 48px #07112640,
+    0 0 0 0.6px var(--hairline);
+  --sheet: light-dark(#f8f9fb, #232427);
+  --paper: light-dark(white, #39393d);
+  --guide-text: light-dark(#545861, #c0c1c6);
+  --ink-accent: light-dark(#106b38, #63da94);
+  background: var(--sheet);
+  font: 500 13px/1.45 var(--system);
+  text-align: center;
+}
+.launch::backdrop {
+  background: light-dark(#17213a42, #04081595);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  .launch::backdrop {
+    backdrop-filter: blur(8px);
+  }
+}
+.launch[open] {
+  animation: openScene 0.22s ease-out;
+}
+.launchSheet,
+.requestSheet {
+  padding: 14px 16px 12px;
+}
+.launchHeading {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+}
+.launchHeading .wordmark {
+  width: 51px;
+  display: block;
+  margin-left: 5px;
+}
+.launchHeading #launch-title {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.launchHeading [role="status"],
+.launchHeading progress {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--guide-text);
+  font-size: 12px;
+}
+.launchHeading progress {
+  height: 5px;
+  appearance: none;
+  border: none;
+  width: 74px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--hairline);
+  accent-color: var(--ink-accent);
+}
+.launch .launchHeading progress::-webkit-progress-bar {
+  background: none;
+}
+.launchHeading progress::-webkit-progress-value {
+  background: var(--ink-accent);
+  transition: width 0.2s;
+}
+.launchHeading progress::-moz-progress-bar {
+  background: var(--ink-accent);
+}
+.launch .launchHeading button {
+  position: relative;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+}
+.launch .launchHeading button:before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+.launch .launchHeading button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+.launchStep,
+.decision {
+  min-height: 310px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.launchStep > div {
+  width: 100%;
+}
+.launchStep h3,
+.decision h3,
+.requestBody h2 {
+  font: 650 19px/1.4 var(--system);
+  margin: 0;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.launch p {
+  color: var(--guide-text);
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 430;
+  text-wrap: pretty;
+  margin: 4px 0 0;
+}
+.launch details p {
+  padding-bottom: 8px;
+}
+.launch a,
+.launch summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 550;
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--ink-accent);
+}
+.launch summary::-webkit-details-marker {
+  display: none;
+}
+.launch details[open] summary svg {
+  rotate: 90deg;
+}
+.page .decision > svg {
+  height: 66px;
+  width: 66px;
+  stroke-width: 1.2;
+  color: var(--ink-accent);
+  margin-bottom: 14px;
+}
+.decision[data-panel="stop"] > svg {
+  color: light-dark(#874313, #ffd5aa);
+}
+.launch .guideActions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding-block: 3px;
+}
+.launch .guideActions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 999px;
+  font: 550 13px/1.3 var(--system);
+  letter-spacing: -0.015em;
+  padding: 4px 5px;
+}
+.guideActions button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.guideActions button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+/* A trust decision must never look like the default action. */
+.launch:is([data-step="match"], [data-step="trust"], [data-step="stop"])
+  .guideActions
+  button:last-child {
+  --face: color-mix(in srgb, var(--ink-accent) 6%, var(--paper));
+  color: var(--ink-accent);
+}
+.downloadHelp {
+  min-height: 186px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.launch .downloadHelp h3 {
+  font: 650 18px/1.4 var(--system);
+  letter-spacing: -0.03em;
+}
+.launch .downloadHelp p {
+  max-width: 23em;
+}
+.requestBody {
+  display: grid;
+  align-items: center;
+  min-height: 178px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.requestBody .inspection {
+  position: relative;
+  width: max-content;
+  margin: 0 auto 10px;
+  line-height: 0;
+}
+.page .inspection svg {
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  right: -8px;
+  bottom: -1px;
+  stroke-width: 2.6;
+  color: var(--ink-accent);
+  fill: var(--paper);
+  filter: drop-shadow(0 1px 3px #10121722);
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  height: 164px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 0.6px var(--hairline);
+}
+.reader div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 13px;
+  min-height: 35px;
+  border-bottom: 0.7px solid var(--hairline);
+  font-size: 12px;
+  color: var(--guide-text);
+}
+.reader b {
+  font-weight: 550;
+  color: var(--fg);
+}
+.reader textarea {
+  resize: none;
+  min-height: 0;
+  flex: 1;
+  width: 100%;
+  padding: 11px 13px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  font: 430 13px/1.65 var(--system);
+  scrollbar-width: thin;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0 0 14px 14px;
+}
+.reader textarea:focus-visible {
+  outline-offset: -2px;
+}
+.pasteKeys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 27px;
+}
+.pasteKeys kbd {
+  display: grid;
+  place-items: center;
+  height: 59px;
+  width: 62px;
+  border-radius: 13px;
+  background: var(--paper);
+  font: 550 26px/1 var(--system);
+  box-shadow:
+    inset 0 1px #ffffff24,
+    0 0 0 0.7px var(--hairline),
+    0 3px 0 light-dark(#c9cdd5, #18181a),
+    0 3.5px 0 0.5px var(--hairline),
+    0 6px 8px #0b10181a;
+  animation: tapKey 0.43s 0.41s ease-out;
+}
+.pasteKeys kbd:first-child {
+  width: 79px;
+  animation-delay: 0.23s;
+  animation-duration: 0.72s;
+}
+@keyframes tapKey {
+  18%,
+  65% {
+    transform: translateY(3px);
+    color: var(--ink-accent);
+  }
+}
+@media (max-width: 360px) {
+  .requestSheet,
+  .launchSheet {
+    padding-inline: 12px;
+  }
+  .launch .guideActions button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .launch h3 {
+    font-size: 17px;
+  }
+}
+@media (pointer: coarse) {
+  .launch .guideActions button {
+    min-height: 44px;
+  }
+  .reader textarea {
+    font-size: 16px;
+  }
+}
+.launchArt {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 207px;
+  pointer-events: none;
+  user-select: none;
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.4;
+  --active: #1267df;
+  --rim: light-dark(#ffffffeb, #ffffff30);
+  --glass: var(--paper);
+  text-align: left;
+}
+.launchArt > small {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 10px;
+  color: var(--guide-text);
+}
+.launch[data-step="match"] .launchArt strong {
+  background: var(--hairline);
+  color: inherit;
+}
+.launch[data-step="match"] .launchArt strong::before,
+.launch[data-step="match"] .launchArt strong::after {
+  display: none;
+}
+.launchArt strong::before {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 22px;
+  top: 65%;
+  right: 14%;
+  background: #17181a;
+  clip-path: polygon(0 0, 100% 65%, 56% 65%, 85% 96%, 64% 100%, 36% 73%, 0 95%);
+  filter: drop-shadow(0 1px 1px #fff);
+  animation: moveCue 0.36s ease-out;
+  z-index: 1;
+}
+@keyframes moveCue {
+  from {
+    transform: translate(20px, 13px);
+    opacity: 0.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .launch[open],
+  .page .launch *,
+  .page .launch *::before,
+  .page .launch *::after {
+    animation: none;
+    transition: none;
+  }
+}
+.launchArt > div:not(.appleStrip) {
+  width: min(254px, 92%);
+  box-shadow:
+    inset 0 0 0 0.8px var(--rim),
+    0 1px 3px #0010242e,
+    0 16px 32px -8px #06112865;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(150%);
+  padding: 14px;
+  border-radius: 20px;
+  animation: openScene 280ms ease-out;
+}
+@keyframes openScene {
+  from {
+    transform: translateY(6px) scale(0.97);
+    opacity: 0.45;
+  }
+}
+.launchArt strong {
+  position: relative;
+  color: white;
+  font-weight: 600;
+  background: var(--active);
+}
+.launchArt strong::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid light-dark(#0070ed, #8aceff);
+  border-radius: inherit;
+  animation: guideRing 680ms ease-out;
+}
+@keyframes guideRing {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+.macAlert {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 5px;
+}
+.alertIcon {
+  position: relative;
+  margin-bottom: 2px;
+}
+.alertIcon img {
+  display: block;
+  width: 48px;
+  filter: drop-shadow(0 2px 3px #04132933);
+}
+.alertIcon i {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  width: 19px;
+  height: 19px;
+  background: #ffbc31;
+  box-shadow: 0 0 0 1.5px white;
+  border-radius: 50%;
+  color: #593402;
+  font: 800 14px/19px var(--system);
+}
+.macAlert small {
+  font-size: 12px;
+  color: var(--guide-text);
+}
+.macAlert > div:last-child,
+.securityPane div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  margin-top: 7px;
+}
+.macAlert span,
+.macAlert strong,
+.securityPane strong {
+  flex: 1;
+  padding: 6px 1px;
+  font-size: 12px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.macAlert span {
+  background: var(--hairline);
+}
+.appleStrip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 31px;
+  padding-left: 20px;
+  background: var(--glass);
+  font-weight: 600;
+}
+.appleStrip b {
+  font:
+    18px/1 -apple-system,
+    system-ui;
+}
+.launchArt .appleMenu,
+.launchArt .settingsList {
+  display: grid;
+  gap: 5px;
+  padding: 9px;
+  border-radius: 16px;
+}
+.launchArt .appleMenu {
+  align-self: start;
+  justify-self: start;
+  margin: 34px 0 0 10px;
+  width: min(212px, 90%);
+}
+.launchArt :is(.appleMenu, .settingsList) :is(strong, span:not(.lights)) {
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+}
+.settingsList .lights {
+  --red: #ff6058;
+  --yellow: #ffbf2e;
+  --green: #28c840;
+  margin: 4px 8px 7px;
+}
+.settingsList svg,
+.securityPane svg {
+  width: 19px;
+  height: 19px;
+}
+.settingsList span svg {
+  color: var(--accent);
+}
+.securityPane b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.securityPane div {
+  flex-direction: column;
+  align-items: start;
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+}
+.securityPane strong {
+  align-self: end;
+  padding-inline: 14px;
+}
