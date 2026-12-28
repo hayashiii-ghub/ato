@@ -567,13 +567,12 @@ html:has(.launch[open]) {
 .launchArt strong::before {
   content: "";
   position: absolute;
-  width: 17px;
-  height: 22px;
+  width: 19px;
+  height: 25px;
   top: 65%;
   right: 14%;
-  background: #17181a;
-  clip-path: polygon(0 0, 100% 65%, 56% 65%, 85% 96%, 64% 100%, 36% 73%, 0 95%);
-  filter: drop-shadow(0 1px 1px #fff);
+  background: url("./cursor.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #0005);
   animation: moveCue 0.36s ease-out;
   z-index: 1;
 }
