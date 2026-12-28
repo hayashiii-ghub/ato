@@ -1,7 +1,7 @@
 import { siteCopy, siteLanguageStorageKey, type SiteLanguage } from "./copy";
 import { restoreLaunch } from "./launch";
 
-export let language: SiteLanguage = "en";
+export let language: SiteLanguage = document.documentElement.lang === "ja" ? "ja" : "en";
 let temporaryLanguage: SiteLanguage | undefined;
 
 function saveLanguage(next: SiteLanguage) {
@@ -26,11 +26,28 @@ function preferredLanguage(): SiteLanguage {
     : "en";
 }
 
+function syncShareURL() {
+  const url = new URL(location.href);
+  if (url.pathname === "/ja/") url.pathname = "/";
+  if (language === "ja") url.searchParams.set("lang", "ja");
+  else if (url.searchParams.has("lang")) url.searchParams.delete("lang");
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
+
 function updateMetadata() {
+  syncShareURL();
   const meta = siteCopy[language].meta;
   document.documentElement.lang = language;
   document.title = meta.title;
+  const image = document.querySelector<HTMLMetaElement>('meta[property="og:image"]')!;
+  const imageURL = image.dataset[language]!;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!;
+  const pageURL = new URL(language === "ja" ? "/?lang=ja" : "/", canonical.href).href;
+  canonical.href = pageURL;
   const values = [
+    ['meta[property="og:image"]', imageURL],
+    ['meta[name="twitter:image"]', imageURL],
+    ['meta[property="og:url"]', pageURL],
     ['meta[name="description"]', meta.description],
     ['meta[property="og:title"]', meta.title],
     ['meta[property="og:description"]', meta.description],
@@ -75,14 +92,12 @@ export function bindLanguage(render: (language: SiteLanguage) => string, onRende
   window.addEventListener("storage", (event) => {
     if (event.key === null || event.key === siteLanguageStorageKey) updateLanguage();
   });
-  // Each app has its own origin. Consume the incoming choice once so reloads respect later switches.
+  // Keep the selected language in links copied from the address bar.
   const url = new URL(location.href);
-  const incoming = url.searchParams.get("lang");
-  if (incoming === "ja" || incoming === "en") {
-    saveLanguage(incoming);
-    url.searchParams.delete("lang");
-    history.replaceState(history.state, "", url);
-  }
-  if (preferredLanguage() === language) onRender();
-  else updateLanguage();
+  const incoming = url.searchParams.get("lang") ?? (url.pathname === "/ja/" ? "ja" : null);
+  if (incoming === "ja" || incoming === "en") saveLanguage(incoming);
+  if (preferredLanguage() === language) {
+    syncShareURL();
+    onRender();
+  } else updateLanguage();
 }

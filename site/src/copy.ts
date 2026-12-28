@@ -72,8 +72,9 @@ export const siteCopy = {
       title: "ato?",
       description:
         "When you’re running low, ato? tells your AI how much is left and passes along your instructions. See usage for Codex, Claude, Grok and Gemini in a Mac widget.",
+      cardTitle: ["AI limits,", "at a glance."],
       imageAlt:
-        "The ato? app icon, a green ring around a question mark, above the headline “Your AI knows what’s left, too.”",
+        "ato? — AI limits, at a glance. Four usage rings and a Codex reset notice in a Mac widget.",
     },
     skip: "Skip to content",
     home: "ato? home",
@@ -202,8 +203,8 @@ export const siteCopy = {
       title: "ato?",
       description:
         "残りが少なくなると、作業中のAIに残量とあなたの伝言が届きます。Codex・Claude・Grok・Geminiの残量は、Macのウィジェットでも確認できます。",
-      imageAlt:
-        "緑の輪と「?」のアプリアイコンと、英語の見出し「Your AI knows what’s left, too.」。",
+      cardTitle: ["AIの利用枠、", "あと何％？"],
+      imageAlt: "ato?「AIの利用枠、あと何％？」4サービスの残量リングとCodexのリセット時刻。",
     },
     skip: "本文へ移動",
     home: "ato? ホーム",
