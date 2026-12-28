@@ -20,36 +20,37 @@
         display: grid;
         place-items: center;
         align-content: center;
-        gap: 83px;
+        grid-template-rows: 110px 178px;
+        gap: 70px;
         width: 100vw;
         height: 100vh;
         overflow: hidden;
         color: #1d1d1f;
       }
       .product {
-        width: 212px;
-        height: 212px;
+        /* Match the ring diameters despite different SVG viewBox margins. */
+        width: 128px;
+        height: 128px;
       }
       .page h1 {
-        font-size: 112px;
+        font-size: 90px;
         letter-spacing: -0.033em;
-        font-weight: 700;
+        font-weight: 600;
         line-height: 1.18;
         white-space: nowrap;
       }
       .page h1:lang(ja) {
-        font-size: 101px;
+        font-size: 82px;
         letter-spacing: -0.012em;
-        font-weight: 700;
         font-feature-settings: "palt";
       }
       .example {
         display: flex;
         align-items: center;
-        gap: 47px;
+        gap: 40px;
       }
       .page .ring {
-        width: 146px;
+        width: 124px;
       }
       .unit.low {
         --to: 10;
@@ -60,7 +61,7 @@
       .services {
         display: flex;
         align-items: center;
-        gap: 40px;
+        gap: 42px;
       }
     </style>
   </head>
