@@ -21,9 +21,9 @@ function show(step: number, round: number) {
   tour.querySelectorAll<HTMLElement>("[data-agent]").forEach((name, i) => {
     name.hidden = i % services.length !== turn;
   });
-  // The AI at work uses up its own ring.
+  // Both widget sizes repeat the same service order.
   tour.querySelectorAll(".unit").forEach((unit, i) => {
-    unit.classList.toggle("low", step > 0 && i === turn);
+    unit.classList.toggle("low", step > 0 && i % services.length === turn);
   });
 }
 

@@ -107,6 +107,7 @@ for (const language of ["en", "ja"] as const) {
     const told = usage.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
     expect(tour).toContain(`<ol class="sr" role="list">${told}</ol>`);
     expect(tour).toContain('<div class="desk" aria-hidden="true">');
+    expect(tour).toContain(renderWidget("medium") + renderWidget("small"));
     // The AIs take turns in the menu bar, in the chat and in the alert; until then only the first
     // one shows. The alert is worded as the app words it.
     const names = [...tour.matchAll(/<b data-agent( hidden)?>(.*?)<\/b>/g)].map(
@@ -127,6 +128,20 @@ for (const language of ["en", "ja"] as const) {
     // The message is one the app would take.
     expect(message.sample.length).toBeLessThanOrEqual(60);
     expect(tour).toContain(`<p>${escapeHtml(message.sample)}</p></div><p class="typing">`);
+  });
+
+  test(`keeps four ${language} feature tiles with only the phone in the last one`, () => {
+    const html = renderPage(language);
+    const tiles = html.split('<li class="tile">').slice(1);
+    expect(tiles).toHaveLength(4);
+    const phone = tiles[3]!.split("</section>")[0]!;
+    expect(phone).toContain('src="/assets/phone.webp"');
+    expect(phone).not.toContain('class="widget ');
+    expect(phone).toContain("Tailscale");
+    expect(phone.match(/09:41/g)).toHaveLength(1);
+    expect(phone).toContain("Last reading 09:41");
+    expect(phone).toContain("<strong>Grok</strong><span></span>");
+    for (const { name } of services) expect(phone).toContain(name);
   });
 }
 
