@@ -365,3 +365,38 @@ test("serves the Japanese description and card without running client scripts", 
     );
   }
 });
+
+test("connects both published languages and identifies the app in search results", () => {
+  const home = "https://ato.shigoto.dev/";
+  const links = { en: home, ja: home + "?lang=ja", "x-default": home };
+  const sitemap = readFileSync(resolve(output, "sitemap.xml"), "utf8");
+  assert.deepEqual(
+    [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]),
+    [home, links.ja],
+  );
+  for (const lang of ["en", "ja"] as const) {
+    const html = readFileSync(
+      resolve(output, lang === "en" ? "index.html" : "ja/index.html"),
+      "utf8",
+    );
+    const copy = siteCopy[lang];
+    assert.ok(html.includes(`<title>${escapeHtml(copy.meta.title)}</title>`));
+    assert.ok(copy.meta.title.includes("Mac") || copy.meta.title.includes("Finder"));
+    assert.ok(copy.meta.title.startsWith("ato?"));
+    assert.ok(html.includes(`<link rel="canonical" href="${links[lang]}">`));
+    for (const [locale, href] of Object.entries(links)) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${locale}" href="${href}">`));
+    }
+    const schema = html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s);
+    assert.ok(schema);
+    assert.deepEqual(JSON.parse(schema[1]!), {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "ato?",
+      url: home,
+    });
+    assert.ok(
+      copy.requirement.startsWith(lang === "ja" ? "無料 · macOS 26以降" : "Free · macOS 26+"),
+    );
+  }
+});

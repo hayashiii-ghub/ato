@@ -71,8 +71,41 @@
 .shortOffer button {
   display: none;
 }
+@media (max-width: 759px) {
+  .shortOffer {
+    width: min(100%, 364px);
+  }
+  .shortLink {
+    gap: 9px;
+    padding: 12px;
+    border-radius: 20px;
+    background: light-dark(white, #262629);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 2px 4px #09112108,
+      0 6px 18px #0911210d;
+  }
+  .shortPhoto {
+    width: 46px;
+  }
+  .shortText {
+    flex: 1;
+    min-width: 0;
+    font-size: clamp(13px, 3.75vw, 15px);
+  }
+  .shortPlay {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--canvas));
+  }
+  .shortLink:active {
+    background: var(--surface);
+  }
+}
 @media (max-width: 374px) {
   .shortLink {
+    padding: 11px 10px;
     gap: 7px;
   }
   .shortText {
