@@ -122,7 +122,8 @@
 }
 
 /* The floating card only accompanies the first screen. Keep its space clear of the demo's chat window. */
-@media (min-width: 1100px) and (min-height: 640px) and (scripting: enabled) {
+@media (scripting: enabled) and (min-width: 1100px) and (min-height: 640px),
+  (scripting: enabled) and (max-width: 759px) and (min-height: 560px) {
   body:not([data-inline-short]) .page {
     --card-width: clamp(196px, min(15.5vw, 26svh), 236px);
     --card-inset: clamp(20px, 1.9vw, 36px);
@@ -195,18 +196,56 @@
     .shortOffer button:hover {
       background: var(--surface);
     }
-    .windows {
-      padding-inline-end: max(6.4%, var(--card-space));
-    }
-    /* The fixed-width widget otherwise spills into the chat beside the card. */
-    @media (max-width: 1299px) {
-      .windows > .widget {
-        zoom: 1.15;
+    @media (max-width: 759px) {
+      --card-width: clamp(108px, min(33vw, 17svh), 148px);
+      --card-inset: 16px;
+      .shortLink {
+        padding: 0;
+      }
+      .shortOffer {
+        right: max(var(--card-inset), env(safe-area-inset-right));
+        bottom: max(var(--card-inset), env(safe-area-inset-bottom));
+        border-radius: 16px;
+      }
+      .shortPhoto {
+        border-radius: 16px 16px 0 0;
+      }
+      .shortText {
+        padding: 9px 8px 10px;
+        font-size: clamp(11px, 3.1vw, 13px);
+        line-height: 1.4;
+      }
+      .shortDetail {
+        display: none;
+      }
+      .shortPlay {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+      }
+      .shortOffer button {
+        width: 26px;
+        height: 26px;
+        font-size: 14px;
+      }
+      .shortOffer button::after {
+        inset: -9px;
       }
     }
-    @media (max-height: 1024px) {
-      .desk .menuBar {
-        padding-inline-end: max(18px, var(--card-space));
+    @media (min-width: 1100px) {
+      .windows {
+        padding-inline-end: max(6.4%, var(--card-space));
+      }
+      /* The fixed-width widget otherwise spills into the chat beside the card. */
+      @media (max-width: 1299px) {
+        .windows > .widget {
+          zoom: 1.15;
+        }
+      }
+      @media (max-height: 1024px) {
+        .desk .menuBar {
+          padding-inline-end: max(18px, var(--card-space));
+        }
       }
     }
   }
