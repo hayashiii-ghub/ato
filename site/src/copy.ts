@@ -70,9 +70,9 @@ const aiCopy = {
 export const siteCopy = {
   en: {
     meta: {
-      title: "ato?",
+      title: "ato? – Track AI usage limits on Mac",
       description:
-        "When you’re running low, ato? tells your AI how much is left and passes along your instructions. See usage for Codex, Claude, Grok and Gemini in a Mac widget.",
+        "See how much of your Codex, Claude, Grok and Gemini limits you have left in a free Mac widget. Get alerts when a limit is near and send instructions to your AI.",
       cardTitle: "AI limits, at a glance.",
       imageAlt:
         "ato? — AI limits, at a glance. Four usage rings for Codex, Claude, Grok and Gemini flank the green question mark logo.",
@@ -157,7 +157,7 @@ export const siteCopy = {
       confirmReason:
         "Apple cannot verify that this app is free of malware that may harm your Mac or compromise your privacy. Only open it if you’re sure it’s from a trustworthy source.",
     },
-    requirement: "macOS 26+ · Apple Silicon",
+    requirement: "Free · macOS 26+ · Apple Silicon",
     short: {
       title: "Hayayuki features ato?",
       detail: "49 sec · In Japanese",
@@ -217,9 +217,9 @@ export const siteCopy = {
   },
   ja: {
     meta: {
-      title: "ato?",
+      title: "ato?｜Codex・Claude・Grok・Geminiの利用枠を確認できるMacアプリ",
       description:
-        "残りが少なくなると、作業中のAIに残量とあなたの伝言が届きます。Codex・Claude・Grok・Geminiの残量は、Macのウィジェットでも確認できます。",
+        "ato? はCodex・Claude・Grok・Geminiの残量とリセット時刻を確認できる無料のMacアプリです。ウィジェットで利用枠を一覧でき、残りが少なくなると作業中のAIに伝言を送れます。",
       cardTitle: "AIの利用枠、あと何％？",
       imageAlt:
         "ato?「AIの利用枠、あと何％？」緑の「？」の左右に並ぶCodex・Claude・Grok・Geminiの残量リング。",
@@ -303,7 +303,7 @@ export const siteCopy = {
       confirmReason:
         "Appleは、このアプリにMacに損害を与えたり、プライバシーを侵害する可能性のあるマルウェアが含まれていないことを検証できません。信頼できる提供元からのものであることが確認できない限り、このアプリを開かないでください。",
     },
-    requirement: "macOS 26以降 · Apple Silicon",
+    requirement: "無料 · macOS 26以降 · Apple Silicon",
     short: {
       title: "はやゆきさんに|紹介されました！",
       detail: "YouTube ショート · 49秒",

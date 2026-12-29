@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { siteCopy, type SiteLanguage } from "./copy.ts";
 import { escapeHtml, renderPage } from "./render.ts";
 
+const siteName = "ato?";
 const siteURL = "https://ato.shigoto.dev";
 // 画像を差し替えたときに SNS やブラウザが古い表示を使い続けないよう、中身のハッシュを URL に付ける。
 function versionedPath(publicDirectory: string, path: string): string {
@@ -28,7 +29,15 @@ export function renderDocument(
   const description = escapeHtml(meta.description);
   const imageAlt = escapeHtml(meta.imageAlt);
   const image = escapeHtml(images[language]);
-  const pageURL = `${siteURL}/${language === "ja" ? "?lang=ja" : ""}`;
+  const home = `${siteURL}/`;
+  const japanese = `${home}?lang=ja`;
+  const pageURL = language === "ja" ? japanese : home;
+  const website = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteName,
+    url: home,
+  });
   const icon = (file: string) => escapeHtml(iconPath(file));
   const styles = assets.styles
     .map((url) => `<link rel="stylesheet" href="${escapeHtml(url)}">`)
@@ -47,6 +56,11 @@ export function renderDocument(
 <title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${pageURL}">
+<link rel="alternate" hreflang="en" href="${home}">
+<link rel="alternate" hreflang="ja" href="${japanese}">
+<link rel="alternate" hreflang="x-default" href="${home}">
+<meta property="og:site_name" content="${siteName}">
+<script type="application/ld+json">${website}</script>
 <link rel="icon" href="${icon("favicon-32.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)">
 <link rel="icon" href="${icon("favicon-32-dark.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${icon("favicon.svg")}" type="image/svg+xml" media="(prefers-color-scheme: light)">
