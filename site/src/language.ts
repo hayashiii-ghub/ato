@@ -67,7 +67,8 @@ export function bindLanguage(render: (language: SiteLanguage) => string, onRende
     if (next === language) return;
     const page = document.querySelector<HTMLElement>("[data-page]")!;
     // Switching languages in another tab can replace an open guide mid-install.
-    const openGuide = page.querySelector<HTMLDialogElement>("dialog[open]");
+    const openGuide = page.querySelector<HTMLDialogElement>("dialog.launch[open]");
+    const watching = page.querySelector("#shortPlayer[open]");
     // Both translations keep the same controls in the same order.
     const controls = "a,button,input,select,summary,textarea";
     const index = Array.from(page.querySelectorAll(controls)).findIndex(
@@ -78,7 +79,8 @@ export function bindLanguage(render: (language: SiteLanguage) => string, onRende
     updateMetadata();
     onRender();
     if (openGuide) restoreLaunch(openGuide);
-    if (index >= 0)
+    if (watching) document.querySelector<HTMLElement>(".shortLink")?.focus({ preventScroll: true });
+    else if (index >= 0)
       document.querySelectorAll<HTMLElement>(controls)[index]?.focus({ preventScroll: true });
   }
 

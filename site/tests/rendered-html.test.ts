@@ -62,10 +62,10 @@ for (const language of ["en", "ja"] as const) {
     );
   });
 
-  test(`keeps the ${language} page to language, download and install controls`, () => {
+  test(`keeps the ${language} page to media, language, download and install controls`, () => {
     const html = renderPage(language);
     expect(html).not.toMatch(
-      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=))/,
+      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=|data-minimize-short\b))/,
     );
     // The header and the hero are the only ways in.
     expect(html.split(`${repo}/releases/latest/download/ato-macos.dmg`)).toHaveLength(3);
@@ -80,6 +80,20 @@ for (const language of ["en", "ja"] as const) {
     ]);
     for (const [, target] of html.matchAll(/href="#([^"]+)"/g))
       expect(html.split(`id="${target}"`), target).toHaveLength(2);
+  });
+
+  test(`offers the ${language} Short without loading a player before a click`, () => {
+    const html = renderPage(language);
+    const url = "https://www.youtube.com/shorts/7bWweeR2SNo";
+    assert.ok(
+      html.includes(
+        `class="shortLink" href="${url}" aria-haspopup="dialog" aria-controls="shortPlayer"`,
+      ),
+    );
+    assert.ok(html.includes(`<dialog id="shortPlayer"`));
+    assert.ok(html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`));
+    assert.doesNotMatch(html, /<iframe\b|src="https:\/\/(?:i\.ytimg|www\.youtube)/);
+    assert.equal(html.match(/data-minimize-short/g)?.length, 1);
   });
 
   test(`tells one ${language} task on a Mac screen that plays by itself`, () => {
@@ -168,7 +182,9 @@ test("publishes canonical and social links at the product domain", async () => {
   for (const { meta } of Object.values(siteCopy)) expect(meta.imageAlt).toContain(meta.cardTitle);
 });
 
-test("ships every local HTML asset in the static output", async () => {
+test("ships the Short poster and every local HTML asset in the static output", async () => {
+  const poster = bytes(resolve(output, "assets/hayayuki.jpg"));
+  expect(Array.from(poster.slice(0, 3))).toEqual([0xff, 0xd8, 0xff]);
   const html = text(resolve(output, "index.html"));
   for (const match of html.matchAll(/(?:src|srcset|href)="([^"#]+)"/g)) {
     const value = match[1]!;

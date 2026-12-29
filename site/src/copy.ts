@@ -1,6 +1,7 @@
 export type SiteLanguage = "en" | "ja";
 export const siteLanguageStorageKey = "ato-language";
 export const repositoryUrl = "https://github.com/hayashiii-ghub/ato";
+export const shortId = "7bWweeR2SNo";
 
 // Refresh the pin after publishing a release. A mismatch must stop the AI before installation.
 export const installRelease = {
@@ -157,6 +158,14 @@ export const siteCopy = {
         "Apple cannot verify that this app is free of malware that may harm your Mac or compromise your privacy. Only open it if you’re sure it’s from a trustworthy source.",
     },
     requirement: "macOS 26+ · Apple Silicon",
+    short: {
+      title: "Hayayuki features ato?",
+      detail: "49 sec · In Japanese",
+      play: "Play video",
+      minimize: "Minimize video card",
+      close: "Close video",
+      open: "Watch on YouTube",
+    },
     usage: {
       title: "How it works",
       // The stage shows these without words; screen readers get the words instead.
@@ -295,6 +304,14 @@ export const siteCopy = {
         "Appleは、このアプリにMacに損害を与えたり、プライバシーを侵害する可能性のあるマルウェアが含まれていないことを検証できません。信頼できる提供元からのものであることが確認できない限り、このアプリを開かないでください。",
     },
     requirement: "macOS 26以降 · Apple Silicon",
+    short: {
+      title: "はやゆきさんに|紹介されました！",
+      detail: "YouTube ショート · 49秒",
+      play: "動画を再生",
+      minimize: "動画カードを小さくする",
+      close: "動画を閉じる",
+      open: "YouTubeで見る",
+    },
     usage: {
       title: "使い方",
       steps: [
