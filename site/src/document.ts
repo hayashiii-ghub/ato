@@ -63,9 +63,8 @@ export function renderDocument(
 <script type="application/ld+json">${website}</script>
 <link rel="icon" href="${icon("favicon-32.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)">
 <link rel="icon" href="${icon("favicon-32-dark.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="${icon("favicon.svg")}" type="image/svg+xml" media="(prefers-color-scheme: light)">
-<link rel="icon" href="${icon("header-dark.svg")}" type="image/svg+xml" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="${icon("apple-touch-icon.png")}">
+<link rel="icon" href="${icon("favicon.svg")}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${icon("apple-touch-icon.png")}" sizes="180x180" data-dark-href="${icon("apple-touch-icon-dark.png")}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:type" content="website">

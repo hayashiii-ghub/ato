@@ -1,27 +1,46 @@
+.page {
+  --card-width: clamp(196px, min(15.5vw, 26svh), 236px);
+  --card-inset: clamp(20px, 1.9vw, 36px);
+  --card-radius: 22px;
+}
 .shortOffer {
-  margin-top: clamp(16px, 2.8svh, 32px);
+  position: relative;
+  width: var(--card-width);
+  margin-top: 20px;
+  background: light-dark(white, #2a2a2d);
+  border-radius: var(--card-radius);
+  box-shadow:
+    0 0 0 0.6px var(--hairline),
+    0 3px 8px #09112112,
+    0 12px 38px #09112129;
+}
+body[data-short-dismissed] .shortOffer {
+  display: none;
 }
 .shortLink {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 11px;
-  min-height: 44px;
-  border-radius: 16px;
+  border-radius: inherit;
   text-align: left;
 }
 .shortPhoto {
-  flex: none;
-  width: 43px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--surface) url("/assets/hayayuki.jpg") 56.5% 48% / 460% auto;
+  grid-area: 1 / 1;
+  width: 100%;
+  background: var(--surface) url("/assets/hayayuki.jpg");
+  /* Keep the title and subtitles inside the 1280 × 720 poster's center strip, without the black bars. */
+  aspect-ratio: 400 / 542;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+  background-size: 320% auto;
+  background-position: 50% 34.5%;
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
 .shortText {
   display: grid;
-  gap: 3px;
-  font-size: 15px;
-  line-height: 1.4;
+  padding: 13px 16px 16px;
+  font-size: 18px;
+  line-height: 1.35;
+  gap: 7px;
   text-wrap: balance;
 }
 .shortText:lang(ja) {
@@ -48,13 +67,18 @@
   border-radius: 4px;
 }
 .shortPlay {
+  grid-area: 1 / 1;
+  justify-self: start;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  margin-left: 6%;
+  width: 44px;
+  height: 44px;
+  font-size: 21px;
+  background: #fffffff2;
+  color: #1d1d1f;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--accent);
+  box-shadow: 0 2px 8px #0003;
   transition: transform 0.16s;
 }
 @media (hover: hover) {
@@ -71,168 +95,87 @@
 .shortOffer button {
   display: none;
 }
-@media (max-width: 759px) {
-  .shortOffer {
-    width: min(100%, 364px);
-  }
-  .shortLink {
-    gap: 9px;
-    padding: 12px;
-    border-radius: 20px;
-    background: light-dark(white, #262629);
+@media (scripting: enabled) {
+  .page .shortOffer button {
+    display: grid;
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    background: light-dark(white, #3a3a3c);
     box-shadow:
-      0 0 0 1px var(--hairline),
-      0 2px 4px #09112108,
-      0 6px 18px #0911210d;
+      0 0 0 0.6px var(--hairline),
+      0 2px 8px #0003;
+    font-size: 16px;
+    border-radius: 50%;
   }
-  .shortPhoto {
-    width: 46px;
+  .shortOffer button::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
-  .shortText {
-    flex: 1;
-    min-width: 0;
-    font-size: clamp(13px, 3.75vw, 15px);
-  }
-  .shortPlay {
-    flex: none;
-    width: 36px;
-    height: 36px;
-    background: color-mix(in srgb, var(--accent) 12%, var(--canvas));
-  }
-  .shortLink:active {
+  .page .shortOffer button:hover {
     background: var(--surface);
   }
 }
-@media (max-width: 374px) {
-  .shortLink {
-    padding: 11px 10px;
-    gap: 7px;
+@media (width < 1100px), (height < 640px) {
+  .page {
+    --card-width: min(40vw, max(106px, 45svh - min(40vw, 146px)), 180px);
+    --card-inset: 16px;
+    --card-radius: 16px;
   }
   .shortText {
-    font-size: 13px;
+    padding: 9px min(8px, var(--card-width) / 18) 10px;
+    font-size: clamp(11px, min(3.1vw, var(--card-width) / 10), 13px);
+    overflow-wrap: anywhere;
+    line-height: 1.4;
   }
-  .shortPhoto {
-    width: 36px;
+  .shortDetail {
+    display: none;
   }
   .shortPlay {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+  }
+  .page .shortOffer button {
     width: 26px;
     height: 26px;
     font-size: 14px;
   }
+  .shortOffer button::after {
+    inset: -9px;
+  }
 }
-
-/* Use the inline offer if the phone is too short to fit the floating video below the wide widget. */
-@media (scripting: enabled) and (min-width: 1100px) and (min-height: 640px),
-  (scripting: enabled) and (max-width: 759px) and (min-height: min(1060px, 350px + 125vw)) {
-  body:not([data-inline-short]) .page {
-    --card-width: clamp(196px, min(15.5vw, 26svh), 236px);
-    --card-inset: clamp(20px, 1.9vw, 36px);
-    --card-space: calc(var(--card-width) + var(--card-inset) + 16px - (100vw - 100%) / 2);
-    .shortOffer {
-      position: fixed;
-      right: var(--card-inset);
-      bottom: var(--card-inset);
-      z-index: 4;
-      width: var(--card-width);
-      margin: 0;
-      background: light-dark(white, #2a2a2d);
-      border-radius: 22px;
-      box-shadow:
-        0 0 0 0.6px var(--hairline),
-        0 3px 8px #09112112,
-        0 12px 38px #09112129;
-    }
-    .shortLink {
-      display: grid;
-      gap: 0;
-      border-radius: inherit;
-    }
-    .shortPhoto {
-      grid-area: 1 / 1;
-      width: 100%;
-      /* Keep the title and subtitles inside the 1280 × 720 poster's center strip, without the black bars. */
-      aspect-ratio: 400 / 542;
-      border-radius: 22px 22px 0 0;
-      background-size: 320% auto;
-      background-position: 50% 34.5%;
+/* Without scripting, or if the card would cover the install buttons, keep the same portrait link in flow. */
+@media (scripting: enabled) and (min-height: 560px),
+  (scripting: enabled) and (max-width: 450px) and (min-height: 480px),
+  (scripting: enabled) and (min-width: 800px) and (min-height: 320px) {
+  .shortOffer {
+    position: fixed;
+    right: max(var(--card-inset), env(safe-area-inset-right));
+    bottom: max(var(--card-inset), env(safe-area-inset-bottom));
+    z-index: 4;
+    margin: 0;
+  }
+  /* A short phone has room for the poster below the download buttons. Keep its accessible title. */
+  @media (height < 560px) and (max-width: 450px) {
+    .page {
+      --card-width: min(106px, 21svh);
     }
     .shortText {
-      padding: 13px 16px 16px;
-      font-size: 18px;
-      line-height: 1.35;
-      gap: 7px;
-    }
-    .shortPlay {
-      grid-area: 1 / 1;
-      justify-self: start;
-      margin-left: 6%;
-      width: 44px;
-      height: 44px;
-      font-size: 21px;
-      background: #fffffff2;
-      color: #1d1d1f;
-      box-shadow: 0 2px 8px #0003;
-    }
-    .shortOffer button {
-      display: grid;
       position: absolute;
-      top: -9px;
-      right: -9px;
-      width: 28px;
-      height: 28px;
-      place-items: center;
-      background: light-dark(white, #3a3a3c);
-      box-shadow:
-        0 0 0 0.6px var(--hairline),
-        0 2px 8px #0003;
-      font-size: 16px;
-      border-radius: 50%;
+      clip-path: inset(50%);
     }
-    .shortOffer button::after {
-      content: "";
-      position: absolute;
-      inset: -7px;
+    .shortPhoto {
+      border-radius: inherit;
     }
-    .shortOffer button:hover {
-      background: var(--surface);
-    }
-    @media (max-width: 759px) {
-      --card-width: min(40vw, 45svh - min(40vw, 146px), 180px);
-      --card-inset: 16px;
-      .shortLink {
-        padding: 0;
-      }
-      .shortOffer {
-        right: max(var(--card-inset), env(safe-area-inset-right));
-        bottom: max(var(--card-inset), env(safe-area-inset-bottom));
-        border-radius: 16px;
-      }
-      .shortPhoto {
-        border-radius: 16px 16px 0 0;
-      }
-      .shortText {
-        padding: 9px 8px 10px;
-        font-size: clamp(11px, 3.1vw, 13px);
-        line-height: 1.4;
-      }
-      .shortDetail {
-        display: none;
-      }
-      .shortPlay {
-        width: 30px;
-        height: 30px;
-        font-size: 15px;
-      }
-      .shortOffer button {
-        width: 26px;
-        height: 26px;
-        font-size: 14px;
-      }
-      .shortOffer button::after {
-        inset: -9px;
-      }
-    }
-    @media (min-width: 1100px) {
+  }
+  @media (min-width: 760px) {
+    body:not([data-short-dismissed]) .page {
+      --card-space: calc(var(--card-width) + var(--card-inset) + 16px - (100vw - 100%) / 2);
       .windows {
         padding-inline-end: max(6.4%, var(--card-space));
       }
@@ -243,14 +186,23 @@
       }
     }
   }
-  /* Align both widgets on the left while the video is beside the smaller one. */
   @media (max-width: 759px) {
-    body:not([data-compact-download], [data-inline-short]) .widgets .small {
-      translate: calc((162 - 344) / 2 / 162 * 100%) 0;
+    body:not([data-compact-download], [data-short-dismissed]) .widgets {
+      .small {
+        translate: calc((162 - 344) / 2 / 162 * 100%) var(--lift, 0px);
+      }
+      /* Keep the demo's height stable until scrolling or closing the card reveals both widgets. */
+      @media (height < min(1060px, 350px + 125vw)) {
+        .medium {
+          visibility: hidden;
+        }
+        .small {
+          --lift: clamp(-100% - 18px, 100svh - 100vw - 400px, 0px);
+        }
+      }
     }
   }
-  body[data-compact-download]:not([data-inline-short])
-    .shortOffer:is([data-touch] *, :not(:has(:focus-visible))) {
+  body[data-compact-download] .shortOffer:is([data-touch] *, :not(:has(:focus-visible))) {
     visibility: hidden;
   }
 }
