@@ -49,6 +49,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px }
+#lastReading { margin-left: auto; margin-right: 12px; color: var(--muted); font-size: .8125rem; font-weight: 500 }
+#lastReading:empty { display: none }
 h1 {
   margin: 0;
   font-size: 0;

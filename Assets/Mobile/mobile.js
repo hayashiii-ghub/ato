@@ -1,6 +1,9 @@
 "use strict";
 
 const refresh = document.querySelector("#refresh");
+const lastReading = document.createElement("span");
+lastReading.id = "lastReading";
+refresh.before(lastReading);
 const table = document.querySelector("table");
 const state = document.querySelector("#state");
 const services = { codex: "Codex", claude: "Claude", grokBot: "Grok", gemini: "Gemini" };
@@ -54,6 +57,11 @@ function countdown(seconds) {
 }
 
 function render(report, now) {
+  // Compare actual minutes so equal clock labels on different days stay separate.
+  const first = report.rows[0]?.observed;
+  const shared = first && report.rows.every(row =>
+    row.observed && Math.floor(row.observed / 60) === Math.floor(first / 60));
+  lastReading.textContent = shared ? "Last reading " + time.format(first * 1000) : "";
   const inline = report.rows.some(row => row.readings.some(r => !["fiveHours", "week"].includes(r.period)));
   table.tHead.hidden = inline;
   table.tHead.querySelectorAll("th").forEach((th, i) => { th.textContent = labels[i]; });
@@ -77,7 +85,7 @@ function render(report, now) {
     name.className = "name";
     const observed = row.observed && time.format(row.observed * 1000);
     if (observed) name.title = "Last reading at " + observed;
-    child(name, "small", observed || "No reading");
+    if (!shared) child(name, "small", observed || "No reading");
     const slots = inline ? values : ["fiveHours", "week"].map(p => values.find(v => v.period === p));
     for (let i = 0; i < 2; i++) {
       const reading = slots[i];
@@ -85,6 +93,8 @@ function render(report, now) {
       const cell = child(tr, "td");
       cell.setAttribute("role", "cell");
       cell.className = level(p);
+      // Grok has no five-hour window. The dash is for missing data in a real window.
+      if (!inline && row.id === "grokBot" && i === 0 && !reading) continue;
       if (inline && reading) {
         const custom = { fiveHours: labels[1], week: labels[2], M: "Month" };
         child(cell, "small", custom[reading.period] || reading.period);
@@ -103,6 +113,7 @@ let pending;
 let clock;
 function clear(message) {
   clearTimeout(clock);
+  lastReading.textContent = "";
   table.hidden = true;
   table.tBodies[0].replaceChildren();
   state.textContent = message;
