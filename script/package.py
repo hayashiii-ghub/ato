@@ -10,6 +10,7 @@ import plistlib
 import re
 import subprocess
 import tempfile
+import time
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
@@ -260,27 +261,33 @@ def create_appcast(archive, appcast, manifest, staging):
 
 def create_disk_image(app, staging, destination, mode):
     metadata = inspect_bundle(app, mode)
-    architecture = ", ".join(metadata["architectures"])
     contents = staging / "dmg-contents"
     contents.mkdir()
     run("/usr/bin/ditto", str(app), str(contents / "ato?.app"))
     (contents / "Applications").symlink_to("/Applications")
-    (contents / "INSTALL.txt").write_text(
-        f"ato? — macOS 26+, {architecture}\n\n"
-        "Open ato? and choose Install & Open, or drag it to Applications first.\n"
-        "For an existing installation, check for updates in the app.\n"
-        "Add ato? > AI Usage using Edit Widgets.\n"
-        "Keep the app running to refresh usage. Xcode is not needed.\n\n"
-        "This release is not notarized by Apple.\n"
-        "macOS may block the first launch. If you trust this source, see Apple's\n"
-        "per-app approval instructions: https://support.apple.com/102445\n"
-        "Do not disable Gatekeeper or remove quarantine attributes.\n\n"
-        "Claude Code status-line setup is optional and is not run automatically.\n"
-        "Instructions: https://github.com/hayashiii-ghub/ato#accounts\n",
-        encoding="utf-8",
-    )
+    writable = staging / "ato-rw.dmg"
     run("/usr/bin/hdiutil", "create", "-volname", "ato?", "-srcfolder",
-        str(contents), "-fs", "HFS+", "-format", "UDZO", str(destination))
+        str(contents), "-fs", "HFS+", "-format", "UDRW", str(writable))
+    # Keep the writable mount outside the automatically cleaned staging tree.
+    layout = Path(tempfile.mkdtemp(prefix="ato-layout-"))
+    try:
+        run("/usr/bin/hdiutil", "attach", "-readwrite", "-noautoopen", "-nobrowse",
+            "-mountpoint", str(layout), str(writable))
+        run("/bin/bash", str(ROOT / "script/layout_dmg.sh"), str(layout), "ato?.app")
+    finally:
+        if layout.is_mount():
+            for attempt in range(5):
+                try:
+                    run("/usr/bin/hdiutil", "detach", str(layout))
+                    break
+                except ValueError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(1)
+        if layout.exists():
+            layout.rmdir()
+    run("/usr/bin/hdiutil", "convert", str(writable), "-format", "UDZO",
+        "-imagekey", "zlib-level=9", "-o", str(destination))
     run("/usr/bin/codesign", "--sign", RELEASE_CERT, str(destination))
     run("/usr/bin/codesign", "--verify", "-R", RELEASE_REQUIREMENT, str(destination))
     run("/usr/bin/hdiutil", "verify", str(destination))
@@ -289,10 +296,15 @@ def create_disk_image(app, staging, destination, mode):
     run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen",
         "-mountpoint", str(mount), str(destination))
     try:
+        if not (mount / ".background/background.png").stat().st_size or \
+                b"background.png" not in (mount / ".DS_Store").read_bytes():
+            raise ValueError("Disk image is missing the Finder background.")
         shortcut = mount / "Applications"
         if not shortcut.is_symlink() or shortcut.readlink() != Path("/Applications"):
             raise ValueError("Disk image Applications shortcut is missing or incorrect.")
-        if inspect_bundle(mount / "ato?.app", mode) != inspect_bundle(app, mode):
+        if {p.name for p in mount.iterdir() if not p.name.startswith(".")} != {"ato?.app", "Applications"}:
+            raise ValueError("Disk image should show only ato?.app and Applications.")
+        if inspect_bundle(mount / "ato?.app", mode) != metadata:
             raise ValueError("Disk image changed bundle metadata or signing state.")
     finally:
         run("/usr/bin/hdiutil", "detach", str(mount))

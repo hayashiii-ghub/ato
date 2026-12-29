@@ -107,10 +107,11 @@ extension View {
 private struct PanelSymbol: ViewModifier {
     let size: CGFloat
     let highlighted: Bool
+    var accent: Color? = nil
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let ink = SettingsStyle.adaptive(light: 0x696B71, dark: 0xC6C8CE)
+        let ink = accent ?? SettingsStyle.adaptive(light: 0x696B71, dark: 0xC6C8CE)
         content
             .font(.system(size: size, weight: .medium))
             .foregroundStyle(highlighted || contrast == .increased ? Color.primary : ink)
@@ -164,9 +165,11 @@ struct PanelToolbarButton: ButtonStyle {
 }
 
 struct SettingsEditIndicator: View {
+    var accent: Color? = nil
+
     var body: some View {
         Image(systemName: "pencil")
-            .panelSymbol(size: 15)
+            .modifier(PanelSymbol(size: 15, highlighted: false, accent: accent))
             .frame(width: 22, height: 22)
             .accessibilityHidden(true)
     }

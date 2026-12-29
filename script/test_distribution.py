@@ -148,6 +148,42 @@ class PackageTests(unittest.TestCase):
         self.details = ("Authority=Developer ID Application: Fixture (TESTTEAM01)\n"
                         "CodeDirectory flags=0x10000(runtime)\nTimestamp=Oct 7, 2026\nTeamIdentifier=TESTTEAM01\n")
 
+    def test_missing_finder_background_rejects_the_compressed_dmg(self):
+        staging = Path(self.temporary.name)
+        mount = staging / "dmg-mount"
+
+        def fake_image(*args):
+            if "-readonly" in args:
+                (mount / ".background").mkdir()
+                (mount / ".background/background.png").write_bytes(b"image")
+                (mount / ".DS_Store").write_bytes(b"no background reference")
+            return self.fake_run(*args)
+
+        self.mock.side_effect = fake_image
+        with self.assertRaisesRegex(ValueError, "Finder background"):
+            distribution.create_disk_image(self.app, staging, staging / "ato.dmg", "unnotarized")
+        self.assertTrue(any(str(ROOT / "script/layout_dmg.sh") in call.args for call in self.mock.call_args_list))
+        self.assertEqual(self.mock.call_args.args, ("/usr/bin/hdiutil", "detach", str(mount)))
+
+    def test_disk_image_rejects_extra_visible_files(self):
+        staging = Path(self.temporary.name)
+        mount = staging / "dmg-mount"
+
+        def fake_image(*args):
+            if "-readonly" in args:
+                (mount / ".background").mkdir()
+                (mount / ".background/background.png").write_bytes(b"image")
+                (mount / ".DS_Store").write_bytes(b"background.png")
+                (mount / "Applications").symlink_to("/Applications")
+                (mount / "ato?.app").mkdir()
+                (mount / "extra.txt").touch()
+            return self.fake_run(*args)
+
+        self.mock.side_effect = fake_image
+        with self.assertRaisesRegex(ValueError, "should show only"):
+            distribution.create_disk_image(self.app, staging, staging / "ato.dmg", "unnotarized")
+        self.assertEqual(self.mock.call_args.args, ("/usr/bin/hdiutil", "detach", str(mount)))
+
     def test_rejects_unexpected_executable_names(self):
         for metadata, unexpected_name in ((self.host, "AtoApp"), (self.extension, "AtoWidget")):
             with self.subTest(name=unexpected_name), patch.dict(metadata, CFBundleExecutable=unexpected_name):

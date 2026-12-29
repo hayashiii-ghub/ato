@@ -163,6 +163,26 @@ struct UsageNotificationControllerTests {
         #expect(fixture.client.requests.isEmpty)
     }
 
+    @Test func changingMacPermissionDoesNotOverwriteTheNotificationSwitch() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let controller = fixture.controller(now: instant)
+        fixture.client.status = .denied
+        await controller.refreshAuthorization()
+        #expect(!controller.isEnabled && controller.authorizationStatus == .denied)
+
+        fixture.client.status = .authorized
+        await controller.refreshAuthorization()
+        #expect(!controller.isEnabled && controller.isAuthorized)
+        await controller.setEnabled(true)
+        fixture.client.status = .denied
+        await controller.refreshAuthorization()
+        #expect(controller.isEnabled && !controller.isAuthorized)
+        await controller.setEnabled(false)
+        #expect(!controller.isEnabled)
+        #expect(fixture.client.permissionRequests == 0)
+    }
+
     @Test func deliveryHistorySurvivesRelaunchAndFailedDeliveryCanRetry() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
