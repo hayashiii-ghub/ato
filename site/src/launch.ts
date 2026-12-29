@@ -1,4 +1,4 @@
-const steps = ["match", "0", "1", "2", "trust", "3", "4"] as const;
+const steps = ["match", "0", "1", "2", "3", "4"] as const;
 
 function showLaunchStep(guide: HTMLDialogElement, step: string) {
   guide.dataset.step = step;
@@ -16,7 +16,7 @@ function showLaunchStep(guide: HTMLDialogElement, step: string) {
   const back = guide.querySelector<HTMLButtonElement>("[data-guide-back]")!;
   back.hidden = step === "download" || step === "match" || step === "stop";
   const secondary = guide.querySelector<HTMLButtonElement>("[data-guide-stop]")!;
-  secondary.hidden = step !== "download" && step !== "match" && step !== "trust";
+  secondary.hidden = step !== "download" && step !== "match";
   const next = guide.querySelector<HTMLButtonElement>("[data-guide-next]")!;
   if (guide.open) (secondary.hidden ? next : secondary).focus({ preventScroll: true });
   guide.scrollTop = 0;

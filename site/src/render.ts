@@ -12,7 +12,7 @@ import {
   unit,
 } from "./widget";
 
-const downloadUrl = `${repositoryUrl}/releases/latest/download/ato-macos.dmg`;
+const downloadUrl = `${repositoryUrl}/releases/latest/download/${installRelease.asset}`;
 const htmlEntities: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -30,8 +30,7 @@ const icons = {
   document: "M6 2h8l5 5v15H6Z M14 2v6h5M9 12h7M9 16h5",
   duplicate: "M8 8h12v13H8ZM4 16V3h12",
   external: "M5 19 19 5M6 5h13v13",
-  controls:
-    "M3 7h5m4 0h9M3 17h11m4 0h3M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  lockScreen: "M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
   shield: "M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5L12 2Zm-3 10 2 2 4-5",
   person: "M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M4 9l8 1 8-1m-8 1v4m-4 7 4-7 4 7",
   forward: "M9 5l7 7-7 7",
@@ -263,12 +262,17 @@ const appIdentity = `<span class="appIdentity">
 
 function renderLaunchGuide(language: SiteLanguage) {
   const { launch } = siteCopy[language];
+  const warningText = (text: string) => escapeHtml(text).replace(/“[^”]+”/g, "<bdi>$&</bdi>");
   const alert = (confirm: boolean) => `<div class="macAlert">
-      <div class="alertIcon"><img src="/assets/ato-icon.webp" alt="">${confirm ? "" : "<i>!</i>"}</div>
-      <b>${escapeHtml(confirm ? launch.confirm : launch.unverified)}</b>
-      ${confirm ? "" : `<small>${escapeHtml(launch.reason)}</small>`}
-      <div><span>${escapeHtml(confirm ? launch.cancel : launch.trash)}</span>
-        <strong>${escapeHtml(confirm ? launch.open : launch.done)}</strong></div>
+      <svg class="alertIcon" viewBox="0 0 48 44" aria-hidden="true">
+        <path d="M20 5q4-7 8 0l17 30q3 6-4 6H7q-7 0-4-6Z"/>
+        <path d="M24 14v11m0 7v.2"/>
+      </svg>
+      <b>${warningText(confirm ? launch.confirm : launch.unverified)}</b>
+      <small>${warningText(confirm ? launch.confirmReason : launch.reason)}</small>
+      <div><span>${escapeHtml(launch.trash)}</span>
+        <strong>${escapeHtml(confirm ? launch.anyway : launch.done)}</strong>
+        ${confirm ? `<span>${escapeHtml(launch.done)}</span>` : ""}</div>
     </div>`;
   const art = [
     alert(false),
@@ -276,13 +280,13 @@ function renderLaunchGuide(language: SiteLanguage) {
       <div class="appleMenu"><span>${escapeHtml(launch.about)}</span><strong>${escapeHtml(launch.settings)}</strong><span>App Store…</span></div>`,
     `<div class="settingsList">
       ${lights}
-      <span>${icon("controls")}${escapeHtml(launch.general)}</span>
-      <span>${icon("person")}${escapeHtml(launch.access)}</span>
+      <span>${icon("lockScreen")}${escapeHtml(launch.lock)}</span>
+      <span>${icon("person")}${escapeHtml(launch.users)}</span>
       <strong>${icon("shield")}${escapeHtml(launch.privacy)}</strong>
     </div>`,
     `<div class="securityPane">
       <b>${icon("shield")}${escapeHtml(launch.security)}</b>
-      <div><span>${escapeHtml(launch.denied)}</span><strong>${escapeHtml(launch.anyway)}</strong></div>
+      <div><span>${warningText(launch.denied)}</span><strong>${escapeHtml(launch.anyway)}</strong></div>
     </div>`,
     alert(true),
   ];
@@ -293,7 +297,7 @@ function renderLaunchGuide(language: SiteLanguage) {
         i,
       ) => `<section class="launchStep"${i ? " hidden" : ""} data-panel="${i}">
     <div class="launchArt" aria-hidden="true"><small>${escapeHtml(launch.example)}</small>${art[i]}</div>
-    ${i === 0 ? `<div data-step-label="match"><h3>${escapeHtml(launch.match)}</h3><p class="launchWarning">${escapeHtml(launch.warning)}</p></div>` : ""}
+    ${i === 0 ? `<div data-step-label="match"><h3>${escapeHtml(launch.match)}</h3><span class="sr">${escapeHtml(launch.unverified)} ${escapeHtml(launch.reason)}</span><p class="launchWarning">${escapeHtml(launch.warning)}</p></div>` : ""}
     <div data-step-label="${i}">
       <h3>${escapeHtml(title)}</h3>
       <p>${prose(description)}</p>
@@ -324,18 +328,14 @@ function renderLaunchGuide(language: SiteLanguage) {
             )
             .join("")}</ol>
         </section>
-        <section class="decision" data-panel="trust" hidden>
-          ${icon("shield")}<h3>${escapeHtml(launch.trust)}</h3>
-          <p>${prose(launch.trustBody)}</p>
-        </section>
         <section class="decision" data-panel="stop" hidden>
           ${icon("shield")}<h3>${escapeHtml(launch.stop)}</h3><p>${prose(launch.stopBody)}</p>
           <a href="${appleHelp(language)}" target="_blank" rel="noopener noreferrer">${escapeHtml(launch.apple)}${icon("external")}</a>
         </section>
       </div>
       <div class="guideActions">
-        <button type="button" data-guide-stop><span data-step-label="download">${escapeHtml(launch.blockedAction)}</span><span data-step-label="match">${escapeHtml(launch.unsure)}</span><span data-step-label="trust">${escapeHtml(launch.no)}</span></button>
-        <button type="button" data-guide-next><span data-step-label="download">${escapeHtml(launch.opened)}</span><span data-step-label="match">${escapeHtml(launch.same)}</span><span data-step-label="trust">${escapeHtml(launch.yes)}</span><span data-step-label="0 1 2 3">${escapeHtml(launch.next)} ${icon("forward")}</span><span data-step-label="4 stop">${escapeHtml(launch.finish)}</span></button>
+        <button type="button" data-guide-stop><span data-step-label="download">${escapeHtml(launch.blockedAction)}</span><span data-step-label="match">${escapeHtml(launch.unsure)}</span></button>
+        <button type="button" data-guide-next><span data-step-label="download">${escapeHtml(launch.opened)}</span><span data-step-label="match">${escapeHtml(launch.same)}</span><span data-step-label="0 1 2 3">${escapeHtml(launch.next)} ${icon("forward")}</span><span data-step-label="4 stop">${escapeHtml(launch.finish)}</span></button>
       </div>
     </div>
   </dialog>`;

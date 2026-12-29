@@ -31,9 +31,7 @@
     filter 0.18s;
 }
 .page .button:not(.plain),
-.launch:not([data-step="match"], [data-step="trust"], [data-step="stop"])
-  .guideActions
-  button:last-child {
+.launch:not([data-step="match"], [data-step="stop"]) .guideActions button:last-child {
   color: var(--on-accent);
   --face: var(--accent);
   --hover-filter: saturate(1.08);
@@ -199,7 +197,7 @@ html:has(.launch[open]) {
 }
 .launchStep,
 .decision {
-  min-height: 310px;
+  min-height: min(350px, 100dvh - 145px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -284,10 +282,8 @@ html:has(.launch[open]) {
   height: 15px;
   flex: none;
 }
-/* A trust decision must never look like the default action. */
-.launch:is([data-step="match"], [data-step="trust"], [data-step="stop"])
-  .guideActions
-  button:last-child {
+/* Neither answer to the warning check is a default. */
+.launch:is([data-step="match"], [data-step="stop"]) .guideActions button:last-child {
   --face: color-mix(in srgb, var(--ink-accent) 6%, var(--paper));
   color: var(--ink-accent);
 }
@@ -374,11 +370,9 @@ html:has(.launch[open]) {
 }
 .downloadHelp li > span:first-child {
   color: var(--ink-accent);
-  background: color-mix(in srgb, var(--ink-accent) 11%, transparent);
-  border-radius: 50%;
   flex: none;
-  width: 24px;
-  font: 650 13px/24px var(--system);
+  width: 1em;
+  font: 650 13px/1.5 var(--system);
   text-align: center;
 }
 .downloadHelp b {
@@ -543,7 +537,7 @@ html:has(.launch[open]) {
   display: grid;
   place-items: center;
   position: relative;
-  height: 207px;
+  min-height: 207px;
   pointer-events: none;
   user-select: none;
   color: var(--fg);
@@ -561,9 +555,8 @@ html:has(.launch[open]) {
   font-size: 10px;
   color: var(--guide-text);
 }
-.launch[data-step="match"] .launchArt strong {
-  background: var(--hairline);
-  color: inherit;
+.launchArt bdi {
+  white-space: nowrap;
 }
 .launch[data-step="match"] .launchArt strong::before,
 .launch[data-step="match"] .launchArt strong::after {
@@ -634,56 +627,63 @@ html:has(.launch[open]) {
     scale: 1.12;
   }
 }
-.macAlert {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 5px;
+.launchArt:has(.macAlert) {
+  padding: 4px 0 20px;
 }
-.alertIcon {
-  position: relative;
+.launchArt > div.macAlert {
+  display: grid;
+  gap: 6px;
+  width: min(258px, 100%);
+  padding: 13px 16px 15px;
+  background: light-dark(#eff2f8, #393a40);
+  border-radius: 24px;
+}
+.macAlert .alertIcon {
+  width: 40px;
+  height: 37px;
+  filter: drop-shadow(0 1px 2px #0003);
   margin-bottom: 2px;
 }
-.alertIcon img {
-  display: block;
-  width: 48px;
-  filter: drop-shadow(0 2px 3px #04132933);
+.macAlert .alertIcon path {
+  stroke: white;
+  fill: #ffca22;
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
-.alertIcon i {
-  position: absolute;
-  right: -6px;
-  bottom: -2px;
-  width: 19px;
-  height: 19px;
-  background: #ffbc31;
-  box-shadow: 0 0 0 1.5px white;
-  border-radius: 50%;
-  color: #593402;
-  font: 800 14px/19px var(--system);
+.macAlert .alertIcon path + path {
+  stroke-width: 4;
+}
+.macAlert b {
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .macAlert small {
-  font-size: 12px;
-  color: var(--guide-text);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
-.macAlert > div:last-child,
-.securityPane div {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  margin-top: 7px;
+.macAlert > div {
+  display: grid;
+  gap: 5px;
+  margin-top: 5px;
+  text-align: center;
 }
 .macAlert span,
 .macAlert strong,
 .securityPane strong {
-  flex: 1;
-  padding: 6px 1px;
+  padding: 5px 8px;
   font-size: 12px;
+  font-weight: 550;
   border-radius: 99px;
   white-space: nowrap;
-}
-.macAlert span {
   background: var(--hairline);
+  color: inherit;
+}
+.macAlert span:first-child {
+  background: var(--active);
+  color: white;
+}
+.macAlert strong::before {
+  right: 23%;
 }
 .appleStrip {
   position: absolute;
@@ -735,18 +735,26 @@ html:has(.launch[open]) {
 .settingsList span svg {
   color: var(--accent);
 }
+.launchArt > div.securityPane {
+  width: min(300px, 100%);
+}
 .securityPane b {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .securityPane div {
-  flex-direction: column;
-  align-items: start;
+  display: flex;
+  gap: 9px;
+  margin-top: 8px;
+  align-items: flex-start;
   border-top: 1px solid var(--hairline);
-  padding-top: 10px;
+  padding-top: 12px;
+}
+.securityPane span {
+  overflow-wrap: anywhere;
 }
 .securityPane strong {
-  align-self: end;
-  padding-inline: 14px;
+  flex: none;
+  border-radius: 7px;
 }

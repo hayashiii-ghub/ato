@@ -17,7 +17,25 @@ for (const lang of ["en", "ja"] as const) {
     const download = html.split('data-panel="download"')[1]!.split("</section>")[0]!;
     expect(download.match(/<li>/g)).toHaveLength(3);
     expect(download).toContain(`<b>${escapeHtml(installRelease.asset)}</b>`);
-    expect(download).toContain("<b>Install &amp; Open</b>");
+    expect(download).toContain("Applications");
+    expect(download).toContain(lang === "ja" ? "ドラッグ" : "Drag ");
+  });
+
+  test(`the ${lang} warning guide follows the macOS dialogs`, () => {
+    const html = renderPage(lang);
+    const guide = siteCopy[lang].launch;
+    const panel = (step: number) => html.split(`data-panel="${step}"`)[1]!.split("</section>")[0]!;
+    const target = installRelease.asset;
+    for (const step of [0, 3, 4]) expect(panel(step)).toContain(`<bdi>“${target}”</bdi>`);
+    expect(panel(0)).toContain(guide.warning);
+    expect(panel(3)).toContain(lang === "ja" ? "改ざん" : "altered");
+    expect(panel(4)).toContain("Touch ID");
+    const confirmation = [guide.trash, guide.anyway, guide.done].map((label) =>
+      panel(4).indexOf(label),
+    );
+    expect(confirmation[0]).toBeGreaterThan(-1);
+    expect(confirmation[1]).toBeGreaterThan(confirmation[0]!);
+    expect(confirmation[2]).toBeGreaterThan(confirmation[1]!);
   });
 
   test(`the ${lang} request identifies the exact artifact and separates review from installation`, () => {
@@ -40,7 +58,7 @@ for (const lang of ["en", "ja"] as const) {
     expect(html).toContain('data-request="copy"');
     expect(html).toContain('data-in="manual"');
     expect(html).toContain('data-panel="download"');
-    expect(html).toContain('data-panel="trust"');
+    expect(html).not.toContain('data-panel="trust"');
     expect(html).toContain('data-panel="stop"');
     expect(html).toContain("data-guide-stop");
     expect(html.match(/data-launch="download"/g)).toHaveLength(2);

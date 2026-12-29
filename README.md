@@ -19,7 +19,7 @@ macOS 26以降 · Apple Silicon
 
 ## セットアップ
 
-1. DMGを開き、`ato?.app` で「Install & Open」を選びます。
+1. DMGを開き、「ato?」を「Applications」にドラッグします。コピーした「ato?」をアプリケーションフォルダから開きます。
 2. 下の表から、使いたいサービスだけ準備します。
 3. ato? で取得内容を確認し、「Enable」を押します。後から始める場合は「Set Up」を選びます。
 
