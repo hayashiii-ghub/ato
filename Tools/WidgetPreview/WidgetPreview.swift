@@ -7,12 +7,15 @@ import AtoCore
 struct WidgetPreview {
     @MainActor static func main() throws {
         let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "dist/widget-preview.png")
-        let renderer = ImageRenderer(content: PreviewSheet())
+        let large = CommandLine.arguments.dropFirst(2).first == "--large"
+        let renderer = ImageRenderer(content: Group {
+            if large { LargeSheet() } else { PreviewSheet() }
+        })
         renderer.scale = 2
         guard var image = renderer.cgImage else {
             throw NSError(domain: "WidgetPreview", code: 1, userInfo: [NSLocalizedDescriptionKey: "SwiftUI rendering failed"])
         }
-        if CommandLine.arguments.count > 2 {
+        if !large, CommandLine.arguments.count > 2 {
             guard let before = NSImage(contentsOfFile: CommandLine.arguments[2]) else {
                 throw NSError(domain: "WidgetPreview", code: 3, userInfo: [NSLocalizedDescriptionKey: "Cannot read baseline image"])
             }
@@ -28,6 +31,26 @@ struct WidgetPreview {
         try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: output)
         print(output.path)
+    }
+}
+
+private struct LargeSheet: View {
+    var body: some View {
+        HStack(spacing: 18) {
+            card(.light)
+            card(.dark)
+        }
+        .padding(18)
+        .background(Color(red: 0.84, green: 0.85, blue: 0.87))
+    }
+
+    private func card(_ scheme: ColorScheme) -> some View {
+        UsageListWidget(snapshot: .widgetExample(at: Fixture.now), date: Fixture.now)
+            .frame(width: 344, height: 344)
+            .background(.background)
+            .clipShape(.rect(cornerRadius: 24))
+            .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
+            .environment(\.colorScheme, scheme)
     }
 }
 

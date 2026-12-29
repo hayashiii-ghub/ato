@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eff0f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#232428" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>ato?</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/mobile.css">
+  <script defer src="/mobile.js"></script>
+</head>
+<body>
+  <header>
+    <h1>ato?</h1>
+    <button id="refresh" aria-label="Reload from Mac">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5a8 8 0 1 0 4 7M12 1l4 4-4 4"/></svg>
+    </button>
+  </header>
+  <main>
+    <!-- Keep the table semantics for VoiceOver when CSS lays out each row as a grid. -->
+    <table hidden role="table" aria-label="Remaining usage">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"></th><th role="columnheader" scope="col"></th><th role="columnheader" scope="col"></th></tr></thead>
+      <tbody role="rowgroup"></tbody>
+    </table>
+    <p id="state" role="status"></p>
+  </main>
+  <footer>
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>Tailscale</span>
+  </footer>
+  <svg aria-hidden="true" width="0" height="0">
+    <defs>
+      <linearGradient id="normal" x2="100%" y2="100%"><stop stop-color="#4ac982"/><stop offset=".5" stop-color="#1fb566"/><stop offset="1" stop-color="#0f9954"/></linearGradient>
+      <linearGradient id="low" x2="100%" y2="100%"><stop stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9500"/></linearGradient>
+      <linearGradient id="critical" x2="100%" y2="100%"><stop stop-color="#ff695e"/><stop offset=".5" stop-color="#ff453a"/><stop offset="1" stop-color="#db342d"/></linearGradient>
+      <linearGradient id="glint" x2="0" y2="100%"><stop stop-color="#fff" stop-opacity=".52"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+    </defs>
+  </svg>
+</body>
+</html>

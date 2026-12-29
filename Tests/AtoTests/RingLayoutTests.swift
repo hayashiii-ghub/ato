@@ -4,6 +4,33 @@ import Testing
 @testable import AtoCore
 
 struct RingLayoutTests {
+    @MainActor @Test(arguments: [ColorScheme.light, .dark])
+    func largeWidgetShowsFourRingsAndClearsStaleReadings(scheme: ColorScheme) throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let snapshot = UsageSnapshot.widgetExample(at: now)
+        for expired in [false, true] {
+            let date = expired ? now.addingTimeInterval(UsageSnapshot.maximumAge) : now
+            let view = HStack(spacing: 0) {
+                UsageListWidget(snapshot: snapshot, date: date)
+                    .frame(width: 310, height: 310)
+                Color.green.frame(width: 12, height: 310)
+            }
+            .background(.background)
+            .environment(\.colorScheme, scheme)
+            let pixels = NSBitmapImageRep(cgImage: try #require(ImageRenderer(content: view).cgImage))
+            let green = try #require(pixels.colorAt(x: 316, y: 155))
+            for row in 0..<4 {
+                let start = 5 + row * 75
+                let hasRing = (start..<(start + 75)).contains { y in
+                    (16...56).contains { x in
+                        pixels.colorAt(x: x, y: y) == green
+                    }
+                }
+                #expect(hasRing == !expired)
+            }
+        }
+    }
+
     @MainActor @Test(arguments: [ColorScheme.light, .dark], [true, false])
     func widgetUsesSolidSystemGreen(scheme: ColorScheme, compact: Bool) throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)

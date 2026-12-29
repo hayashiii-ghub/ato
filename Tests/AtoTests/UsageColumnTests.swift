@@ -6,6 +6,30 @@ import AtoCore
 struct UsageColumnTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test func largeWidgetCountsDownOnlyUntilTheReadingExpires() {
+        let snapshot = UsageSnapshot.widgetExample(at: now)
+        let dates = UsageTable.countdownDates(for: snapshot, after: now)
+        #expect(dates.first == now.addingTimeInterval(60))
+        #expect(dates.last == now.addingTimeInterval(UsageSnapshot.maximumAge - 60))
+        let next = UsageTable(snapshot: snapshot, date: now.addingTimeInterval(60))
+        #expect(next.columns[.codex]?.first?.countdown == "1h 29m")
+        #expect(next.columns[.grokBot]?.map(\.period) == [.week])
+        let expiry = now.addingTimeInterval(UsageSnapshot.maximumAge)
+        #expect(UsageTable.countdownDates(for: snapshot, after: expiry).isEmpty)
+        #expect(UsageTable.countdownDates(for: .empty, after: now).isEmpty)
+    }
+
+    @Test func countdownTicksDoNotReplaceExactResetBoundaries() {
+        let reset = now.addingTimeInterval(91)
+        let window = UsageWindow(id: "primary", title: "5 hours", usedPercent: 82, resetsAt: reset, period: .fiveHours)
+        let usage = ServiceUsage(service: .codex, state: .ready, windows: [window], updatedAt: now)
+        let snapshot = UsageSnapshot(services: [usage])
+        #expect(UsageTable.countdownDates(for: snapshot, after: now) == [now.addingTimeInterval(60)])
+        #expect(snapshot.validityBoundaries(after: now).contains(reset))
+        #expect(UsageTable(snapshot: snapshot, date: reset).columns[.codex]?.first?.remaining == nil)
+        #expect(UsageTable.countdownDates(for: snapshot, after: reset).isEmpty)
+    }
+
     @Test func weeklyOnlyKeepsItsPeriodAndMonthlyStaysUnclassified() {
         let week = UsageWindow(id: "subscription", title: "Week", usedPercent: 23,
                                resetsAt: now.addingTimeInterval(7200), period: .week)

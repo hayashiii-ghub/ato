@@ -18,14 +18,16 @@ struct UsageTimelineProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<UsageEntry>) -> Void) {
-        Task { completion(timeline(snapshot: await WidgetSnapshotReader.load())) }
+        let showCountdown = context.family == .systemLarge
+        Task { completion(timeline(snapshot: await WidgetSnapshotReader.load(), showCountdown: showCountdown)) }
     }
 
-    private func timeline(snapshot: UsageSnapshot) -> Timeline<UsageEntry> {
+    private func timeline(snapshot: UsageSnapshot, showCountdown: Bool) -> Timeline<UsageEntry> {
         let now = Date()
         let refresh = now.addingTimeInterval(15 * 60)
         // Include expiry even beyond the requested reload, which macOS may defer.
-        let dates = Set([now, refresh] + snapshot.validityBoundaries(after: now)).sorted()
+        let ticks = showCountdown ? UsageTable.countdownDates(for: snapshot, after: now) : []
+        let dates = Set([now, refresh] + snapshot.validityBoundaries(after: now) + ticks).sorted()
         return Timeline(entries: dates.map { UsageEntry(date: $0, snapshot: snapshot) }, policy: .after(refresh))
     }
 

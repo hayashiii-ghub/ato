@@ -1,22 +1,7 @@
 import Foundation
 import AtoCore
 
-enum UsageDisplayText {
-    static func summary(_ usage: ServiceUsage) -> String {
-        switch usage.pending {
-        case .refreshing: return "Checking…"
-        case .waitingForHelper: return "Waiting for helper"
-        case .waitingForResponse: return "Waiting for reply"
-        case nil: break
-        }
-        switch usage.state {
-        case .setupRequired: return "Set up CLI"
-        case .signInRequired: return "Sign in"
-        case .disabled: return "Off"
-        default: return "Unavailable"
-        }
-    }
-
+extension UsageDisplayText {
     static func status(_ usage: ServiceUsage, at date: Date) -> String? {
         if usage.isFiveHourArcBlocked(at: date) { return "Weekly usage limit reached." }
         if usage.ringValues(at: date).hasReading { return nil }
@@ -59,18 +44,5 @@ enum UsageDisplayText {
             default: return "Waiting for a fresh reading."
             }
         }
-    }
-
-    static func countdown(until reset: Date, from date: Date) -> String? {
-        let seconds = reset.timeIntervalSince(date)
-        guard seconds.isFinite, seconds > 0 else { return nil }
-        if seconds < 60 { return "<1m" }
-        guard let totalMinutes = Int(exactly: floor(seconds / 60)) else { return nil }
-        let units = [
-            (totalMinutes / 1440, "d"),
-            (totalMinutes % 1440 / 60, "h"),
-            (totalMinutes % 60, "m")
-        ]
-        return units.filter { $0.0 > 0 }.prefix(2).map { "\($0.0)\($0.1)" }.joined(separator: " ")
     }
 }
