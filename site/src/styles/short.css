@@ -197,7 +197,7 @@
       background: var(--surface);
     }
     @media (max-width: 759px) {
-      --card-width: clamp(108px, min(33vw, 17svh), 148px);
+      --card-width: min(40vw, 45svh - min(40vw, 146px), 180px);
       --card-inset: 16px;
       .shortLink {
         padding: 0;
