@@ -50,7 +50,7 @@ for (const language of ["en", "ja"] as const) {
     expect(document).toContain(
       `<meta name="description" content="${escapeHtml(meta.description)}">`,
     );
-    const words = html.replace(/<\/?(?:kbd|wbr|span)\b[^>]*>/g, "");
+    const words = html.replace(/<\/?(?:kbd|bdi|wbr|span)\b[^>]*>/g, "");
     for (const phrase of strings(shown))
       expect(words).toContain(escapeHtml(phrase.replaceAll("|", "")));
     // The bars that mark line breaks in the copy never reach the page.
