@@ -21,6 +21,7 @@ final class AtoApplication: NSObject, NSApplicationDelegate {
     private lazy var store: UsageStore = UsageStore(onSnapshot: { [weak self] snapshot in
         self?.notifications.update(snapshot)
     })
+    private lazy var mobile = MobileAccess(store: store)
     private let updateController = AppUpdateController()
     private let widgetRecovery = UsageWidgetRecovery()
     private lazy var panelState: UsagePanelState = UsagePanelState { [weak self] in
@@ -48,7 +49,7 @@ final class AtoApplication: NSObject, NSApplicationDelegate {
         }
     ) { [unowned self] close in
         UsageDetailsView(store: store, panel: panelState, updateController: updateController, notifications: notifications,
-                         agentTools: agentTools, navigation: navigation, onClose: close)
+                         agentTools: agentTools, mobile: mobile, navigation: navigation, onClose: close)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -67,6 +68,7 @@ final class AtoApplication: NSObject, NSApplicationDelegate {
         updateController.start()
         panelState.shortcut.start()
         store.startIfEnabled()
+        mobile.restore()
         if !LaunchAtLogin.wasLaunchedAtLogin {
             navigation.showSetupOnce(needed: store.needsConsent)
             showWindow()
@@ -125,6 +127,10 @@ final class AtoApplication: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard updateController.allowsTermination() else { return .terminateCancel }
         return agentTools.isWorking ? .terminateCancel : .terminateNow
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        mobile.shutdown()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

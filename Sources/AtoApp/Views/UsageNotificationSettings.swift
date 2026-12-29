@@ -39,7 +39,7 @@ struct UsageNotificationSettings: View {
             SettingsNote("Couldn’t save alert settings.", isWarning: true)
         }
         if !monitoringEnabled && (controller.isEnabled || (controller.alerts.aiEnabled && !needsConnection)) {
-            SettingsNote("Enable usage monitoring to receive alerts.")
+            SettingsNote("Choose Set Up on the main screen to receive alerts.")
         }
     }
 

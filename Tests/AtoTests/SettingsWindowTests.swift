@@ -8,7 +8,7 @@ import AtoCore
 
 @MainActor
 struct SettingsWindowTests {
-    @Test func openingMonitoringDoesNotEnableAccountsOrShowSetupAgain() throws {
+    @Test func skippingInitialSetupKeepsAccountsDisabledAndDoesNotReopenSetupAutomatically() throws {
         let suite = "ato.setup.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -91,13 +91,15 @@ struct SettingsWindowTests {
         let panel = UsagePanelState(defaults: defaults)
         let navigation = SettingsNavigation<UsageDetailsView.Details>(defaults: defaults)
         panel.showsSettings = true
-        let store = UsageStore(defaults: defaults, onPublish: {})
+        let store = UsageStore(defaults: defaults, fetch: { ServiceUsage(service: $0, state: .unavailable) }, onPublish: {})
+        defer { store.setEnabled(false) }
         let notifications = UsageNotificationController(defaults: defaults, client: Client())
         let fixture = try AgentToolsInstallerTests.Fixture()
         let tools = AgentToolsController(installer: fixture.installer)
+        let mobile = MobileAccess(store: store, defaults: defaults, client: { Tailscale(executable: nil) })
         let controller = PanelController(title: title) { close in
             UsageDetailsView(store: store, panel: panel, updateController: updates, notifications: notifications,
-                             agentTools: tools, navigation: navigation, onClose: close).defaultAppStorage(defaults)
+                             agentTools: tools, mobile: mobile, navigation: navigation, onClose: close).defaultAppStorage(defaults)
         }
         controller.show()
         let window = try #require(NSApp.windows.first { $0.delegate === controller })
@@ -121,18 +123,26 @@ struct SettingsWindowTests {
             window.sendEvent(event)
             try await settle()
         }
+        func click(_ point: CGPoint) async throws {
+            let location = NSPoint(x: point.x, y: host.bounds.height - point.y)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+                window.sendEvent(event)
+            }
+            try await settle()
+        }
+        let notNow = CGPoint(x: 220, y: 368)
+        let setUp = CGPoint(x: 171, y: 246)
+        let primaryAction = CGPoint(x: 290, y: 368)
         try await settle()
         let screen = try #require(window.screen).visibleFrame
         #expect(navigation.showSetupOnce(needed: store.needsConsent))
         try await settle()
         #expect(window.frame.width == 342 && !store.isEnabled)
         try render("first-setup")
-        for step in 1...2 {
-            navigation.setupStep = step
-            try await settle()
-            try render("first-setup-\(step)")
-        }
-        try await press(kVK_Escape)
+        try await click(notNow)
         #expect(navigation.setupStep == nil && !store.isEnabled && !panel.showsSettings)
         panel.showsSettings = true
         try await settle()
@@ -149,10 +159,11 @@ struct SettingsWindowTests {
         try render("menu-visible")
         for (index, page) in UsageDetailsView.Details.allCases.enumerated() {
             try await press(kVK_DownArrow)
+            #expect(navigation.page == page)
             #expect(window.frame.size == CGSize(width: 698, height: 400))
             #expect(window.frame.minX == home.minX)
             try render("detail-\(index)")
-            if [.general, .monitoring, .about, .notifications].contains(page) {
+            if [.general, .about, .notifications, .mobile].contains(page) {
                 window.appearance = NSAppearance(named: .darkAqua)
                 try await settle()
                 try render("\(page.rawValue)-dark")
@@ -268,6 +279,21 @@ struct SettingsWindowTests {
         try await press(kVK_DownArrow)
         #expect(window.frame == right && store.needsConsent)
         try render("consent")
+        try await click(setUp)
+        try #require(navigation.setupStep == 0 && navigation.page == nil && !panel.showsSettings)
+        #expect(!store.isEnabled && store.needsConsent)
+        #expect(defaults.object(forKey: "usageMonitoringConsentVersion") == nil)
+        try await press(kVK_Escape)
+        #expect(navigation.setupStep == nil && !store.isEnabled)
+        try await click(setUp)
+        try await click(primaryAction)
+        #expect(store.isEnabled && !store.needsConsent && navigation.setupStep == 1)
+        try render("first-setup-1")
+        try await click(primaryAction)
+        #expect(navigation.setupStep == 2)
+        try render("first-setup-2")
+        try await click(primaryAction)
+        #expect(navigation.setupStep == nil && !panel.showsSettings && store.isEnabled)
     }
 
     @Test func usageTableKeepsPeriodsAndMissingReadingsDistinct() {
@@ -324,9 +350,10 @@ struct SettingsWindowTests {
         let sound = UsageNotificationController(defaults: defaults, client: Client())
         let root = URL(fileURLWithPath: folder)
         let tools = AgentToolsController(installer: AgentToolsInstaller(appURL: root, homeURL: root))
+        let mobile = MobileAccess(store: store, defaults: defaults, client: { Tailscale(executable: nil) })
         let controller = PanelController(title: "ato?") { close in
             UsageDetailsView(store: store, panel: panel, updateController: updates, notifications: sound,
-                             agentTools: tools, navigation: navigation, onClose: close).defaultAppStorage(defaults)
+                             agentTools: tools, mobile: mobile, navigation: navigation, onClose: close).defaultAppStorage(defaults)
         }
         let display = try #require(NSScreen.main)
         let button = NSRect(x: display.visibleFrame.minX + 220, y: display.visibleFrame.maxY, width: 24, height: 24)
@@ -374,9 +401,7 @@ struct SettingsWindowTests {
         try await Task.sleep(for: .milliseconds(220))
         #expect(window.frame == home)
         window.appearance = NSAppearance(named: .darkAqua)
-        navigation.page = .monitoring
-        try await Task.sleep(for: .milliseconds(220))
-        try render("monitoring-on")
+        try render("settings-enabled")
         navigation.page = .notifications
         try await Task.sleep(for: .milliseconds(220))
         try render("notification-settings")

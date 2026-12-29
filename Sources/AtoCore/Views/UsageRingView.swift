@@ -201,7 +201,7 @@ private struct WidgetUsageReadout: View {
 extension UsageRingValues.Reading {
     // The fixed-size widget column fits only a few characters; the host app keeps full titles.
     // Antigravity prefixes a model family ("Gemini · Week") that the ring's mark already shows.
-    var widgetMarker: String {
+    public var widgetMarker: String {
         let name = title.components(separatedBy: " · ").last ?? title
         switch name {
         case "5h": return "5h"

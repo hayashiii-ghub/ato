@@ -10,7 +10,7 @@ struct AtoWidget: Widget {
         }
         .configurationDisplayName("AI Usage")
         .description("Your remaining AI usage at a glance. Open ato? to connect and refresh.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
 }

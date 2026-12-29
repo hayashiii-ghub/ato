@@ -41,7 +41,7 @@ struct AgentToolsView: View {
                               disconnect: report?.canRemove == true ? { Task { await controller.remove(client) } } : nil,
                               removalMessage: report?.removesCommand == true
                                   ? "Usage alerts stop for this tool. The ato command is also removed."
-                                  : "Usage alerts stop for this tool. Monitoring won’t change.") {
+                                  : "Usage alerts stop for this tool. Usage checks won’t change.") {
             mark(client)
         }
         .help(details(report))
@@ -92,7 +92,7 @@ extension AgentToolsController {
         if setupReports.contains(where: { !$0.hasConflict && $0.cli.state == .outdated }) {
             return "Updating will switch the shared command from another copy of ato? to this one."
         }
-        return "Connect tools. Manage tracking in Monitoring."
+        return "Let your AI tools check usage and receive alerts."
     }
 
     var summary: (text: String, offersSetup: Bool) {

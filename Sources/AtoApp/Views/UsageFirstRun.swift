@@ -81,21 +81,3 @@ private struct MonitoringInfo: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-
-struct UsageConsentView: View {
-    @ObservedObject var store: UsageStore
-
-    var body: some View {
-        SettingsNote(MonitoringInfo.frequency)
-        MonitoringInfo()
-        HStack {
-            Spacer()
-            if store.isEnabled {
-                Button("Turn Off") { store.setEnabled(false) }.buttonStyle(SettingsActionButton())
-            } else {
-                Button("Enable", action: store.enableAfterConsent).buttonStyle(SettingsActionButton(primary: true))
-            }
-        }
-        .padding(.horizontal, 6)
-    }
-}

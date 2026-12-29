@@ -9,12 +9,13 @@ struct UsageDetailsView: View {
     @ObservedObject var updateController: AppUpdateController
     @ObservedObject var notifications: UsageNotificationController
     @ObservedObject var agentTools: AgentToolsController
+    @ObservedObject var mobile: MobileAccess
     @ObservedObject var navigation: SettingsNavigation<Details>
     let onClose: () -> Void
     enum Details: String, CaseIterable {
         case order = "Ring order"
-        case monitoring = "Monitoring"
         case notifications = "Notifications"
+        case mobile = "Mobile"
         case shortcuts = "Shortcuts"
         case tools = "Integrations"
         case general = "General"
@@ -83,22 +84,20 @@ struct UsageDetailsView: View {
             if !store.isEnabled {
                 VStack(spacing: 16) {
                     RingStrip(snapshot: store.snapshot, date: date).accessibilityHidden(true)
-                    FirstRunTitle(title: "Monitoring is off")
-                    Button("Set Up") {
-                        navigation.page = .monitoring
-                        panel.showsSettings = true
-                    }
-                    .buttonStyle(SettingsActionButton(primary: true))
+                    FirstRunTitle(title: "See what’s left")
+                    Button("Set Up") { navigation.setupStep = 0 }
+                        .buttonStyle(SettingsActionButton(primary: true))
                 }
                 .frame(maxWidth: .infinity)
                 .containerRelativeFrame(.vertical) { height, _ in height * 0.85 }
             } else {
-                UsageHeadings(inlinePeriods: table.inlinePeriods)
+                table.headings()
                     .padding(.leading, 13).padding(.trailing, 31).padding(.top, 5)
             }
         } rowContent: { service in
-            UsageSummary(usage: store.snapshot.usage(for: service), date: date,
-                         columns: table.columns[service] ?? [], inlinePeriods: table.inlinePeriods)
+            let usage = store.snapshot.usage(for: service)
+            table.summary(usage, at: date)
+                .help(UsageDisplayText.status(usage, at: date) ?? "Show usage details")
                 .frame(minHeight: store.sharingError ? 61 : 73)
         } actions: { _ in
             EmptyView()
@@ -110,7 +109,7 @@ struct UsageDetailsView: View {
     private var settings: some View {
         let stage = panel.editingMessage
         let title = stage.map { "\(notifications.alerts.threshold(for: $0))% message" }
-        let sections: [[Details]] = [[.order, .monitoring, .notifications], [.shortcuts, .tools], [.general, .about]]
+        let sections: [[Details]] = [[.order, .notifications, .mobile], [.shortcuts, .tools], [.general, .about]]
         // The first group hosts the editor. Keep Notifications mounted when the list changes.
         return SettingsWorkspace(
             appName: title ?? "ato?", sections: stage == nil ? sections : [[]],
@@ -129,8 +128,6 @@ struct UsageDetailsView: View {
             }
         } value: { page in
             switch page {
-            case .monitoring:
-                Text(store.isEnabled ? "On" : "Off")
             case .order:
                 TimelineView(.periodic(from: .now, by: 30)) { clock in
                     RingStrip(snapshot: store.snapshot, date: clock.date).frame(minHeight: 50)
@@ -138,6 +135,7 @@ struct UsageDetailsView: View {
             case .shortcuts: UsageShortcutView(shortcut: panel.shortcut, compact: true)
             case .general: EmptyView()
             case .notifications: Text(notificationSummary)
+            case .mobile: Text(mobile.summary)
             case .tools:
                 let summary = agentTools.summary
                 Text(summary.text).foregroundStyle(summary.offersSetup ? Self.accent : Color.secondary)
@@ -149,12 +147,15 @@ struct UsageDetailsView: View {
                                    busy: agentTools.isWorking) {
                     Task { await agentTools.refresh() }
                 }
+            } else if page == .mobile {
+                Button(action: mobile.refresh) { Image(systemName: "arrow.clockwise") }
+                    .disabled(mobile.checking).accessibilityLabel("Check Tailscale")
+                    .help("Check Tailscale")
             }
         } detail: { page in
             switch page {
-            case .monitoring:
-                UsageConsentView(store: store)
             case .order: UsageDisplaySettings(store: store)
+            case .mobile: MobileSettings(mobile: mobile, canShare: store.isEnabled)
             case .notifications:
                 UsageNotificationSettings(controller: notifications, monitoringEnabled: store.isEnabled,
                                           needsConnection: agentTools.summary.offersSetup,
