@@ -30,9 +30,20 @@ const icons = {
   document: "M6 2h8l5 5v15H6Z M14 2v6h5M9 12h7M9 16h5",
   duplicate: "M8 8h12v13H8ZM4 16V3h12",
   external: "M5 19 19 5M6 5h13v13",
+  privacyHand:
+    "M3.5 15V8a1.15 1.15 0 0 1 2.3 0v5h1.2V4a1.15 1.15 0 0 1 2.3 0v8h1.2V2a1.15 1.15 0 0 1 2.3 0v10H14V4a1.15 1.15 0 0 1 2.3 0v11l2.4-3.5c1.4-1.6 3.5 0 2.4 1.8l-4.2 7a7.3 7.3 0 0 1-6 3C6 23.3 3.5 20 3.5 15Z",
+  touchID:
+    "M3 12a9 9 0 0 1 18 0M6 16c.9-1 .3-3.6.6-5a5.5 5.5 0 0 1 10.9.8c0 3.8 1 5.1 1 5.1M8 19c2-3.1 1.2-6.2 1.5-7.7a2.6 2.6 0 0 1 5.1.7c0 3.8 1 6 1.7 7.5M12 12c0 5.5 1.3 8.7 1.3 8.7",
+  mac: "M4 17V5h16v12H4ZM2 18h20",
+  store: "M8.5 3.5 18.5 21m-3-17.5L5.5 21M2 16h20",
+  group:
+    "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM20 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM1 20a6 6 0 0 1 12 0ZM12 16q7-6 11 4H14",
+  search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6",
   lockScreen: "M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
   shield: "M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5L12 2Zm-3 10 2 2 4-5",
-  person: "M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M4 9l8 1 8-1m-8 1v4m-4 7 4-7 4 7",
+  locationArrow: "M3 11 21 3l-8 18-2-8Z",
+  passkey:
+    "M10 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM1 20a6 6 0 0 1 12 0ZM20 6a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0ZM16.8 9v9h4v-2h-2V9Z",
   forward: "M9 5l7 7-7 7",
   back: "M15 5l-7 7 7 7",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
@@ -274,19 +285,47 @@ function renderLaunchGuide(language: SiteLanguage) {
         <strong>${escapeHtml(confirm ? launch.anyway : launch.done)}</strong>
         ${confirm ? `<span>${escapeHtml(launch.done)}</span>` : ""}</div>
     </div>`;
+  const apple = `<svg class="appleLogo" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M16.9.5c.1 1.5-.6 3-1.4 3.9-1 1.1-2.3 1.8-3.7 1.7-.1-1.3.5-2.8 1.5-3.8C14.2 1.3 15.7.6 16.9.5ZM21 8.3c-3.6 2.2-3.3 7.4.8 9-.4 1.2-1 2.4-1.9 3.6-1.2 1.7-2.3 2.7-4 2.4-1.5-.3-2.2-1.2-4.4-.7-1.8.5-3.3 1.6-5.1-.2C3.3 19.2.8 12.5 3.8 8.5 5 6.9 7 6.1 8.7 6.2c1.5.1 2.9 1.1 3.8 1.1 1 0 2.6-1.2 4.4-1.2 1.7 0 3.1.8 4.1 2.2Z"/>
+  </svg>`;
+  const desktop = (open: boolean) => `<div class="macDesktop">
+    <div class="appleStrip">
+      ${open ? `<b>${apple}</b>` : `<strong class="appleTarget">${apple}</strong>`}
+      <i></i>${launch.menus.map((label) => `<span>${escapeHtml(label)}</span>`).join("")}
+    </div>
+    <div class="desktopWindow">${lights}<i></i><i></i></div>
+    ${
+      open
+        ? `<div class="appleMenu">
+      <span>${icon("mac")}${escapeHtml(launch.about)}</span>
+      <strong>${icon("gear")}${escapeHtml(launch.settings)}</strong>
+      <span>${icon("store")}App Store</span>
+    </div>`
+        : ""
+    }
+  </div>`;
   const art = [
     alert(false),
-    `<div class="appleStrip"><b></b> Finder</div>
-      <div class="appleMenu"><span>${escapeHtml(launch.about)}</span><strong>${escapeHtml(launch.settings)}</strong><span>App Store…</span></div>`,
-    `<div class="settingsList">
-      ${lights}
-      <span>${icon("lockScreen")}${escapeHtml(launch.lock)}</span>
-      <span>${icon("person")}${escapeHtml(launch.users)}</span>
-      <strong>${icon("shield")}${escapeHtml(launch.privacy)}</strong>
+    desktop(false),
+    desktop(true),
+    `<div class="settingsWindow">
+      <div class="settingsList">
+        ${lights}
+        <span class="settingsSearch">${icon("search")}${escapeHtml(launch.search)}</span>
+        <span class="settingsLock">${icon("lockScreen")}${escapeHtml(launch.lock)}</span>
+        <strong>${icon("privacyHand")}${escapeHtml(launch.privacy)}</strong>
+        <span class="settingsTouch">${icon("touchID")}${escapeHtml(launch.touch)}</span>
+        <span>${icon("group")}${escapeHtml(launch.users)}</span>
+      </div>
+      <div class="settingsPreview">${icon("back")}${icon("forward")}<i>${icon("privacyHand")}</i><i>${icon("locationArrow")}</i><i>${icon("passkey")}</i></div>
     </div>`,
     `<div class="securityPane">
-      <b>${icon("shield")}${escapeHtml(launch.security)}</b>
-      <div><span>${warningText(launch.denied)}</span><strong>${escapeHtml(launch.anyway)}</strong></div>
+      <b>${escapeHtml(launch.security)}</b>
+      <div class="allowApps">${escapeHtml(launch.allow)}<i>${icon("forward")}</i></div>
+      <div class="blockedFile"><span>${warningText(launch.denied)}</span><strong>${escapeHtml(launch.anyway)}</strong>
+        <small>${warningText(launch.reason)}</small>
+      </div>
+      <div class="fileVault">${icon("lockScreen")}FileVault${icon("forward")}</div>
     </div>`,
     alert(true),
   ];
@@ -301,7 +340,7 @@ function renderLaunchGuide(language: SiteLanguage) {
     <div data-step-label="${i}">
       <h3>${escapeHtml(title)}</h3>
       <p>${prose(description)}</p>
-      ${i === 3 ? `<details><summary>${escapeHtml(launch.blocked)}${icon("forward")}</summary><p>${escapeHtml(launch.hint)}</p></details>` : ""}
+      ${i === 4 ? `<details><summary>${escapeHtml(launch.blocked)}${icon("forward")}</summary><p>${escapeHtml(launch.hint)}</p></details>` : ""}
     </div>
   </section>`,
     )
@@ -313,7 +352,7 @@ function renderLaunchGuide(language: SiteLanguage) {
         <span data-step-label="match stop" class="wordmark" aria-hidden="true"></span>
         <button type="button" data-guide-back hidden aria-label="${escapeHtml(launch.back)}">${icon("back")}</button>
         <h2 id="launch-title">${escapeHtml(launch.title)}</h2>
-        <progress aria-hidden="true" max="5" value="1"></progress>
+        <progress aria-hidden="true" max="${launch.steps.length}" value="1"></progress>
         <form method="dialog"><button type="submit" aria-label="${escapeHtml(launch.close)}">${icon("close")}</button></form>
       </div>
       <div aria-live="polite">
@@ -321,6 +360,19 @@ function renderLaunchGuide(language: SiteLanguage) {
         <section class="downloadHelp" data-panel="download" hidden>
           <h3 id="download-title">${escapeHtml(launch.downloadTitle)}</h3>
           <p>${escapeHtml(launch.downloadHint)}</p>
+          ${
+            installRelease.asset.endsWith(".dmg")
+              ? `<div class="installDrag" aria-hidden="true">
+            <img src="/assets/ato-icon.webp" alt="" width="50" height="50">
+            <svg class="dragArrow" viewBox="0 0 44 20"><path d="M2 10h39m-9-8 9 8-9 8"/></svg>
+            <svg class="appsFolder" viewBox="0 0 60 50">
+              <path fill="#2187ce" d="M2 10q0-6 6-6h13l6 5h24q6 0 6 6v22q0 7-6 7H8q-6 0-6-7Z"/>
+              <rect x="2" y="13" width="55" height="32" rx="6" fill="#66c7fa"/>
+              <path stroke="#187ab6" stroke-width="3.2" d="m26 20 10 18m-4-18L22 38m-3-6h21"/>
+            </svg>
+          </div>`
+              : ""
+          }
           <ol>${launch.downloadSteps
             .map(
               ([before, name, after], i) =>
@@ -335,7 +387,7 @@ function renderLaunchGuide(language: SiteLanguage) {
       </div>
       <div class="guideActions">
         <button type="button" data-guide-stop><span data-step-label="download">${escapeHtml(launch.blockedAction)}</span><span data-step-label="match">${escapeHtml(launch.unsure)}</span></button>
-        <button type="button" data-guide-next><span data-step-label="download">${escapeHtml(launch.opened)}</span><span data-step-label="match">${escapeHtml(launch.same)}</span><span data-step-label="0 1 2 3">${escapeHtml(launch.next)} ${icon("forward")}</span><span data-step-label="4 stop">${escapeHtml(launch.finish)}</span></button>
+        <button type="button" data-guide-next><span data-step-label="download">${escapeHtml(launch.opened)}</span><span data-step-label="match">${escapeHtml(launch.same)}</span><span data-step-label="0 1 2 3 4">${escapeHtml(launch.next)} ${icon("forward")}</span><span data-step-label="5">${escapeHtml(launch.resume)}</span><span data-step-label="stop">${escapeHtml(launch.finish)}</span></button>
       </div>
     </div>
   </dialog>`;

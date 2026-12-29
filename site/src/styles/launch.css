@@ -202,7 +202,7 @@ html:has(.launch[open]) {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   margin: 6px 0 10px;
 }
 .launchStep > div {
@@ -222,6 +222,9 @@ html:has(.launch[open]) {
   font-weight: 430;
   text-wrap: pretty;
   margin: 4px 0 0;
+}
+.launch details:not([open]) p {
+  display: none;
 }
 .launch details p {
   padding-bottom: 8px;
@@ -546,6 +549,11 @@ html:has(.launch[open]) {
   --active: #1267df;
   --rim: light-dark(#ffffffeb, #ffffff30);
   --glass: var(--paper);
+  --panel: light-dark(#f4f4f6, #46464a);
+  --red: #ff6058;
+  --yellow: #ffbf2e;
+  --green: #28c840;
+  padding: 6px 0 21px;
   text-align: left;
 }
 .launchArt > small {
@@ -589,16 +597,11 @@ html:has(.launch[open]) {
     transition: none;
   }
 }
-.launchArt > div:not(.appleStrip) {
-  width: min(254px, 92%);
+.launchArt > .macAlert {
   box-shadow:
     inset 0 0 0 0.8px var(--rim),
     0 1px 3px #0010242e,
     0 16px 32px -8px #06112865;
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(150%);
-  padding: 14px;
-  border-radius: 20px;
   animation: openScene 280ms ease-out;
 }
 @keyframes openScene {
@@ -625,6 +628,12 @@ html:has(.launch[open]) {
   from {
     opacity: 0;
     scale: 1.12;
+  }
+}
+@media (max-height: 680px) {
+  .launchStep:has(details[open]) .fileVault,
+  .launchStep:has(details[open]) .allowApps {
+    display: none;
   }
 }
 .launchArt:has(.macAlert) {
@@ -685,76 +694,324 @@ html:has(.launch[open]) {
 .macAlert strong::before {
   right: 23%;
 }
-.appleStrip {
-  position: absolute;
-  inset: 0 0 auto;
+.launch[data-step="download"] .launchSheet {
+  height: auto;
+  min-height: 454px;
+}
+.launch[data-step="download"] [aria-live] {
+  margin-top: 8px;
+  overflow: visible;
+}
+.launch .downloadHelp p {
+  margin-bottom: 10px;
+}
+.installDrag {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 31px;
-  padding-left: 20px;
+  justify-content: center;
+  gap: 20px;
+  margin: 3px 0 16px;
+}
+.installDrag img,
+.installDrag .appsFolder {
+  filter: drop-shadow(0 2px 2px #0002);
+}
+.installDrag .appsFolder {
+  width: 58px;
+  height: 50px;
+  stroke: none;
+}
+.installDrag .dragArrow {
+  width: 42px;
+  height: 22px;
+  stroke-width: 2.8;
+  color: var(--ink-accent);
+}
+.launchStep h3:lang(ja) {
+  font-size: clamp(15px, 4.8vw, 18px);
+  overflow-wrap: anywhere;
+}
+.launchStep p:lang(ja) {
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+.macDesktop,
+.settingsWindow,
+.securityPane {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
   background: var(--glass);
-  font-weight: 600;
-}
-.appleStrip b {
-  font:
-    18px/1 -apple-system,
-    system-ui;
-}
-.launchArt .appleMenu,
-.launchArt .settingsList {
-  display: grid;
-  gap: 5px;
-  padding: 9px;
   border-radius: 16px;
+  box-shadow:
+    0 0 0 0.6px var(--hairline),
+    0 6px 14px -5px #07122636;
 }
-.launchArt .appleMenu {
-  align-self: start;
-  justify-self: start;
-  margin: 34px 0 0 10px;
-  width: min(212px, 90%);
+.macDesktop {
+  height: 191px;
+  background:
+    linear-gradient(142deg, transparent 50%, #4b68b6aa 50.3%, #222768 94%),
+    linear-gradient(39deg, #31397a 0%, #7d91cf 42%, #b5d9f4 86%);
 }
-.launchArt :is(.appleMenu, .settingsList) :is(strong, span:not(.lights)) {
-  padding: 7px 10px;
+.appleStrip {
+  height: 39px;
+  background: #141b3c88;
+  display: flex;
+  align-items: center;
+  padding-left: 9px;
+  gap: 13px;
+}
+.appleStrip > :is(b, strong) {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 29px;
+  border-radius: 9px;
+  background: #ffffff30;
+  color: #fff;
+}
+.appleStrip .appleTarget {
+  background: #125fd0;
+}
+.appleStrip .appleLogo {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  stroke: none;
+}
+.appleStrip .appleTarget::after {
+  border-color: white;
+}
+.appleStrip .appleTarget::before {
+  right: -4px;
+  top: 70%;
+}
+.appleStrip span {
+  color: #ffffffd9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.appleStrip i,
+.desktopWindow i {
+  display: block;
+  height: 8px;
+  width: 33px;
+  background: #fff4;
+  border-radius: 4px;
+}
+.appleStrip i:first-of-type {
+  width: clamp(40px, 14vw, 58px);
+}
+.desktopWindow {
+  position: absolute;
+  top: 87px;
+  left: 24%;
+  width: 92%;
+  height: 170px;
+  border-radius: 15px;
+  padding: 15px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: 0 8px 28px #0004;
+}
+.desktopWindow .lights {
+  display: block;
+  margin-bottom: 25px;
+}
+.desktopWindow i {
+  background: var(--hairline);
+  width: 78%;
+  margin-top: 10px;
+}
+.desktopWindow i:last-child {
+  width: 48%;
+}
+.appleMenu {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0 6px;
+  width: min(240px, 92%);
+  padding: 8px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--glass) 96%, transparent);
+  box-shadow:
+    inset 0 0 0 0.7px var(--rim),
+    0 5px 18px #05102955;
+  font-size: 13px;
+}
+.appleMenu > span,
+.appleMenu > strong,
+.settingsList > :not(.lights) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+.appleMenu span:first-child {
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  padding-bottom: 9px;
+  margin-bottom: 3px;
+}
+.appleMenu svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.appleMenu strong::before {
+  right: 12%;
+}
+.settingsWindow {
+  display: flex;
+}
+.settingsList {
+  flex: 0 0 min(226px, 84%);
+  display: grid;
+  padding: 12px 10px 9px;
+  background: light-dark(#ececee, #303035);
+  border-right: 1px solid var(--hairline);
+  gap: 2px;
+}
+.settingsList > :not(.lights) {
+  padding: 6px 7px;
+  gap: 6px;
+}
+.settingsList .lights {
+  margin: 2px 7px 11px;
+}
+.settingsList .settingsSearch {
+  border-radius: 18px;
+  border: 1px solid var(--hairline);
+  background: #ffffff16;
+  color: var(--guide-text);
+  margin-bottom: 7px;
+}
+.settingsSearch svg {
+  width: 15px;
+  height: 15px;
+}
+.settingsList > :not(.settingsSearch) svg,
+.settingsPreview i svg,
+.fileVault svg:first-child {
+  color: white;
+  width: 19px;
+  height: 19px;
+  background: #0088f8;
+  border-radius: 5px;
+  padding: 2px;
+  box-shadow: 0 1px 2px #0003;
+  flex: none;
+}
+.settingsList > .settingsLock svg {
+  background: black;
+}
+.settingsList > .settingsTouch svg {
+  background: white;
+  color: #ff2c58;
+}
+.settingsList > strong svg,
+.settingsPreview i svg,
+.settingsList > span:last-child svg {
+  fill: white;
+  stroke: none;
+}
+.settingsList strong {
+  white-space: nowrap;
+}
+.settingsList strong::before {
+  right: 6%;
+  top: 75%;
+}
+.settingsPreview {
+  flex: 1;
+  padding: 13px 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 11px 5px;
+}
+.settingsPreview > svg {
+  width: 14px;
+  height: 14px;
+}
+.settingsPreview > svg:nth-child(2) {
+  opacity: 0.35;
+}
+.settingsPreview i {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 41px;
+  border-radius: 9px;
+  padding: 7px;
+  background: var(--panel);
+}
+.settingsPreview i:last-child svg,
+.fileVault svg:first-child {
+  background: #8e8e93;
+}
+.securityPane {
+  padding: 13px 10px;
+  display: grid;
+  gap: 8px;
+}
+.securityPane b {
+  margin-left: 8px;
+  font-size: 13px;
+}
+.securityPane > div {
+  padding: 8px 9px;
+  background: var(--panel);
+  border-radius: 9px;
   display: flex;
   align-items: center;
   gap: 7px;
-  border-radius: 9px;
+  font-size: 11.5px;
 }
-.settingsList .lights {
-  --red: #ff6058;
-  --yellow: #ffbf2e;
-  --green: #28c840;
-  margin: 4px 8px 7px;
+.allowApps i,
+.fileVault svg:last-child {
+  margin-left: auto;
+  color: var(--guide-text);
 }
-.settingsList svg,
-.securityPane svg {
-  width: 19px;
-  height: 19px;
+.allowApps i {
+  background: var(--hairline);
+  padding: 3px;
+  border-radius: 50%;
+  transform: rotate(90deg);
 }
-.settingsList span svg {
-  color: var(--accent);
+.securityPane .blockedFile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  row-gap: 12px;
 }
-.launchArt > div.securityPane {
-  width: min(300px, 100%);
+.blockedFile strong {
+  border-radius: 6px;
+  padding: 5px 7px;
 }
-.securityPane b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.blockedFile strong::before {
+  right: 9%;
+  top: 78%;
 }
-.securityPane div {
-  display: flex;
-  gap: 9px;
-  margin-top: 8px;
-  align-items: flex-start;
+.blockedFile small {
+  grid-column: 1/-1;
+  padding-top: 7px;
   border-top: 1px solid var(--hairline);
-  padding-top: 12px;
+  font-size: 11px;
+  color: var(--guide-text);
 }
-.securityPane span {
-  overflow-wrap: anywhere;
-}
-.securityPane strong {
-  flex: none;
-  border-radius: 7px;
+@media (max-width: 360px) {
+  .settingsList {
+    font-size: 11px;
+  }
+  .securityPane {
+    padding: 10px 6px;
+  }
+  .securityPane > div {
+    padding: 8px 6px;
+  }
+  .blockedFile strong {
+    font-size: 11px;
+  }
 }

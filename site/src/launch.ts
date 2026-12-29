@@ -1,4 +1,4 @@
-const steps = ["match", "0", "1", "2", "3", "4"] as const;
+const steps = ["match", "0", "1", "2", "3", "4", "5"] as const;
 
 function showLaunchStep(guide: HTMLDialogElement, step: string) {
   guide.dataset.step = step;
@@ -168,6 +168,7 @@ export function bindLaunchGuide() {
           ? undefined
           : steps[index + (button.hasAttribute("data-guide-back") ? -1 : 1)];
       if (step) showLaunchStep(dialog, step);
+      else if (dialog.dataset.step === "5") showLaunchStep(dialog, "download");
       else dialog.close();
       return;
     }

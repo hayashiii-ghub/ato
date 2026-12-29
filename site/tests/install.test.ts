@@ -26,12 +26,23 @@ for (const lang of ["en", "ja"] as const) {
     const guide = siteCopy[lang].launch;
     const panel = (step: number) => html.split(`data-panel="${step}"`)[1]!.split("</section>")[0]!;
     const target = installRelease.asset;
-    for (const step of [0, 3, 4]) expect(panel(step)).toContain(`<bdi>“${target}”</bdi>`);
+    for (const step of [0, 4, 5]) expect(panel(step)).toContain(`<bdi>“${target}”</bdi>`);
     expect(panel(0)).toContain(guide.warning);
-    expect(panel(3)).toContain(lang === "ja" ? "改ざん" : "altered");
-    expect(panel(4)).toContain("Touch ID");
+    expect(panel(1)).toContain('class="appleTarget"');
+    expect(panel(1)).not.toContain(guide.settings);
+    expect(panel(1) + panel(2)).not.toMatch(/Finder|/);
+    expect(panel(2)).toContain(guide.settings);
+    expect(panel(2).indexOf(guide.about)).toBeLessThan(panel(2).indexOf(guide.settings));
+    const sidebar = [guide.lock, guide.privacy, guide.touch, guide.users].map((label) =>
+      panel(3).indexOf(escapeHtml(label)),
+    );
+    expect(sidebar[0]).toBeGreaterThan(-1);
+    expect(sidebar).toEqual([...sidebar].sort((a, b) => a - b));
+    expect(panel(4)).toContain(guide.allow);
+    expect(panel(4)).toContain(lang === "ja" ? "改ざん" : "altered");
+    expect(panel(5)).toContain("Touch ID");
     const confirmation = [guide.trash, guide.anyway, guide.done].map((label) =>
-      panel(4).indexOf(label),
+      panel(5).indexOf(label),
     );
     expect(confirmation[0]).toBeGreaterThan(-1);
     expect(confirmation[1]).toBeGreaterThan(confirmation[0]!);
