@@ -121,9 +121,9 @@
   }
 }
 
-/* The floating card only accompanies the first screen. Keep its space clear of the demo's chat window. */
+/* Use the inline offer if the phone is too short to fit the floating video below the wide widget. */
 @media (scripting: enabled) and (min-width: 1100px) and (min-height: 640px),
-  (scripting: enabled) and (max-width: 759px) and (min-height: 560px) {
+  (scripting: enabled) and (max-width: 759px) and (min-height: min(1060px, 350px + 125vw)) {
   body:not([data-inline-short]) .page {
     --card-width: clamp(196px, min(15.5vw, 26svh), 236px);
     --card-inset: clamp(20px, 1.9vw, 36px);
@@ -236,17 +236,17 @@
       .windows {
         padding-inline-end: max(6.4%, var(--card-space));
       }
-      /* The fixed-width widget otherwise spills into the chat beside the card. */
-      @media (max-width: 1299px) {
-        .windows > .widget {
-          zoom: 1.15;
-        }
-      }
       @media (max-height: 1024px) {
         .desk .menuBar {
           padding-inline-end: max(18px, var(--card-space));
         }
       }
+    }
+  }
+  /* Align both widgets on the left while the video is beside the smaller one. */
+  @media (max-width: 759px) {
+    body:not([data-compact-download], [data-inline-short]) .widgets .small {
+      translate: calc((162 - 344) / 2 / 162 * 100%) 0;
     }
   }
   body[data-compact-download]:not([data-inline-short])

@@ -116,7 +116,7 @@ function renderTour(language: SiteLanguage) {
     <div class="desk" aria-hidden="true">
       ${menuBar(language, `<div class="front">${turns(({ app }) => app)}${menus}</div>`)}
       <div class="windows" style="--remaining:${critical}">
-        ${renderWidget("medium")}
+        <div class="widgets">${renderWidget("medium")}${renderWidget("small")}</div>
         ${renderChat(turns(appTitle), log, field)}
       </div>
     </div>
@@ -150,13 +150,9 @@ const integrations = panel(
     .join("")}</ul>`,
 );
 
-// The list the shortcut opens (RingRows.swift), and beside it the AI you choose in it.
-const list = panel(
-  "list",
-  '<i class="wordmark"></i>',
-  ["refresh", "gear", "close"],
-  `<p class="heads"><span>Remaining</span><span>5h</span><span>Week</span></p>
-  <ul class="rows">${services
+function usageList(device: "mac" | "phone") {
+  const phone = device === "phone";
+  const rows = services
     .map((service, i) => {
       const read = percents(service).map(
         (p, w) => `<span>${p}<small>in ${service.resets[w]}</small></span>`,
@@ -165,14 +161,32 @@ const list = panel(
       const columns = read.length > 1 ? read.join("") : `<span></span>${read[0]}`;
       return `<li ${unit(service, i === 0)}>${ring(service)}<strong>${service.name}</strong>${columns}</li>`;
     })
-    .join("")}</ul>`,
+    .join("");
+  return `<p class="heads"><span></span><span>5h</span><span>Week</span></p>
+    <ul class="${phone ? "phoneRows" : "rows"}">${rows}</ul>`;
+}
+
+const phone = `<div class="phone">
+  <div class="phoneScreen">
+    <div class="phoneStatus">9:41${icon("wifi")}<span class="battery"></span></div>
+    <div class="phoneBar"><i class="wordmark"></i><span>Last reading 09:41</span>${icon("refresh")}</div>
+    ${usageList("phone")}
+  </div>
+  <img src="/assets/phone.webp" alt="" width="420" height="867" loading="lazy">
+</div>`;
+
+// The list the shortcut opens (RingRows.swift), and beside it the AI you choose in it.
+const list = panel(
+  "list",
+  '<i class="wordmark"></i>',
+  ["refresh", "gear", "close"],
+  usageList("mac"),
 );
 const details = panel(
   "details",
   "<b>Codex</b>",
   [],
-  `<p class="heads"><span>Remaining</span></p>
-  <ul class="rows">
+  `<ul class="rows">
     <li class="low"><span>5 hours</span><b>${low}%</b><i style="--part:${low}%"></i><small>Resets Jun 9, 11:11 AM</small></li>
     <li><span>Week</span><b>64%</b><i style="--part:64%"></i><small>Resets Jun 13, 3:41 PM</small></li>
   </ul>
@@ -191,7 +205,7 @@ function renderFeatures(language: SiteLanguage) {
     ["listArt", list + details, features.list],
     ["alertsArt", alerts, features.alerts],
     ["connectArt", integrations, features.connect],
-    ["widgetsArt", renderWidget("small") + renderWidget("medium"), features.widgets],
+    ["phoneArt", phone, features.phone],
   ];
   const items = tiles
     .map(

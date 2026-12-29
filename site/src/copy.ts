@@ -5,10 +5,10 @@ export const shortId = "7bWweeR2SNo";
 
 // Refresh the pin after publishing a release. A mismatch must stop the AI before installation.
 export const installRelease = {
-  tag: "v1.0.2",
+  tag: "v1.1.0",
   asset: "ato-macos.dmg",
-  hash: "c0a555bfa9cc09e18713059511a15b1c999d6ce619483c79c1297cd2071f70bc",
-  commit: "554000fa7ebddc2cc7c0bf095db180741e0f3463",
+  hash: "2cb364afe9a815527fceb50d914e6ee0d7f95c1ea30610bb283173d9c839eea0",
+  commit: "b77379bc0d8a138c696fd995c66a72c87cc10713",
 } as const;
 
 const releaseLinks = [
@@ -170,7 +170,7 @@ export const siteCopy = {
       title: "How it works",
       // The stage shows these without words; screen readers get the words instead.
       steps: [
-        "A widget shows how much you have left of Codex, Claude, Grok and Gemini.",
+        "Track your remaining Codex, Claude, Grok and Gemini usage with the desktop widget.",
         "At 10% remaining, the AI gets an alert with your message, “Note what’s next.”",
         "The AI fixes 12 tests and leaves notes on the other three.",
       ],
@@ -187,7 +187,7 @@ export const siteCopy = {
       list: "Press ⌥A to see what’s left and when it resets.",
       alerts: "Your Mac can notify you at 20% and 10%, too.",
       connect: "Connect your AI with one click.",
-      widgets: "The widget comes in two sizes.",
+      phone: "Check what’s left on your phone with Tailscale.",
     },
     ask: {
       title: ["Your AI can tell you ", "what’s left."],
@@ -315,7 +315,7 @@ export const siteCopy = {
     usage: {
       title: "使い方",
       steps: [
-        "Codex・Claude・Grok・Geminiの残量が、ウィジェットに表示されます。",
+        "デスクトップのウィジェットで、Codex・Claude・Grok・Geminiの残量を確認できます。",
         "残り10%の通知と一緒に「続きはメモに残して」という伝言が作業中のAIに届きます。",
         "AIはテストを12件直し、残り3件をメモにまとめます。",
       ],
@@ -332,7 +332,7 @@ export const siteCopy = {
       list: "⌥Aで残量と|リセットの時刻を|確かめられます。",
       alerts: "残り20%と10%で、|Macにも通知できます。",
       connect: "ボタンひとつで|AIとつながります。",
-      widgets: "ウィジェットの大きさは|2つから選べます。",
+      phone: "Tailscaleでつなぐと、|スマホでも残量を確認できます。",
     },
     ask: {
       title: ["AIに聞いても", "残量が分かります。"],

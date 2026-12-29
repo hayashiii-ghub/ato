@@ -179,7 +179,7 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
     display: none;
   }
 }
-/* The widget and the AI's window, one above the other where there is no room for two. */
+/* The two widget sizes share a column beside the AI's window. */
 .windows {
   --critical: light-dark(#b81f24, #ff7875);
   display: grid;
@@ -188,17 +188,31 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
   gap: 18px;
   padding: 16px 20px 26px;
 }
-.windows > .widget {
+.widgets {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
   width: min(100%, 430px);
+}
+.widgets .medium {
+  width: 100%;
+}
+.widgets .small {
+  width: calc(100% * 162 / 344);
 }
 .windows > .chat {
   width: min(100%, 430px);
   height: 336px;
 }
 @media (max-width: 579px) {
-  .windows > .widget {
+  .widgets .medium {
     gap: 13px;
     padding: 0 15px;
+  }
+  .widgets .small {
+    gap: 10px;
+    padding-inline: 12px;
+    transition: translate 0.25s ease-out;
   }
 }
 @media (min-width: 1000px) {
@@ -209,9 +223,9 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
     height: 536px;
     padding: 0 6.4% 14px;
   }
-  .windows > .widget {
-    width: 344px;
-    zoom: 1.42;
+  .widgets {
+    width: min(100%, 344px);
+    zoom: 1.2;
   }
   .windows > .chat {
     width: 100%;
@@ -393,10 +407,9 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
 .banner + .banner {
   opacity: 0;
 }
-.widgetsArt {
-  grid-template-columns: auto auto;
-  place-content: center;
-  gap: 22px;
+.phoneArt {
+  align-content: start;
+  padding-top: 30px;
 }
 @container (max-width: 620px) {
   .listArt {
@@ -404,13 +417,6 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
   }
   .listArt .details {
     display: none;
-  }
-  .widgetsArt {
-    grid-template-columns: auto;
-    gap: 16px;
-  }
-  .widgetsArt .widget {
-    zoom: 0.86;
   }
 }
 @container (max-width: 440px) {
@@ -426,7 +432,7 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
 }
 /* The smallest phones, and two tiles side by side on a narrow screen. */
 @container (max-width: 325px) {
-  .page .art :is(.panel, .banner, .widget) {
+  .page .art :is(.panel, .banner) {
     zoom: 0.74;
   }
 }
@@ -650,7 +656,7 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
 .alertsArt[data-seen] .banner + .banner {
   animation-name: second;
 }
-.widgetsArt[data-seen] .unit {
+.phoneArt[data-seen] .unit {
   animation: draws var(--loop) var(--late) infinite both;
 }
 .device[data-seen] {
@@ -702,7 +708,7 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
     width: min(100%, 460px);
     margin-inline: auto;
   }
-  .art:not(.listArt, .widgetsArt) {
+  .art:not(.listArt, .phoneArt) {
     height: 330px;
   }
   /* A small laptop has room for one thing. */
@@ -851,7 +857,7 @@ body:not([data-compact-download]) .masthead .button:not(:focus-visible) {
 }
 @keyframes ringLevel {
   0% {
-    stroke: url("#normal");
+    stroke: light-dark(#34c759, #30d158);
   }
   73% {
     stroke: url("#low");
