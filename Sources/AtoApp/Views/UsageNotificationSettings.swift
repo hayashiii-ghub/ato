@@ -55,7 +55,7 @@ struct UsageNotificationSettings: View {
                 Text(active ? "Editing" : title).font(SettingsStyle.body)
                     .foregroundStyle(active ? UsageDetailsView.accent : Color.secondary)
                 Spacer()
-                SettingsEditIndicator()
+                SettingsEditIndicator(accent: UsageDetailsView.accent)
             }
             .padding(.horizontal, 13).frame(minHeight: 40)
             .contentShape(Rectangle())
@@ -70,12 +70,21 @@ struct UsageNotificationSettings: View {
 
     private var macSettings: some View {
         PreferenceGroup {
-            PreferenceSwitch("Mac notifications", isOn: Binding(
-                get: { controller.isEnabled },
-                set: { enabled in Task { await controller.setEnabled(enabled) } }
-            ))
-            .disabled(controller.isRequestingAuthorization)
-            if controller.isEnabled {
+            if controller.authorizationStatus == .denied && !controller.isEnabled {
+                PreferenceRow("Mac notifications", detail: "Blocked by macOS") {
+                    openNotificationSettings
+                }
+            } else {
+                PreferenceSwitch("Mac notifications", isOn: Binding(
+                    get: { controller.isEnabled },
+                    set: { enabled in Task { await controller.setEnabled(enabled) } }
+                ))
+                .disabled(controller.isRequestingAuthorization)
+            }
+            // If permission was revoked, keep the user's option to turn off future notifications.
+            if controller.isEnabled && controller.authorizationStatus == .denied {
+                PreferenceRow("Blocked by macOS") { openNotificationSettings }
+            } else if controller.isEnabled {
                 PreferenceSwitch("Alert sound", isOn: Binding(
                     get: { controller.soundEnabled },
                     set: { controller.setSoundEnabled($0) }
@@ -86,20 +95,20 @@ struct UsageNotificationSettings: View {
                     ProgressView().controlSize(.small)
                 }
             }
-            if controller.authorizationStatus == .denied {
-                PreferenceRow("Mac notifications are blocked.") {
-                    Button("Open Settings…") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    .buttonStyle(SettingsLinkStyle())
-                }
-            }
             if let error = controller.errorMessage {
                 SettingsNote(error, isWarning: true)
             }
         }
+    }
+
+    private var openNotificationSettings: some View {
+        Button("Open Settings…") {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        .buttonStyle(SettingsLinkStyle())
+        .help("Allow notifications for ato? in System Settings.")
     }
 
     private var defaults: UsageAlertSettings {
