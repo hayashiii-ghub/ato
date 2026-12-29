@@ -65,7 +65,7 @@ for (const language of ["en", "ja"] as const) {
   test(`keeps the ${language} page to media, language, download and install controls`, () => {
     const html = renderPage(language);
     expect(html).not.toMatch(
-      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=|data-minimize-short\b))/,
+      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=|data-dismiss-short\b))/,
     );
     // The header and the hero are the only ways in.
     expect(html.split(`${repo}/releases/latest/download/ato-macos.dmg`)).toHaveLength(3);
@@ -93,7 +93,9 @@ for (const language of ["en", "ja"] as const) {
     assert.ok(html.includes(`<dialog id="shortPlayer"`));
     assert.ok(html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`));
     assert.doesNotMatch(html, /<iframe\b|src="https:\/\/(?:i\.ytimg|www\.youtube)/);
-    assert.equal(html.match(/data-minimize-short/g)?.length, 1);
+    assert.equal(html.match(/data-dismiss-short/g)?.length, 1);
+    assert.equal(html.match(/class="shortOffer"/g)?.length, 1);
+    assert.ok(html.includes(`data-dismiss-short aria-label="${siteCopy[language].short.dismiss}"`));
   });
 
   test(`tells one ${language} task on a Mac screen that plays by itself`, () => {
@@ -222,10 +224,8 @@ test("versions the transparent light and dark icons and keeps legacy paths", () 
   expect(links).toEqual([
     `<link rel="icon" href="${iconURL("favicon-32.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)">`,
     `<link rel="icon" href="${iconURL("favicon-32-dark.png")}" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">`,
-    `<link rel="icon" href="${iconURL("favicon.svg")}" type="image/svg+xml" media="(prefers-color-scheme: light)">`,
-    `<link rel="icon" href="${iconURL("header-dark.svg")}" type="image/svg+xml" media="(prefers-color-scheme: dark)">`,
+    `<link rel="icon" href="${iconURL("favicon.svg")}" type="image/svg+xml">`,
   ]);
-  expect(html).toContain(`rel="apple-touch-icon" href="${iconURL("apple-touch-icon.png")}"`);
   for (const asset of [
     "favicon.ico",
     "assets/favicon.svg",
@@ -413,5 +413,31 @@ test("connects both published languages and identifies the app in search results
     assert.ok(
       copy.requirement.startsWith(lang === "ja" ? "無料 · macOS 26以降" : "Free · macOS 26+"),
     );
+  }
+});
+
+test("keeps transparent browser icons separate from both opaque Home Screen icons", () => {
+  const read = (path: string) => readFileSync(resolve(output, path));
+  const asset = (file: string) => read("assets/" + file);
+  const version = (file: string) =>
+    createHash("sha256").update(asset(file)).digest("hex").slice(0, 12);
+  const tab = asset("favicon-32.png");
+  assert.deepEqual([tab.readUInt32BE(16), tab.readUInt32BE(20), tab[25]], [32, 32, 6]);
+  const light = "apple-touch-icon.png";
+  const dark = "apple-touch-icon-dark.png";
+  for (const file of [light, dark]) {
+    const png = asset(file);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [180, 180, 2]);
+  }
+  assert.notEqual(version(light), version(dark));
+  for (const path of ["index.html", "ja/index.html"]) {
+    const html = read(path).toString();
+    assert.ok(
+      html.includes(`rel="icon" href="/assets/favicon-32.png?v=${version("favicon-32.png")}"`),
+    );
+    const links = html.match(/<link rel="apple-touch-icon"[^>]*>/g);
+    assert.equal(links?.length, 1);
+    assert.ok(links?.[0]?.includes(`href="/assets/${light}?v=${version(light)}"`));
+    assert.ok(links?.[0]?.includes(`data-dark-href="/assets/${dark}?v=${version(dark)}"`));
   }
 });

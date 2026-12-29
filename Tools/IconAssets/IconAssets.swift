@@ -162,7 +162,8 @@ struct IconAssets {
             ("site/public/assets/header-dark.svg", darkSVG),
             ("site/public/assets/AppIcon.png", try png(lightSVG, size: 1024)),
             ("site/public/assets/AppIcon-dark.png", try png(darkSVG, size: 1024)),
-            ("site/public/assets/apple-touch-icon.png", try png(lightSVG, size: 180)),
+            ("site/public/assets/apple-touch-icon.png", try png(lightSVG, size: 180, background: .light)),
+            ("site/public/assets/apple-touch-icon-dark.png", try png(darkSVG, size: 180, background: .dark)),
             ("site/public/assets/favicon-32.png", try png(lightSVG, size: 32)),
             ("site/public/assets/favicon-32-dark.png", try png(darkSVG, size: 32)),
             ("site/public/assets/favicon.svg", light.xmlData(options: [.nodePrettyPrint])),
@@ -196,19 +197,32 @@ struct IconAssets {
         return ring
     }
 
-    private static func png(_ svg: Data, size: Int) throws -> Data {
+    private static func png(_ svg: Data, size: Int, background: ColorScheme? = nil) throws -> Data {
+        let alpha: CGImageAlphaInfo = background == nil ? .premultipliedLast : .noneSkipLast
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
         guard let image = NSImage(data: svg),
               let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
-                                      bytesPerRow: size * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                                        | CGBitmapInfo.byteOrder32Big.rawValue) else {
+                                      bytesPerRow: size * 4, space: space,
+                                      bitmapInfo: alpha.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else {
             throw AssetError.svgRendering
+        }
+        var bounds = NSRect(x: 0, y: 0, width: size, height: size)
+        if let background {
+            // The Home Screen can change the backing independently of Safari's color scheme.
+            let colors: [CGFloat] = background == .light
+                ? [1, 1, 1, 1, 0.91, 0.92, 0.94, 1]
+                : [0.20, 0.20, 0.22, 1, 0.075, 0.08, 0.095, 1]
+            guard let gradient = CGGradient(colorSpace: space, colorComponents: colors, locations: nil, count: 2)
+            else { throw AssetError.pngEncoding }
+            context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: bounds.height), end: .zero, options: [])
+            // Restore the native margins cropped by webIcon for small favicons.
+            let inset = bounds.width * 96 / 1024
+            bounds = bounds.insetBy(dx: inset, dy: inset)
         }
         context.interpolationQuality = .high
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-        image.draw(in: NSRect(x: 0, y: 0, width: size, height: size), from: .zero,
-                   operation: .copy, fraction: 1)
+        image.draw(in: bounds, from: .zero, operation: background == nil ? .copy : .sourceOver, fraction: 1)
         NSGraphicsContext.restoreGraphicsState()
         guard let result = context.makeImage(),
               let data = NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:]) else {

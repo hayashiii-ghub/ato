@@ -10,6 +10,19 @@ import "./styles/ato.css";
 import "./styles/launch.css";
 import "./styles/short.css";
 
+// Keep a single Home Screen icon for clients that ignore media on apple-touch-icon links.
+const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+if (touchIcon && touchIcon.dataset.darkHref) {
+  const light = touchIcon.href;
+  const dark = touchIcon.dataset.darkHref;
+  const appearance = matchMedia("(prefers-color-scheme: dark)");
+  const updateIcon = () => {
+    touchIcon.href = appearance.matches ? dark : light;
+  };
+  updateIcon();
+  appearance.addEventListener("change", updateIcon);
+}
+
 const preview = document.querySelector(".related[data-preview]") !== null;
 const steps = [1600, 2800, 3200, 5000];
 const end = steps.length - 1;
@@ -31,9 +44,9 @@ function bindShort() {
   const link = document.querySelector<HTMLAnchorElement>(".shortLink")!;
   const dialog = document.querySelector<HTMLDialogElement>("#shortPlayer")!;
   const player = dialog.querySelector(".shortVideo")!;
-  document.querySelector("[data-minimize-short]")!.addEventListener("click", () => {
-    document.body.setAttribute("data-inline-short", "");
-    link.focus({ preventScroll: true });
+  document.querySelector("[data-dismiss-short]")!.addEventListener("click", () => {
+    document.body.setAttribute("data-short-dismissed", "");
+    document.querySelector<HTMLElement>('.hero [data-launch="ai"]')?.focus({ preventScroll: true });
   });
   link.addEventListener("click", (event) => {
     if (!dialog.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)

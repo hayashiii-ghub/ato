@@ -474,7 +474,7 @@ function renderShort(language: SiteLanguage) {
       </span>
       <span class="shortPlay">${symbol("play")}<span class="sr">${escapeHtml(text.play)}</span></span>
     </a>
-    <button type="button" data-minimize-short aria-label="${escapeHtml(text.minimize)}">${icon("close")}</button>
+    <button type="button" data-dismiss-short aria-label="${escapeHtml(text.dismiss)}">${icon("close")}</button>
   </div>`;
 }
 
