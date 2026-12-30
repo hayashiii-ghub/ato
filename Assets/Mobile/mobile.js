@@ -1,5 +1,16 @@
 "use strict";
 
+// Some clients use the manifest, others use the Apple touch icon.
+const appearance = matchMedia("(prefers-color-scheme: dark)");
+for (const link of document.querySelectorAll("link[data-dark-href]")) {
+  const light = link.href;
+  const update = () => {
+    link.href = appearance.matches ? link.dataset.darkHref : light;
+  };
+  update();
+  appearance.addEventListener("change", update);
+}
+
 const refresh = document.querySelector("#refresh");
 const lastReading = document.createElement("span");
 lastReading.id = "lastReading";

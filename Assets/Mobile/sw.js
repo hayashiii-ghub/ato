@@ -1,13 +1,15 @@
-const cacheName = "ato-mobile-shell-v1";
-const shell = ["/", "/mobile.js", "/mobile.css", "/SettingsWordmark.svg", "/manifest.webmanifest",
-  "/apple-touch-icon.png", "/codex.svg", "/claude.svg", "/grokBot.svg", "/gemini.svg"];
+const cacheName = "ato-mobile-shell-v2";
+const shell = ["/", "/mobile.js", "/mobile.css", "/SettingsWordmark.svg",
+  "/manifest.webmanifest", "/manifest-dark.webmanifest",
+  "/favicon.svg", "/favicon-32.png", "/favicon-32-dark.png", "/home-icon-light.png", "/home-icon-dark.png",
+  "/codex.svg", "/claude.svg", "/grokBot.svg", "/gemini.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(caches.delete("ato-mobile-shell-v1").then(() => self.clients.claim()));
 });
 
 // Only static interface files can enter this cache. Never intercept a reading.

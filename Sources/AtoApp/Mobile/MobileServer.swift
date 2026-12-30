@@ -53,7 +53,10 @@ struct MobileHTTP {
     static let types = [
         "/": "text/html; charset=utf-8", "/mobile.css": "text/css", "/mobile.js": "text/javascript",
         "/sw.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json",
-        "/apple-touch-icon.png": "image/png", "/SettingsWordmark.svg": "image/svg+xml",
+        "/manifest-dark.webmanifest": "application/manifest+json",
+        "/favicon.svg": "image/svg+xml", "/favicon-32.png": "image/png", "/favicon-32-dark.png": "image/png",
+        "/apple-touch-icon.png": "image/png", "/apple-touch-icon-dark.png": "image/png",
+        "/SettingsWordmark.svg": "image/svg+xml",
         "/codex.svg": "image/svg+xml", "/claude.svg": "image/svg+xml",
         "/grokBot.svg": "image/svg+xml", "/gemini.svg": "image/svg+xml"
     ]
@@ -102,7 +105,13 @@ struct MobileHTTP {
             }
             return Self.reply("200 OK", "application/json", body)
         }
-        guard let type = Self.types[route], let body = assets[route] else { return Self.reply("404 Not Found") }
+        // Separate URLs avoid reusing Safari's saved transparent icon. Older installs request home-icon.png.
+        let asset = switch route {
+        case "/home-icon-light.png": "/apple-touch-icon.png"
+        case "/home-icon-dark.png", "/home-icon.png": "/apple-touch-icon-dark.png"
+        default: route
+        }
+        guard let type = Self.types[asset], let body = assets[asset] else { return Self.reply("404 Not Found") }
         return Self.reply("200 OK", type, body)
     }
 
