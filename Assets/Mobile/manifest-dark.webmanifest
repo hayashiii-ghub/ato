@@ -1,0 +1,9 @@
+{
+  "name": "ato?",
+  "short_name": "ato?",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#232428",
+  "icons": [{ "src": "/home-icon-dark.png", "sizes": "180x180", "type": "image/png" }]
+}

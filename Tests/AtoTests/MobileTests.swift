@@ -72,10 +72,18 @@ struct MobileTests {
         #expect(allowed.hasPrefix("HTTP/1.1 200"))
         #expect(allowed.contains("Cache-Control: no-store"))
         #expect(!allowed.contains(owner.login))
-        for path in MobileHTTP.types.keys {
+        for path in Array(MobileHTTP.types.keys) + ["/home-icon.png", "/home-icon-light.png", "/home-icon-dark.png"] {
             let page = request.replacingOccurrences(of: "/usage.json", with: path)
             #expect(response(page).hasPrefix("HTTP/1.1 200"))
             #expect(response(page.replacingOccurrences(of: owner.login, with: "other")).hasPrefix("HTTP/1.1 403"))
+        }
+        for (url, file) in [("/home-icon-light.png", "/apple-touch-icon.png"),
+                            ("/home-icon-dark.png", "/apple-touch-icon-dark.png"),
+                            ("/home-icon.png", "/apple-touch-icon-dark.png")] {
+            let page = request.replacingOccurrences(of: "/usage.json", with: url)
+            let png = try #require(http.assets[file])
+            let reply = http.response(Data(page.utf8)) { .empty }
+            #expect(reply.suffix(png.count) == png)
         }
         for (from, to) in [
             (owner.login, ""), (owner.login, "other@example.org"), (owner.host, "localhost"),
@@ -91,6 +99,36 @@ struct MobileTests {
         }
         for path in ["/../Info.plist", "/v1/usage", "/usage.json?param", "/other"] {
             #expect(response(request.replacingOccurrences(of: "/usage.json", with: path)).hasPrefix("HTTP/1.1 404"))
+        }
+    }
+
+    @Test func browserAndHomeScreenIconsMatchTheirAppearance() throws {
+        let folder = try Self.assets()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let http = try MobileHTTP(owner: owner, folder: folder)
+        let html = String(decoding: try #require(http.assets["/"]), as: UTF8.self)
+        let shell = String(decoding: try #require(http.assets["/sw.js"]), as: UTF8.self)
+        for icon in ["favicon.svg", "favicon-32.png", "favicon-32-dark.png", "home-icon-light.png", "home-icon-dark.png"] {
+            #expect(html.contains("/" + icon))
+            #expect(shell.contains("/" + icon))
+        }
+        for dark in [false, true] {
+            let path = dark ? "/manifest-dark.webmanifest" : "/manifest.webmanifest"
+            let icon = dark ? "/home-icon-dark.png" : "/home-icon-light.png"
+            #expect(html.contains(path) && shell.contains(path))
+            let manifest = String(decoding: try #require(http.assets[path]), as: UTF8.self)
+            #expect(manifest.contains(icon))
+            let suffix = dark ? "-dark.png" : ".png"
+            let favicon = try #require(http.assets["/favicon-32" + suffix])
+            let tab = try #require(NSBitmapImageRep(data: favicon))
+            #expect(tab.pixelsWide == 32 && tab.pixelsHigh == 32 && tab.hasAlpha)
+            let png = try #require(http.assets["/apple-touch-icon" + suffix])
+            let image = try #require(NSBitmapImageRep(data: png))
+            #expect(image.pixelsWide == 180 && image.pixelsHigh == 180 && !image.hasAlpha)
+            let background = try #require(image.colorAt(x: 56, y: 90)?.usingColorSpace(.sRGB))
+            let mark = try #require(image.colorAt(x: 90, y: 90)?.usingColorSpace(.sRGB))
+            #expect(dark ? background.brightnessComponent < 0.3 : background.brightnessComponent > 0.9)
+            #expect(dark ? mark.brightnessComponent > 0.9 : mark.brightnessComponent < 0.3)
         }
     }
 
@@ -126,7 +164,7 @@ struct MobileTests {
             let prefix: String
             switch name {
             case "SettingsWordmark.svg": prefix = "Assets"
-            case "apple-touch-icon.png": prefix = "site/public/assets"
+            case _ where name.hasPrefix("favicon") || name.hasPrefix("apple-touch-icon"): prefix = "site/public/assets"
             case _ where name.hasSuffix(".svg"): prefix = "Sources/AtoCore/Resources"
             default: prefix = "Assets/Mobile"
             }

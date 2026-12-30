@@ -20,7 +20,7 @@ cp -R "$BIN_DIR/Ato_AtoCore.bundle" "$APP/Contents/Resources/"
 cp -R "$BIN_DIR/Ato_AtoCore.bundle" "$WIDGET/Contents/Resources/"
 cp LICENSE THIRD_PARTY_NOTICES.md Assets/SettingsWordmark.svg Assets/MenuBarTemplate.svg "$APP/Contents/Resources/"
 cp -R Assets/Mobile "$APP/Contents/Resources/"
-cp Assets/SettingsWordmark.svg site/public/assets/apple-touch-icon.png \
+cp Assets/SettingsWordmark.svg site/public/assets/{favicon.svg,favicon-32.png,favicon-32-dark.png,apple-touch-icon.png,apple-touch-icon-dark.png} \
   Sources/AtoCore/Resources/{codex,claude,grokBot,gemini}.svg "$APP/Contents/Resources/Mobile/"
 mkdir -p "$APP/Contents/Resources/Skills"
 cp -R "$ROOT_DIR/Skills/ato-budget" "$APP/Contents/Resources/Skills/"

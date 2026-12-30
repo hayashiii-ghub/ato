@@ -4,6 +4,6 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#131418",
-  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+  "background_color": "#eff0f4",
+  "icons": [{ "src": "/home-icon-light.png", "sizes": "180x180", "type": "image/png" }]
 }
