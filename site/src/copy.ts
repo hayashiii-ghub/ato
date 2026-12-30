@@ -5,10 +5,10 @@ export const shortId = "7bWweeR2SNo";
 
 // Refresh the pin after publishing a release. A mismatch must stop the AI before installation.
 export const installRelease = {
-  tag: "v1.1.0",
+  tag: "v1.1.1",
   asset: "ato-macos.dmg",
-  hash: "2cb364afe9a815527fceb50d914e6ee0d7f95c1ea30610bb283173d9c839eea0",
-  commit: "b77379bc0d8a138c696fd995c66a72c87cc10713",
+  hash: "e13a6b45b88b04460a0b98d4b637ed26269cb61d5470cd923b10e456f548da7b",
+  commit: "faa16d5a68ea717d1e1f55298f46d652e815469a",
 } as const;
 
 const releaseLinks = [
