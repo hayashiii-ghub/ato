@@ -1,7 +1,22 @@
 export type SiteLanguage = "en" | "ja";
 export const siteLanguageStorageKey = "ato-language";
 export const repositoryUrl = "https://github.com/hayashiii-ghub/ato";
-export const shortId = "7bWweeR2SNo";
+export const shorts = [
+  {
+    id: "DBI2l-1Tu0k",
+    poster: "/assets/hayayuki-handoff.jpg",
+    seconds: 52,
+    en: "Share limits with AI",
+    ja: "AIに残量を伝える",
+  },
+  {
+    id: "7bWweeR2SNo",
+    poster: "/assets/hayayuki.jpg",
+    seconds: 49,
+    en: "See your AI limits",
+    ja: "残量を一覧で見る",
+  },
+] as const;
 
 // Refresh the pin after publishing a release. A mismatch must stop the AI before installation.
 export const installRelease = {
@@ -160,7 +175,9 @@ export const siteCopy = {
     requirement: "Free · macOS 26+ · Apple Silicon",
     short: {
       title: "Hayayuki features ato?",
-      detail: "49 sec · In Japanese",
+      previous: "Previous video",
+      next: "Next video",
+      detail: "sec · In Japanese",
       play: "Play video",
       dismiss: "Close video card",
       close: "Close video",
@@ -306,7 +323,9 @@ export const siteCopy = {
     requirement: "無料 · macOS 26以降 · Apple Silicon",
     short: {
       title: "はやゆきさんに|紹介されました！",
-      detail: "YouTube ショート · 49秒",
+      previous: "前の動画",
+      next: "次の動画",
+      detail: "YouTube ショート",
       play: "動画を再生",
       dismiss: "動画カードを閉じる",
       close: "動画を閉じる",

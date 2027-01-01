@@ -79,7 +79,10 @@ export function bindLanguage(render: (language: SiteLanguage) => string, onRende
     updateMetadata();
     onRender();
     if (openGuide) restoreLaunch(openGuide);
-    if (watching) document.querySelector<HTMLElement>(".shortLink")?.focus({ preventScroll: true });
+    if (watching)
+      document
+        .querySelector<HTMLElement>('.shortLink[data-layer="0"]')
+        ?.focus({ preventScroll: true });
     else if (index >= 0)
       document.querySelectorAll<HTMLElement>(controls)[index]?.focus({ preventScroll: true });
   }

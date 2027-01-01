@@ -1,4 +1,4 @@
-import { installRelease, repositoryUrl, shortId, siteCopy, type SiteLanguage } from "./copy";
+import { installRelease, repositoryUrl, shorts, siteCopy, type SiteLanguage } from "./copy";
 import {
   critical,
   low,
@@ -461,32 +461,49 @@ function renderHeader(language: SiteLanguage) {
   </header>`;
 }
 
-const shortUrl = `https://www.youtube.com/shorts/${shortId}`;
+function shortControls(language: SiteLanguage, player = false) {
+  const text = siteCopy[language].short;
+  const dots = shorts.map((_, i) => `<i${i === 0 ? " data-active" : ""}></i>`).join("");
+  return `<div class="shortControls">
+    <button type="button" data-short-step="-1" aria-label="${escapeHtml(text.previous)}">${icon("back")}</button>
+    <span class="shortStatus${player ? "" : " sr"}" aria-live="polite" aria-atomic="true">1 / ${shorts.length} · ${escapeHtml(shorts[0][language])}</span>
+    ${player ? "" : `<span class="shortDots" aria-hidden="true">${dots}</span>`}
+    <button type="button" data-short-step="1" aria-label="${escapeHtml(text.next)}">${icon("forward")}</button>
+  </div>`;
+}
 
 function renderShort(language: SiteLanguage) {
   const text = siteCopy[language].short;
-  return `<div class="shortOffer">
-    <a class="shortLink" href="${shortUrl}" aria-haspopup="dialog" aria-controls="shortPlayer">
-      <span class="shortPhoto" aria-hidden="true"></span>
+  const cards = shorts.map((video, i) => {
+    const detail =
+      language === "ja" ? `${text.detail} · ${video.seconds}秒` : `${video.seconds} ${text.detail}`;
+    return `<a class="shortLink" href="https://www.youtube.com/shorts/${video.id}" aria-haspopup="dialog" aria-controls="shortPlayer" data-layer="${i}">
+      <span class="shortPhoto" aria-hidden="true" style="background-image: url('${video.poster}')"></span>
       <span class="shortText">
         <strong>${prose(text.title)}</strong>
-        <span class="shortDetail">${symbol("play")}${escapeHtml(text.detail)}</span>
+        <span class="shortDetail">${symbol("play")}${escapeHtml(detail)}</span>
       </span>
-      <span class="shortPlay">${symbol("play")}<span class="sr">${escapeHtml(text.play)}</span></span>
-    </a>
+      <span class="shortPlay">${symbol("play")}<span class="sr">${escapeHtml(text.play)} · ${escapeHtml(video[language])}</span></span>
+      <span class="shortCount" aria-hidden="true">${i + 1} / ${shorts.length}</span>
+    </a>`;
+  });
+  return `<div class="shortOffer">
+    ${cards.join("")}
+    ${shortControls(language)}
     <button type="button" data-dismiss-short aria-label="${escapeHtml(text.dismiss)}">${icon("close")}</button>
   </div>`;
 }
 
 function renderShortPlayer(language: SiteLanguage) {
   const text = siteCopy[language].short;
-  return `<dialog id="shortPlayer" aria-label="${escapeHtml(text.title.replaceAll("|", ""))}">
+  return `<dialog id="shortPlayer" aria-label="${escapeHtml(shorts[0][language])}">
     <div class="shortSheet">
       <div class="shortBar">
-        <a href="${shortUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(text.open)}${icon("external")}</a>
+        <a href="https://www.youtube.com/shorts/${shorts[0].id}" target="_blank" rel="noopener noreferrer">${escapeHtml(text.open)}${icon("external")}</a>
         <form method="dialog"><button type="submit" aria-label="${escapeHtml(text.close)}">${icon("close")}</button></form>
       </div>
       <div class="shortVideo"></div>
+      ${shortControls(language, true)}
     </div>
   </dialog>`;
 }

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { siteCopy } from "../src/copy.ts";
+import { shorts, siteCopy } from "../src/copy.ts";
 import { renderDocument } from "../src/document.ts";
 import { escapeHtml, renderPage } from "../src/render.ts";
 import { critical, renderWidget, services } from "../src/widget.ts";
@@ -65,7 +65,7 @@ for (const language of ["en", "ja"] as const) {
   test(`keeps the ${language} page to media, language, download and install controls`, () => {
     const html = renderPage(language);
     expect(html).not.toMatch(
-      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=|data-dismiss-short\b))/,
+      /<button\b(?![^>]*(?:data-action="language"|type="submit"|data-guide-|data-request=|data-dismiss-short\b|data-short-step=))/,
     );
     // The header and the hero are the only ways in.
     expect(html.split(`${repo}/releases/latest/download/ato-macos.dmg`)).toHaveLength(3);
@@ -82,16 +82,36 @@ for (const language of ["en", "ja"] as const) {
       expect(html.split(`id="${target}"`), target).toHaveLength(2);
   });
 
-  test(`offers the ${language} Short without loading a player before a click`, () => {
+  test(`offers the ${language} Shorts newest first without loading YouTube before a click`, () => {
     const html = renderPage(language);
-    const url = "https://www.youtube.com/shorts/7bWweeR2SNo";
+    const ids = ["DBI2l-1Tu0k", "7bWweeR2SNo"];
+    assert.deepEqual(
+      shorts.map((video) => video.id),
+      ids,
+    );
+    assert.deepEqual(
+      Array.from(
+        html.matchAll(
+          /class="shortLink" href="https:\/\/www.youtube.com\/shorts\/([\w-]+)" aria-haspopup="dialog" aria-controls="shortPlayer" data-layer="(\d+)"/g,
+        ),
+        (match) => match.slice(1),
+      ),
+      ids.map((id, i) => [id, String(i)]),
+    );
+    for (const video of shorts) {
+      assert.ok(html.includes(`url('${video.poster}')`));
+      assert.ok(html.includes(escapeHtml(video[language])));
+      assert.ok(existsSync(resolve(output, `.${video.poster}`)));
+    }
+    assert.equal(html.match(/<dialog id="shortPlayer"/g)?.length, 1);
     assert.ok(
       html.includes(
-        `class="shortLink" href="${url}" aria-haspopup="dialog" aria-controls="shortPlayer"`,
+        `href="https://www.youtube.com/shorts/${ids[0]}" target="_blank" rel="noopener noreferrer"`,
       ),
     );
-    assert.ok(html.includes(`<dialog id="shortPlayer"`));
-    assert.ok(html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`));
+    for (const step of [-1, 1]) {
+      assert.equal(html.split(`data-short-step="${step}"`).length - 1, 2);
+    }
     assert.doesNotMatch(html, /<iframe\b|src="https:\/\/(?:i\.ytimg|www\.youtube)/);
     assert.equal(html.match(/data-dismiss-short/g)?.length, 1);
     assert.equal(html.match(/class="shortOffer"/g)?.length, 1);
