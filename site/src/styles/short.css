@@ -6,29 +6,32 @@
 .shortOffer {
   position: relative;
   width: var(--card-width);
-  margin-top: 20px;
+  margin-top: 28px;
+}
+@media (scripting: none) {
+  .shortLink {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+}
+.shortLink {
+  position: relative;
   background: light-dark(white, #2a2a2d);
   border-radius: var(--card-radius);
   box-shadow:
     0 0 0 0.6px var(--hairline),
     0 3px 8px #09112112,
     0 12px 38px #09112129;
-}
-body[data-short-dismissed] .shortOffer {
-  display: none;
-}
-.shortLink {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  border-radius: inherit;
   text-align: left;
 }
 .shortPhoto {
   grid-area: 1 / 1;
   width: 100%;
-  background: var(--surface) url("/assets/hayayuki.jpg");
-  /* Keep the title and subtitles inside the 1280 × 720 poster's center strip, without the black bars. */
+  background-color: var(--surface);
+  /* YouTube's 1280 × 720 posters put the portrait in the middle 400 pixels. */
   aspect-ratio: 400 / 542;
   border-radius: var(--card-radius) var(--card-radius) 0 0;
   background-size: 320% auto;
@@ -37,10 +40,10 @@ body[data-short-dismissed] .shortOffer {
 }
 .shortText {
   display: grid;
-  padding: 13px 16px 16px;
+  padding: 11px 16px 0;
   font-size: 18px;
   line-height: 1.35;
-  gap: 7px;
+  gap: 4px;
   text-wrap: balance;
 }
 .shortText:lang(ja) {
@@ -92,11 +95,101 @@ body[data-short-dismissed] .shortOffer {
     text-decoration: underline;
   }
 }
-.shortOffer button {
+.shortControls,
+.shortOffer [data-dismiss-short] {
   display: none;
 }
+.shortCount {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  margin: 38% 0 0 6%;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #161618c9;
+  color: white;
+  font: 600 clamp(10px, var(--card-width) / 16, 13px) / 1.4 var(--system);
+  font-variant-numeric: tabular-nums;
+}
 @media (scripting: enabled) {
-  .page .shortOffer button {
+  .shortOffer {
+    display: grid;
+    isolation: isolate;
+    --nav-height: 40px;
+  }
+  .shortOffer,
+  .shortSheet {
+    touch-action: pan-y pinch-zoom;
+  }
+  .shortLink {
+    grid-area: 1 / 1;
+    padding-bottom: var(--nav-height);
+  }
+  .shortLink[data-layer="0"] {
+    z-index: 1;
+    animation: shortEnter 0.2s ease-out;
+  }
+  .shortLink[data-layer="1"] {
+    transform: translate(-4%, -2%) rotate(-3deg);
+    filter: brightness(0.78);
+    pointer-events: none;
+  }
+  .shortLink:not([data-layer="0"], [data-layer="1"]) {
+    display: none;
+  }
+  .shortControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+    height: 48px;
+  }
+  .shortOffer .shortControls {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    height: var(--nav-height);
+  }
+  .page .shortControls button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 100%;
+    flex: none;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+  .shortControls svg {
+    stroke-width: 2.4;
+  }
+  .shortDots {
+    display: flex;
+    gap: 6px;
+  }
+  .shortDots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.24;
+  }
+  .shortDots [data-active] {
+    opacity: 1;
+    color: var(--accent);
+  }
+  .shortSheet .shortStatus {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  @media (hover: hover) {
+    .page .shortControls button:hover {
+      background: color-mix(in srgb, currentColor 9%, transparent);
+    }
+  }
+  .page .shortOffer [data-dismiss-short] {
+    z-index: 2;
     display: grid;
     position: absolute;
     top: -9px;
@@ -111,12 +204,12 @@ body[data-short-dismissed] .shortOffer {
     font-size: 16px;
     border-radius: 50%;
   }
-  .shortOffer button::after {
+  .shortOffer [data-dismiss-short]::after {
     content: "";
     position: absolute;
     inset: -8px;
   }
-  .page .shortOffer button:hover {
+  .page .shortOffer [data-dismiss-short]:hover {
     background: var(--surface);
   }
 }
@@ -126,8 +219,14 @@ body[data-short-dismissed] .shortOffer {
     --card-inset: 16px;
     --card-radius: 16px;
   }
+  .shortOffer {
+    --nav-height: 36px;
+  }
+  .shortOffer .shortControls {
+    padding: 0;
+  }
   .shortText {
-    padding: 9px min(8px, var(--card-width) / 18) 10px;
+    padding: 7px min(8px, var(--card-width) / 18) 0;
     font-size: clamp(11px, min(3.1vw, var(--card-width) / 10), 13px);
     overflow-wrap: anywhere;
     line-height: 1.4;
@@ -140,18 +239,19 @@ body[data-short-dismissed] .shortOffer {
     height: 30px;
     font-size: 15px;
   }
-  .page .shortOffer button {
+  .page .shortOffer [data-dismiss-short] {
     width: 26px;
     height: 26px;
     font-size: 14px;
   }
-  .shortOffer button::after {
+  .shortOffer [data-dismiss-short]::after {
     inset: -9px;
   }
 }
 /* Without scripting, or if the card would cover the install buttons, keep the same portrait link in flow. */
-@media (scripting: enabled) and (min-height: 560px),
-  (scripting: enabled) and (max-width: 450px) and (min-height: 480px),
+@media (scripting: enabled) and (min-height: 790px),
+  (scripting: enabled) and (max-width: 450px) and (min-height: 520px),
+  (scripting: enabled) and (min-width: 760px) and (min-height: 560px),
   (scripting: enabled) and (min-width: 800px) and (min-height: 320px) {
   .shortOffer {
     position: fixed;
@@ -161,21 +261,21 @@ body[data-short-dismissed] .shortOffer {
     margin: 0;
   }
   /* A short phone has room for the poster below the download buttons. Keep its accessible title. */
-  @media (height < 560px) and (max-width: 450px) {
+  @media (height < 740px) and (max-width: 450px) {
     .page {
-      --card-width: min(106px, 21svh);
+      --card-width: min(40vw, clamp(106px, 62svh - 22vw - 183px, 180px));
     }
     .shortText {
       position: absolute;
       clip-path: inset(50%);
     }
-    .shortPhoto {
-      border-radius: inherit;
+    .shortOffer {
+      --nav-height: 32px;
     }
   }
   @media (min-width: 760px) {
     body:not([data-short-dismissed]) .page {
-      --card-space: calc(var(--card-width) + var(--card-inset) + 16px - (100vw - 100%) / 2);
+      --card-space: calc(var(--card-width) * 1.1 + var(--card-inset) + 16px - (100vw - 100%) / 2);
       .windows {
         padding-inline-end: max(6.4%, var(--card-space));
       }
@@ -192,12 +292,12 @@ body[data-short-dismissed] .shortOffer {
         translate: calc((162 - 344) / 2 / 162 * 100%) var(--lift, 0px);
       }
       /* Keep the demo's height stable until scrolling or closing the card reveals both widgets. */
-      @media (height < min(1060px, 350px + 125vw)) {
+      @media (height < min(1100px, 400px + 125vw)) {
         .medium {
           visibility: hidden;
         }
         .small {
-          --lift: clamp(-100% - 18px, 100svh - 100vw - 400px, 0px);
+          --lift: calc(-100% - 18px);
         }
       }
     }
@@ -206,12 +306,20 @@ body[data-short-dismissed] .shortOffer {
     visibility: hidden;
   }
 }
+body[data-short-dismissed] .shortOffer {
+  display: none;
+}
+@keyframes shortEnter {
+  from {
+    transform: translateX(-4%) rotate(-2deg);
+  }
+}
 html:has(#shortPlayer[open]) {
   overflow: hidden;
 }
 #shortPlayer {
   padding: 0;
-  width: min(420px, 100vw - 24px, max(200px, (100dvh - 80px) * 9 / 16));
+  width: min(420px, 100vw - 24px, max(200px, (100dvh - 124px) * 9 / 16));
   max-width: none;
   max-height: calc(100dvh - 16px);
   overscroll-behavior: contain;
@@ -261,7 +369,7 @@ html:has(#shortPlayer[open]) {
   outline-offset: -2px;
 }
 @media (forced-colors: none) {
-  html[data-touch] .page :is(.shortOffer, .shortBar) :focus-visible {
+  html[data-touch] .page :is(.shortOffer, .shortSheet) :focus-visible {
     outline: none;
   }
 }
@@ -280,7 +388,7 @@ html:has(#shortPlayer[open]) {
     width: min(400px, 100vw - 24px);
   }
   .shortVideo {
-    height: max(200px, 100dvh - 74px);
+    height: max(200px, 100dvh - 122px);
     aspect-ratio: auto;
   }
 }
