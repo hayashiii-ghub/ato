@@ -250,7 +250,7 @@
 }
 /* Without scripting, or if the card would cover the install buttons, keep the same portrait link in flow. */
 @media (scripting: enabled) and (min-height: 790px),
-  (scripting: enabled) and (max-width: 450px) and (min-height: 520px),
+  (scripting: enabled) and (max-width: 450px) and (min-height: 620px),
   (scripting: enabled) and (min-width: 760px) and (min-height: 560px),
   (scripting: enabled) and (min-width: 800px) and (min-height: 320px) {
   .shortOffer {
@@ -260,14 +260,10 @@
     z-index: 4;
     margin: 0;
   }
-  /* A short phone has room for the poster below the download buttons. Keep its accessible title. */
+  /* Leave room for the two-line credit below the poster and clear of the install buttons. */
   @media (height < 740px) and (max-width: 450px) {
     .page {
       --card-width: min(40vw, clamp(106px, 62svh - 22vw - 183px, 180px));
-    }
-    .shortText {
-      position: absolute;
-      clip-path: inset(50%);
     }
     .shortOffer {
       --nav-height: 32px;
